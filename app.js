@@ -1060,7 +1060,7 @@
       '<div class="summary-strip"><div class="summary-card"><span>ЭНЕРГИЯ</span><b>' + state.energy + '</b></div><div class="summary-card"><span>ПОВТОРЕНИЙ ВСЕГО</span><b>' + formatNumber(state.stats.reps) + '</b></div><div class="summary-card"><span>ТРЕНИРОВОК</span><b>' + state.stats.workouts + '</b></div><div class="summary-card"><span>СЕРИЯ</span><b>' + state.streak + ' дн.</b></div></div>' +
       '<div class="tabs">' + cats.map((cat) => '<button class="tab ' + (ui.trainCat === cat.id ? 'active' : '') + '" type="button" data-act="train-cat" data-cat="' + cat.id + '">' + cat.label + '</button>').join('') + '</div>' +
       '<div class="exercise-grid">' + cards + '</div>' +
-      '<div class="note">Камера анализирует скелет локально, а после успешной проверки полная видеозапись со звуком отправляется в Telegram владельцу. Прогулка и растяжка остаются на таймере, остальные упражнения можно проверить по позе. Полная норма даёт характеристику, частичная — пропорциональный опыт.</div>';
+      '<div class="note">Камера анализирует скелет локально, а после успешной проверки полная видеозапись со звуком отправляется в Telegram. Прогулка и растяжка остаются на таймере, остальные упражнения можно проверить по позе. Полная норма даёт характеристику, частичная — пропорциональный опыт.</div>';
   }
 
   function renderLearn() {
@@ -1973,7 +1973,7 @@
       '<div class="cam-meter"><i id="camBar"></i></div>' +
       '<div class="cam-tech"><span>УГОЛ / ФАЗА</span><b id="camTech">—</b></div>' +
       '<div class="cam-actions"><button class="btn primary" id="camDone" type="button" disabled>Завершить</button><button class="btn ghost" id="camCancel" type="button">Отмена</button></div>' +
-      '<p class="cam-privacy">Скелет анализируется в браузере. После успешной проверки полная запись со звуком отправляется в Telegram владельцу сайта.</p></aside></div>';
+      '<p class="cam-privacy">Скелет анализируется в браузере. После успешной проверки полная запись со звуком отправляется в Telegram.</p></aside></div>';
     document.body.appendChild(overlay);
     const cam = {
       exercise,
