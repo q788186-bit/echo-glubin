@@ -10,10 +10,10 @@
   const CAMERA_RECORD_PART_BYTES = 40 * 1024 * 1024;
   const CAMERA_RECORD_BPS = 500000;
   const CAMERA_MODES = {
-    pushups: { kind: 'elbow', label: 'ЛОКТИ', down: 92, up: 155, minTravel: 38, minPhase: 220, cooldown: 800, body: true, bodyMin: 155, hint: 'Встань боком или лицом к камере. В кадре должны быть плечи, локти и кисти.' },
-    squats: { kind: 'knee', label: 'КОЛЕНИ', down: 100, up: 162, minTravel: 40, minPhase: 260, cooldown: 900, hint: 'Встань боком или лицом. Камера должна видеть плечо, таз, колено и стопу.' },
-    lunges: { kind: 'knee', label: 'КОЛЕНИ', down: 98, up: 162, minTravel: 38, minPhase: 260, cooldown: 900, bent: true, hint: 'Встань боком или лицом. Делай глубокий выпад, переднее колено должно быть видно.' },
-    pullups: { kind: 'elbow', label: 'ЛОКТИ', down: 95, up: 160, minTravel: 45, minPhase: 280, cooldown: 900, hint: 'Встань лицом или боком. В кадре должны быть плечо, локоть и кисть.' },
+    pushups: { kind: 'elbow', label: 'ЛОКТИ', down: 92, up: 155, minTravel: 38, minPhase: 220, cooldown: 800, body: true, bodyMin: 155, hint: 'Встань боком к камере. В кадре должны быть плечо, локоть, кисть и стопы.' },
+    squats: { kind: 'knee', label: 'КОЛЕНИ', down: 100, up: 162, minTravel: 40, minPhase: 260, cooldown: 900, hint: 'Встань строго боком. Камера должна видеть бедро, колено и стопу.' },
+    lunges: { kind: 'knee', label: 'КОЛЕНИ', down: 98, up: 162, minTravel: 38, minPhase: 260, cooldown: 900, bent: true, hint: 'Встань строго боком. Делай глубокий выпад, передняя нога должна быть видна.' },
+    pullups: { kind: 'elbow', label: 'ЛОКТИ', down: 95, up: 160, minTravel: 45, minPhase: 280, cooldown: 900, hint: 'Встань боком к камере. В кадре должны быть плечо, локоть и кисть.' },
     burpees: { kind: 'burpee', minPhase: 350, cooldown: 1200, hint: 'Встань боком или лицом. Нужно видеть плечи, таз и стопы целиком.' },
     jumpingjacks: { kind: 'jacks', minPhase: 180, cooldown: 500, hint: 'Встань лицом к камере. Нужно видеть кисти, плечи, таз и стопы.' },
     plank: { kind: 'plank', bodyMin: 160, holdSettle: 700, hint: 'Встань боком. Держи прямую линию плечо-таз-стопа.' },
@@ -641,6 +641,457 @@
     }
   ];
 
+  const TASKS_PER_LANGUAGE = 500;
+  const CODE_PAGE_SIZE = 20;
+  const TIER_INFO = [
+    { key: 'all', name: 'Все', short: 'ВСЕ' },
+    { key: 'easy', name: 'Лёгкие', short: 'ЛЁГКИЕ', from: 1, to: 150 },
+    { key: 'medium', name: 'Средние', short: 'СРЕДНИЕ', from: 151, to: 350 },
+    { key: 'hard', name: 'Сложные', short: 'СЛОЖНЫЕ', from: 351, to: 500 }
+  ];
+  const CODE_LANGUAGES = {
+    cpp: {
+      name: 'C++',
+      code: 'C++',
+      unlockAt: 0,
+      templates: [
+        {
+          title: (p) => 'Сумма ' + p.a + ' и ' + p.b,
+          desc: 'Напиши функцию solve(a, b), которая возвращает сумму двух аргументов.',
+          task: (p) => 'solve(' + p.a + ', ' + p.b + ') → ' + (p.a + p.b),
+          starter: (p) => '#include <iostream>\n\nint solve(int a, int b) {\n    return 0;\n}\n\nint main() {\n    std::cout << solve(' + p.a + ', ' + p.b + ');\n    return 0;\n}',
+          checks: [
+            { re: /int\s+solve\s*\(\s*int\s+a\s*,\s*int\s+b\s*\)/, label: 'Функция solve(int a, int b)' },
+            { re: /return\s+a\s*\+\s*b\s*;/, label: 'Возвращается a + b' }
+          ]
+        },
+        {
+          title: (p) => 'Максимум ' + p.a + ' и ' + p.b,
+          desc: 'Верни больший из двух аргументов без use of std::max.',
+          task: (p) => 'pick(' + p.a + ', ' + p.b + ') → ' + Math.max(p.a, p.b),
+          starter: '#include <iostream>\n\nint pick(int a, int b) {\n    return a;\n}\n',
+          checks: [
+            { re: /int\s+pick\s*\(\s*int\s+a\s*,\s*int\s+b\s*\)/, label: 'Функция pick(int a, int b)' },
+            { re: /a\s*>\s*b|b\s*>\s*a|\?\s*a|\?\s*b/, label: 'Сравнение двух чисел' },
+            { re: /return\s+[ab]\s*;|return\s+\(?\s*[ab]\s*\)?\s*:\s*[ab]/, label: 'Возвращается максимум' }
+          ]
+        },
+        {
+          title: (p) => 'Сумма от 1 до ' + p.a,
+          desc: 'Посчитай сумму всех целых от 1 до n включительно циклом for.',
+          task: (p) => 'sumTo(' + p.a + ') → ' + (p.a * (p.a + 1) / 2),
+          starter: '#include <iostream>\n\nint sumTo(int n) {\n    int total = 0;\n    return total;\n}\n',
+          checks: [
+            { re: /int\s+sumTo\s*\(\s*int\s+n\s*\)/, label: 'Функция sumTo(int n)' },
+            { re: /\bfor\s*\(/, label: 'Есть цикл for' },
+            { re: /total\s*\+=|total\s*=\s*total\s*\+/, label: 'Сумма накапливается' },
+            { re: /return\s+total\s*;/, label: 'Возвращается total' }
+          ]
+        },
+        {
+          title: (p) => 'Факториал ' + p.b,
+          desc: 'Верни факториал неотрицательного числа. Факториал 0 равен 1.',
+          task: (p) => 'fact(' + p.b + ') → ' + factorialValue(p.b),
+          starter: '#include <iostream>\n\nlong long fact(int n) {\n    long long result = 1;\n    return result;\n}\n',
+          checks: [
+            { re: /long\s+long\s+fact\s*\(\s*int\s+n\s*\)/, label: 'Функция fact(int n)' },
+            { re: /\bfor\s*\(|\bwhile\s*\(/, label: 'Есть цикл' },
+            { re: /result\s*\*=|result\s*=\s*result\s*\*/, label: 'Произведение накапливается' },
+            { re: /return\s+result\s*;/, label: 'Возвращается result' }
+          ]
+        },
+        {
+          title: (p) => 'Длина строки «' + p.word + '»',
+          desc: 'Прими std::string и верни количество символов через size() или length().',
+          task: (p) => 'len("' + p.word + '") → ' + p.word.length,
+          starter: '#include <iostream>\n#include <string>\n\nint len(const std::string& text) {\n    return 0;\n}\n',
+          checks: [
+            { re: /std::string/, label: 'Используется std::string' },
+            { re: /int\s+len\s*\(\s*const\s+std::string\s*&/, label: 'Функция len(std::string)' },
+            { re: /\.size\s*\(\s*\)|\.length\s*\(\s*\)/, label: 'Вызвана длина строки' },
+            { re: /return\s+text\./, label: 'Возвращается длина text' }
+          ]
+        },
+        {
+          title: (p) => 'Чётные до ' + p.a,
+          desc: 'Посчитай количество чётных чисел от 1 до n включительно.',
+          task: (p) => 'countEven(' + p.a + ') → ' + Math.floor(p.a / 2),
+          starter: '#include <iostream>\n\nint countEven(int n) {\n    int total = 0;\n    return total;\n}\n',
+          checks: [
+            { re: /int\s+countEven\s*\(\s*int\s+n\s*\)/, label: 'Функция countEven(int n)' },
+            { re: /\bfor\s*\(/, label: 'Есть цикл for' },
+            { re: /n\s*%\s*2|%\s*2\s*==\s*0/, label: 'Проверка чётности' },
+            { re: /return\s+total\s*;/, label: 'Возвращается результат' }
+          ]
+        },
+        {
+          title: (p) => 'Максимум в массиве',
+          desc: 'Найди наибольший элемент массива из целых чисел.',
+          task: 'arrayMax([2, 9, 4, 7]) → 9',
+          starter: '#include <iostream>\n#include <vector>\n\nint arrayMax(const std::vector<int>& values) {\n    int best = 0;\n    return best;\n}\n',
+          checks: [
+            { re: /std::vector\s*<\s*int\s*>/, label: 'Используется vector<int>' },
+            { re: /\bfor\s*\(/, label: 'Есть перебор элементов' },
+            { re: /values\s*\[|\bauto\s+value/, label: 'Читаются элементы массива' },
+            { re: /best\s*<|value\s*>\s*best|>\s*best/, label: 'Сравнение с максимумом' },
+            { re: /return\s+best\s*;/, label: 'Возвращается best' }
+          ]
+        },
+        {
+          title: (p) => 'Переворот строки «' + p.word + '»',
+          desc: 'Верни строку в обратном порядке.',
+          task: (p) => 'flip("' + p.word + '") → "' + p.word.split('').reverse().join('') + '"',
+          starter: '#include <iostream>\n#include <string>\n#include <algorithm>\n\nstd::string flip(std::string text) {\n    return text;\n}\n',
+          checks: [
+            { re: /std::string\s+flip\s*\(\s*std::string\s+text\s*\)/, label: 'Функция flip(std::string)' },
+            { re: /std::reverse|reverse\s*\(/, label: 'Используется reverse' },
+            { re: /return\s+text\s*;/, label: 'Возвращается перевёрнутая строка' }
+          ]
+        }
+      ]
+    },
+    python: {
+      name: 'Python',
+      code: 'PY',
+      unlockAt: 100,
+      templates: [
+        {
+          title: (p) => 'Квадрат ' + p.a,
+          desc: 'Напиши функцию square(x), возвращающую квадрат аргумента.',
+          task: (p) => 'square(' + p.a + ') → ' + p.a * p.a,
+          starter: 'def square(x):\n    return 0',
+          checks: [
+            { re: /\bdef\s+square\s*\(\s*x\s*\)/, label: 'Функция square(x)' },
+            { re: /\breturn\s+x\s*\*\s*x|x\s*\*\*\s*2|pow\s*\(/, label: 'Возведение в квадрат' }
+          ]
+        },
+        {
+          title: (p) => 'Сумма до ' + p.a,
+          desc: 'Верни сумму целых чисел от 1 до n включительно.',
+          task: (p) => 'sum_to(' + p.a + ') → ' + (p.a * (p.a + 1) / 2),
+          starter: 'def sum_to(n):\n    total = 0\n    return total',
+          checks: [
+            { re: /\bdef\s+sum_to\s*\(\s*n\s*\)/, label: 'Функция sum_to(n)' },
+            { re: /\bfor\b/, label: 'Есть цикл for' },
+            { re: /total\s*\+=|total\s*=\s*total\s*\+|sum\s*\(/, label: 'Сумма накапливается' },
+            { re: /\breturn\s+total\b/, label: 'Возвращается total' }
+          ]
+        },
+        {
+          title: (p) => 'Гласные в «' + p.word + '»',
+          desc: 'Посчитай гласные a, e, i, o, u без учёта регистра.',
+          task: (p) => 'count_vowels("' + p.word + '") → ' + vowelCount(p.word),
+          starter: 'def count_vowels(text):\n    count = 0\n    return count',
+          checks: [
+            { re: /\bdef\s+count_vowels\s*\(/, label: 'Функция count_vowels' },
+            { re: /\blower\s*\(|aeiou/, label: 'Регистр учтён' },
+            { re: /\bfor\b|\.count\s*\(/, label: 'Есть перебор или count' },
+            { re: /\breturn\s+count\b/, label: 'Возвращается count' }
+          ]
+        },
+        {
+          title: (p) => 'Палиндром «' + p.word + '»',
+          desc: 'Верни True, если строка читается одинаково в обе стороны.',
+          task: (p) => 'is_palindrome("' + p.word + '") → ' + (p.word === p.word.split('').reverse().join('')),
+          starter: 'def is_palindrome(text):\n    return False',
+          checks: [
+            { re: /\bdef\s+is_palindrome\s*\(/, label: 'Функция is_palindrome' },
+            { re: /\[::-1\]|reversed\s*\(|\.reverse\s*\(/, label: 'Есть обратный порядок' },
+            { re: /==|!=/, label: 'Есть сравнение' },
+            { re: /\breturn\b/, label: 'Возвращается результат' }
+          ]
+        },
+        {
+          title: (p) => 'Максимум списка',
+          desc: 'Найди наибольший элемент списка без встроенной max().',
+          task: 'list_max([3, 11, 5]) → 11',
+          starter: 'def list_max(numbers):\n    best = numbers[0]\n    return best',
+          checks: [
+            { re: /\bdef\s+list_max\s*\(\s*numbers\s*\)/, label: 'Функция list_max(numbers)' },
+            { re: /\bfor\b/, label: 'Есть перебор' },
+            { re: />\s*best|best\s*<|>\s*current/, label: 'Сравнение с максимумом' },
+            { re: /\breturn\s+best\b/, label: 'Возвращается best' }
+          ]
+        },
+        {
+          title: (p) => 'Факториал ' + p.b,
+          desc: 'Верни факториал неотрицательного числа.',
+          task: (p) => 'factorial(' + p.b + ') → ' + factorialValue(p.b),
+          starter: 'def factorial(n):\n    result = 1\n    return result',
+          checks: [
+            { re: /\bdef\s+factorial\s*\(\s*n\s*\)/, label: 'Функция factorial(n)' },
+            { re: /\bfor\b|\bwhile\b/, label: 'Есть цикл' },
+            { re: /result\s*\*=|result\s*=\s*result\s*\*/, label: 'Произведение накапливается' },
+            { re: /\breturn\s+result\b/, label: 'Возвращается result' }
+          ]
+        }
+      ]
+    },
+    javascript: {
+      name: 'JavaScript',
+      code: 'JS',
+      unlockAt: 250,
+      templates: [
+        {
+          title: (p) => 'Удвоить ' + p.a,
+          desc: 'Верни число, умноженное на два.',
+          task: (p) => 'double(' + p.a + ') → ' + p.a * 2,
+          fnName: 'double',
+          starter: 'function double(n) {\n  return n;\n}',
+          tests: (p) => [[p.a, p.a * 2], [p.b, p.b * 2], [0, 0], [-p.c, -p.c * 2]]
+        },
+        {
+          title: (p) => 'Сумма до ' + p.a,
+          desc: 'Верни сумму всех целых от 1 до n включительно.',
+          task: (p) => 'sumTo(' + p.a + ') → ' + (p.a * (p.a + 1) / 2),
+          fnName: 'sumTo',
+          starter: 'function sumTo(n) {\n  let total = 0;\n  return total;\n}',
+          tests: (p) => [[p.a, p.a * (p.a + 1) / 2], [p.b, p.b * (p.b + 1) / 2], [0, 0], [1, 1]]
+        },
+        {
+          title: (p) => 'Переворот «' + p.word + '»',
+          desc: 'Верни строку в обратном порядке.',
+          task: (p) => 'flip("' + p.word + '") → "' + p.word.split('').reverse().join('') + '"',
+          fnName: 'flip',
+          starter: 'function flip(text) {\n  return text;\n}',
+          tests: (p) => [[p.word, p.word.split('').reverse().join('')], ['abc', 'cba'], ['', ''], ['level', 'level']]
+        },
+        {
+          title: (p) => 'Гласные в «' + p.word + '»',
+          desc: 'Посчитай английские гласные без учёта регистра.',
+          task: (p) => 'countVowels("' + p.word + '") → ' + vowelCount(p.word),
+          fnName: 'countVowels',
+          starter: 'function countVowels(text) {\n  let count = 0;\n  return count;\n}',
+          tests: (p) => [[p.word, vowelCount(p.word)], ['hello', 2], ['AEIOU', 5], ['rhythm', 0]]
+        },
+        {
+          title: (p) => 'Максимум ' + p.a + ' и ' + p.b,
+          desc: 'Верни большее из двух чисел.',
+          task: (p) => 'maxOf(' + p.a + ', ' + p.b + ') → ' + Math.max(p.a, p.b),
+          fnName: 'maxOf',
+          starter: 'function maxOf(a, b) {\n  return a;\n}',
+          tests: (p) => [[p.a, p.b, Math.max(p.a, p.b)], [-p.c, -p.a, Math.max(-p.c, -p.a)], [0, 0, 0]]
+        },
+        {
+          title: (p) => 'Чётность ' + p.a,
+          desc: 'Верни true для чётного числа и false для нечётного.',
+          task: (p) => 'isEven(' + p.a + ') → ' + (p.a % 2 === 0),
+          fnName: 'isEven',
+          starter: 'function isEven(n) {\n  return false;\n}',
+          tests: (p) => [[p.a, p.a % 2 === 0], [p.b, p.b % 2 === 0], [0, true], [7, false]]
+        }
+      ]
+    },
+    html: {
+      name: 'HTML',
+      code: 'HTML',
+      unlockAt: 400,
+      templates: [
+        {
+          title: 'Карточка профиля',
+          desc: 'Собери карточку с section, h1, p и ссылкой a с href.',
+          task: '<section><h1><p><a href>',
+          starter: '<section class="profile">\n  \n</section>',
+          checks: [
+            { re: /<section\b/i, label: 'Есть section' },
+            { re: /<h1\b/i, label: 'Есть h1' },
+            { re: /<p\b/i, label: 'Есть p' },
+            { re: /<a\b[^>]*href\s*=/i, label: 'Есть a с href' }
+          ]
+        },
+        {
+          title: 'Список навыков',
+          desc: 'Создай ul с минимум тремя li.',
+          task: '<ul> → 3 li',
+          starter: '<div class="skills">\n  \n</div>',
+          checks: [
+            { re: /<ul\b/i, label: 'Есть ul' },
+            { re: /<li\b[\s\S]*<li\b[\s\S]*<li\b/i, label: 'Минимум три li' }
+          ]
+        },
+        {
+          title: 'Форма входа',
+          desc: 'Добавь form, input type="email" и button type="submit".',
+          task: '<form><input><button>',
+          starter: '<form class="login">\n  \n</form>',
+          checks: [
+            { re: /<form\b/i, label: 'Есть form' },
+            { re: /<input\b[^>]*type\s*=\s*["']?email/i, label: 'Есть email input' },
+            { re: /<button\b[^>]*type\s*=\s*["']?submit/i, label: 'Есть submit button' }
+          ]
+        },
+        {
+          title: 'Изображение с alt',
+          desc: 'Добавь img с атрибутами src и alt.',
+          task: '<img src alt>',
+          starter: '<figure>\n  \n</figure>',
+          checks: [
+            { re: /<img\b/i, label: 'Есть img' },
+            { re: /<img\b[^>]*src\s*=/i, label: 'Есть src' },
+            { re: /<img\b[^>]*alt\s*=/i, label: 'Есть alt' }
+          ]
+        },
+        {
+          title: 'Навигация',
+          desc: 'Создай nav с тремя ссылками a.',
+          task: '<nav> → 3 ссылки',
+          starter: '<header>\n  \n</header>',
+          checks: [
+            { re: /<nav\b/i, label: 'Есть nav' },
+            { re: /<a\b[\s\S]*<a\b[\s\S]*<a\b/i, label: 'Минимум три ссылки' }
+          ]
+        }
+      ]
+    },
+    css: {
+      name: 'CSS',
+      code: 'CSS',
+      unlockAt: 400,
+      templates: [
+        {
+          title: 'Стиль карточки',
+          desc: 'Оформи .card: color, background и padding.',
+          task: '.card { color, background, padding }',
+          starter: '.card {\n  \n}',
+          checks: [
+            { re: /\.card\s*\{/i, label: 'Есть .card' },
+            { re: /\bcolor\s*:/i, label: 'Есть color' },
+            { re: /\bbackground(?:-color)?\s*:/i, label: 'Есть background' },
+            { re: /\bpadding\s*:/i, label: 'Есть padding' }
+          ]
+        },
+        {
+          title: 'Сетка',
+          desc: 'Сделай .grid display:grid с gap и grids-template-columns.',
+          task: '.grid { display, gap, columns }',
+          starter: '.grid {\n  \n}',
+          checks: [
+            { re: /\.grid\s*\{/i, label: 'Есть .grid' },
+            { re: /display\s*:\s*grid/i, label: 'Есть display:grid' },
+            { re: /\bgap\s*:/i, label: 'Есть gap' },
+            { re: /grid-template-columns/i, label: 'Есть колонки' }
+          ]
+        },
+        {
+          title: 'Кнопка',
+          desc: 'Оформи .btn: border-radius, cursor и transition.',
+          task: '.btn { radius, cursor, transition }',
+          starter: '.btn {\n  \n}',
+          checks: [
+            { re: /\.btn\s*\{/i, label: 'Есть .btn' },
+            { re: /border-radius\s*:/i, label: 'Есть border-radius' },
+            { re: /cursor\s*:\s*pointer/i, label: 'Есть cursor:pointer' },
+            { re: /transition\s*:/i, label: 'Есть transition' }
+          ]
+        },
+        {
+          title: 'Заголовок',
+          desc: 'Задай .title font-size, font-weight и letter-spacing.',
+          task: '.title { size, weight, spacing }',
+          starter: '.title {\n  \n}',
+          checks: [
+            { re: /\.title\s*\{/i, label: 'Есть .title' },
+            { re: /font-size\s*:/i, label: 'Есть font-size' },
+            { re: /font-weight\s*:/i, label: 'Есть font-weight' },
+            { re: /letter-spacing\s*:/i, label: 'Есть letter-spacing' }
+          ]
+        },
+        {
+          title: 'Контейнер',
+          desc: 'Ограничь .container max-width и отцентрируй через margin.',
+          task: '.container { max-width, margin }',
+          starter: '.container {\n  \n}',
+          checks: [
+            { re: /\.container\s*\{/i, label: 'Есть .container' },
+            { re: /max-width\s*:/i, label: 'Есть max-width' },
+            { re: /margin\s*:\s*[^;]*auto/i, label: 'Есть margin:auto' }
+          ]
+        }
+      ]
+    },
+    sql: {
+      name: 'SQL',
+      code: 'SQL',
+      unlockAt: 500,
+      templates: [
+        {
+          title: 'Фильтр игроков',
+          desc: 'Выбери name и score из players, где score больше 50.',
+          task: 'SELECT name, score WHERE score > 50',
+          starter: 'SELECT name, score\nFROM players;',
+          checks: [
+            { re: /select\b[\s\S]*\bname\b[\s\S]*\bscore\b/i, label: 'Выбраны name и score' },
+            { re: /\bfrom\s+players\b/i, label: 'Источник players' },
+            { re: /\bwhere\b[\s\S]*\bscore\s*>\s*50/i, label: 'Фильтр score > 50' }
+          ]
+        },
+        {
+          title: 'Сортировка',
+          desc: 'Выведи name и score из players по убыванию score.',
+          task: 'ORDER BY score DESC',
+          starter: 'SELECT name, score\nFROM players;',
+          checks: [
+            { re: /select\b[\s\S]*\bname\b[\s\S]*\bscore\b/i, label: 'Выбраны нужные поля' },
+            { re: /\bfrom\s+players\b/i, label: 'Источник players' },
+            { re: /\border\s+by\b[\s\S]*\bscore\s+desc\b/i, label: 'Сортировка DESC' }
+          ]
+        },
+        {
+          title: 'Количество строк',
+          desc: 'Посчитай количество игроков в таблице players.',
+          task: 'SELECT COUNT(*) FROM players',
+          starter: 'SELECT \nFROM players;',
+          checks: [
+            { re: /select\s+count\s*\(\s*\*\s*\)/i, label: 'Есть COUNT(*)' },
+            { re: /\bfrom\s+players\b/i, label: 'Источник players' }
+          ]
+        },
+        {
+          title: 'Группировка',
+          desc: 'Посчитай игроков по уровню level из таблицы players.',
+          task: 'GROUP BY level',
+          starter: 'SELECT level\nFROM players;',
+          checks: [
+            { re: /select\b[\s\S]*\blevel\b/i, label: 'Выбран level' },
+            { re: /count\s*\(/i, label: 'Есть COUNT' },
+            { re: /\bgroup\s+by\b[\s\S]*\blevel\b/i, label: 'Есть GROUP BY level' }
+          ]
+        },
+        {
+          title: 'Объединение таблиц',
+          desc: 'Соедини players и scores по общему полю player_id.',
+          task: 'JOIN scores ON player_id',
+          starter: 'SELECT *\nFROM players;',
+          checks: [
+            { re: /\bfrom\s+players\b/i, label: 'Есть players' },
+            { re: /\bjoin\s+scores\b/i, label: 'Есть JOIN scores' },
+            { re: /\bon\b[\s\S]*player_id/i, label: 'Есть ON player_id' }
+          ]
+        },
+        {
+          title: 'Средний балл',
+          desc: 'Найди средний score в таблице players.',
+          task: 'SELECT AVG(score) FROM players',
+          starter: 'SELECT \nFROM players;',
+          checks: [
+            { re: /select\s+avg\s*\(\s*score\s*\)/i, label: 'Есть AVG(score)' },
+            { re: /\bfrom\s+players\b/i, label: 'Источник players' }
+          ]
+        }
+      ]
+    }
+  };
+  const GENERATED_TASKS = buildGeneratedTasks();
+  const GENERATED_BY_LANG = Object.keys(CODE_LANGUAGES).reduce((result, key) => {
+    result[key] = GENERATED_TASKS.filter((task) => task.langKey === key);
+    return result;
+  }, {});
+  const ALL_TASKS = CHALLENGES.concat(GENERATED_TASKS);
+  const TASK_MAP = ALL_TASKS.reduce((result, task) => {
+    result[task.id] = task;
+    return result;
+  }, {});
+
   const DECKS = {
     en: {
       code: 'EN',
@@ -882,6 +1333,8 @@
     { id: 'reps_100', name: 'Сто повторений', sym: '↻', check: (s) => s.stats.reps >= 100 },
     { id: 'first_code', name: 'Первый код', sym: '⌘', check: (s) => s.stats.challenges >= 1 },
     { id: 'code_5', name: 'Пять задач', sym: '⌗', check: (s) => s.stats.challenges >= 5 },
+    { id: 'code_100', name: 'Сто задач', sym: '⟁', check: (s) => s.stats.challenges >= 100 },
+    { id: 'code_500', name: 'Пятьсот задач', sym: '∞', check: (s) => s.stats.challenges >= 500 },
     { id: 'first_boss', name: 'Первый страж', sym: '☠', check: (s) => s.stats.bosses >= 1 },
     { id: 'boss_3', name: 'Три стража', sym: '⛨', check: (s) => s.stats.bosses >= 3 },
     { id: 'first_raid', name: 'В отряде', sym: '◎', check: (s) => s.stats.raids >= 1 },
@@ -957,8 +1410,101 @@
     return Math.abs(hash);
   }
 
+  function factorialValue(n) {
+    let result = 1;
+    for (let i = 2; i <= n; i += 1) result *= i;
+    return result;
+  }
+
+  function vowelCount(text) {
+    return (String(text).match(/[aeiou]/gi) || []).length;
+  }
+
+  function taskTier(index) {
+    if (index < 150) return TIER_INFO[1];
+    if (index < 350) return TIER_INFO[2];
+    return TIER_INFO[3];
+  }
+
+  function taskXp(index) {
+    const tier = taskTier(index).key;
+    if (tier === 'easy') return 42 + Math.floor(index / 16) + (index % 4) * 3;
+    if (tier === 'medium') return 84 + Math.floor(index / 12) + (index % 5) * 4;
+    return 128 + Math.floor(index / 8) + (index % 6) * 6;
+  }
+
+  function resolveTaskValue(value, params) {
+    return typeof value === 'function' ? value(params) : value;
+  }
+
+  function taskParams(key, n, seed) {
+    const words = ['code', 'level', 'growth', 'habit', 'focus', 'system', 'craft', 'logic'];
+    return {
+      n,
+      a: 2 + (seed % 17),
+      b: 3 + (Math.floor(seed / 17) % 23),
+      c: 4 + (Math.floor(seed / 31) % 29),
+      word: words[seed % words.length]
+    };
+  }
+
+  function buildGeneratedTasks() {
+    const tasks = [];
+    Object.keys(CODE_LANGUAGES).forEach((key) => {
+      const language = CODE_LANGUAGES[key];
+      for (let index = 0; index < TASKS_PER_LANGUAGE; index += 1) {
+        const n = index + 1;
+        const seed = hashStr(key + '-' + n);
+        const params = taskParams(key, n, seed);
+        const template = language.templates[index % language.templates.length];
+        const tier = taskTier(index);
+        const task = {
+          id: key + '-' + String(n).padStart(3, '0'),
+          title: resolveTaskValue(template.title, params),
+          lang: language.name,
+          langKey: key,
+          langCode: language.code,
+          xp: taskXp(index),
+          desc: resolveTaskValue(template.desc, params),
+          task: resolveTaskValue(template.task, params),
+          level: n,
+          tier: tier.key,
+          tierName: tier.name,
+          generated: true
+        };
+        if (template.fnName) task.fnName = template.fnName;
+        if (template.starter) task.starter = resolveTaskValue(template.starter, params);
+        if (template.tests) task.tests = resolveTaskValue(template.tests, params);
+        if (template.checks) task.checks = resolveTaskValue(template.checks, params);
+        tasks.push(task);
+      }
+    });
+    return tasks;
+  }
+
+  function langKeyFor(name) {
+    const keys = { 'C++': 'cpp', Python: 'python', JavaScript: 'javascript', HTML: 'html', CSS: 'css', SQL: 'sql' };
+    return keys[name] || 'javascript';
+  }
+
+  function getTaskById(id) {
+    return TASK_MAP[id] || null;
+  }
+
+  function languageSolved(key) {
+    if (!state.code || !state.code.solved) return 0;
+    return (GENERATED_BY_LANG[key] || []).filter((task) => Boolean(state.code.solved[task.id])).length;
+  }
+
+  function languageUnlocked(key) {
+    const language = CODE_LANGUAGES[key];
+    return Boolean(language) && languageSolved('cpp') >= language.unlockAt;
+  }
+
   function xpNeeded(level) {
-    return 100 + (level - 1) * 45;
+    if (level <= 20) return 90 + (level - 1) * 30;
+    const t = level - 20;
+    return Math.round(690 + 40 * t + 2 * t * t);
   }
 
   function rankFor(level) {
@@ -1016,6 +1562,7 @@
       sp: 0,
       attrs: { str: 1, end: 1, mind: 1, code: 1, lang: 1, dis: 1 },
       stats: { workouts: 0, reps: 0, challenges: 0, words: 0, bosses: 0, habits: 0, raids: 0 },
+      code: { selectedLang: 'cpp', tier: 'all', page: 0, solved: {} },
       streak: 0,
       maxStreak: 0,
       lastActive: null,
@@ -1043,6 +1590,7 @@
         ...saved,
         attrs: { ...base.attrs, ...(saved.attrs || {}) },
         stats: { ...base.stats, ...(saved.stats || {}) },
+        code: { ...base.code, ...(saved.code || {}), solved: { ...((saved.code || {}).solved || {}) } },
         flame: { ...base.flame, ...(saved.flame || {}) },
         daily: { ...base.daily, ...(saved.daily || {}) },
         raid: { ...base.raid, ...(saved.raid || {}) },
@@ -1315,6 +1863,14 @@
     return deck.words[index];
   }
 
+  function ensureCode() {
+    if (!state.code || typeof state.code !== 'object') state.code = { selectedLang: 'cpp', tier: 'all', page: 0, solved: {} };
+    if (!CODE_LANGUAGES[state.code.selectedLang] || !languageUnlocked(state.code.selectedLang)) state.code.selectedLang = 'cpp';
+    if (!TIER_INFO.some((tier) => tier.key === state.code.tier)) state.code.tier = 'all';
+    state.code.page = Math.max(0, Math.floor(Number(state.code.page) || 0));
+    if (!state.code.solved || typeof state.code.solved !== 'object') state.code.solved = {};
+  }
+
   function challengeDoneToday(id) {
     return state.daily.challenges.includes(id);
   }
@@ -1499,7 +2055,7 @@
       '<div class="summary-strip"><div class="summary-card"><span>ЭНЕРГИЯ</span><b>' + state.energy + '</b></div><div class="summary-card"><span>ПОВТОРЕНИЙ ВСЕГО</span><b>' + formatNumber(state.stats.reps) + '</b></div><div class="summary-card"><span>ТРЕНИРОВОК</span><b>' + state.stats.workouts + '</b></div><div class="summary-card"><span>СЕРИЯ</span><b>' + state.streak + ' дн.</b></div></div>' +
       '<div class="tabs">' + cats.map((cat) => '<button class="tab ' + (ui.trainCat === cat.id ? 'active' : '') + '" type="button" data-act="train-cat" data-cat="' + cat.id + '">' + cat.label + '</button>').join('') + '</div>' +
       '<div class="exercise-grid">' + cards + '</div>' +
-      '<div class="note">Камера анализирует скелет локально. Прогулка и растяжка остаются на таймере, остальные упражнения можно проверить по позе. Полная норма даёт характеристику, частичная — пропорциональный опыт.</div>';
+      '<div class="note">Камера анализирует скелет локально. Для приседаний, выпадов, отжиманий и подтягиваний встань строго боком — так углы суставов считаются надёжно. Прогулка и растяжка остаются на таймере. Полная норма даёт характеристику, частичная — пропорциональный опыт.</div>';
   }
 
   function renderLearn() {
@@ -1528,17 +2084,39 @@
       return;
     }
 
+    ensureCode();
     const solved = state.daily.challenges.length;
-    const cards = CHALLENGES.map((challenge) => {
-      const done = challengeDoneToday(challenge.id);
-      return '<article class="challenge ' + (done ? 'done' : '') + '"><div class="challenge-top"><h4>' + esc(challenge.title) + '</h4><span class="chip violet">' + challenge.lang + '</span></div>' +
-        '<p>' + esc(challenge.desc) + '</p><div class="challenge-meta"><span class="chip">' + esc(challenge.task || 'Проверка конструкции') + '</span><span class="chip cyan">+' + challenge.xp + ' XP</span></div>' +
-        '<button class="btn ' + (done ? '' : 'primary') + '" type="button" data-act="open-challenge" data-id="' + challenge.id + '">' + (done ? 'Решить ещё раз' : 'Открыть задачу') + '</button></article>';
+    const cppSolved = languageSolved('cpp');
+    const currentLang = CODE_LANGUAGES[state.code.selectedLang];
+    const langButtons = Object.keys(CODE_LANGUAGES).map((key) => {
+      const language = CODE_LANGUAGES[key];
+      const unlocked = languageUnlocked(key);
+      const progress = language.unlockAt ? cppSolved + '/' + language.unlockAt : languageSolved(key) + '/' + TASKS_PER_LANGUAGE;
+      return '<button class="deck ' + (state.code.selectedLang === key ? 'active' : '') + '" type="button" data-act="code-lang" data-lang="' + key + '" ' + (unlocked ? '' : 'disabled title="Нужно ' + language.unlockAt + ' задач C++"') + '>' + language.code + ' · ' + language.name + ' · ' + progress + '</button>';
     }).join('');
-    $('#view-learn').innerHTML = '<div class="page-head"><div><p class="kicker">МОДУЛЬ КОДА</p><h2>Знания</h2><p>JavaScript проверяется реальными тестами в изолированном worker. C++, Python, HTML, CSS и SQL проверяются по ключевым конструкциям.</p></div>' +
+    const tierButtons = TIER_INFO.map((tier) => {
+      const range = tier.from ? ' ' + tier.from + '-' + tier.to : '';
+      return '<button class="tab ' + (state.code.tier === tier.key ? 'active' : '') + '" type="button" data-act="code-tier" data-tier="' + tier.key + '">' + tier.short + range + '</button>';
+    }).join('');
+    const list = GENERATED_BY_LANG[state.code.selectedLang] || [];
+    const filtered = state.code.tier === 'all' ? list : list.filter((task) => task.tier === state.code.tier);
+    const pages = Math.max(1, Math.ceil(filtered.length / CODE_PAGE_SIZE));
+    state.code.page = clamp(state.code.page, 0, pages - 1);
+    const cards = filtered.slice(state.code.page * CODE_PAGE_SIZE, (state.code.page + 1) * CODE_PAGE_SIZE).map((task) => {
+      const done = Boolean(state.code.solved[task.id]) || challengeDoneToday(task.id);
+      return '<article class="challenge ' + (done ? 'done' : '') + '"><div class="challenge-top"><h4>' + esc(task.title) + '</h4><span class="chip violet">' + esc(task.tierName) + '</span></div>' +
+        '<p>' + esc(task.desc) + '</p><div class="challenge-meta"><span class="chip">УР. ' + task.level + ' / ' + TASKS_PER_LANGUAGE + '</span><span class="chip">' + esc(task.task) + '</span><span class="chip cyan">+' + task.xp + ' XP</span></div>' +
+        '<button class="btn ' + (done ? '' : 'primary') + '" type="button" data-act="open-challenge" data-id="' + task.id + '">' + (done ? 'Решить ещё раз' : 'Открыть задачу') + '</button></article>';
+    }).join('');
+    const pageButtons = pages > 1 ? ['<button class="deck" type="button" data-act="code-page" data-page="' + (state.code.page - 1) + '" ' + (state.code.page === 0 ? 'disabled' : '') + '>←</button>']
+      .concat(Array.from({ length: pages }, (unused, index) => '<button class="deck ' + (state.code.page === index ? 'active' : '') + '" type="button" data-act="code-page" data-page="' + index + '">' + (index + 1) + '</button>'))
+      .concat(['<button class="deck" type="button" data-act="code-page" data-page="' + (state.code.page + 1) + '" ' + (state.code.page === pages - 1 ? 'disabled' : '') + '>→</button>']).join('') : '';
+    $('#view-learn').innerHTML = '<div class="page-head"><div><p class="kicker">МОДУЛЬ КОДА</p><h2>Знания</h2><p>Каждый язык содержит ' + TASKS_PER_LANGUAGE + ' задач с нарастающей сложностью. C++ открыт сразу, остальные языки открываются прогрессом в C++.</p></div>' +
       '<div class="head-meta"><span class="chip amber">РЕШЕНО СЕГОДНЯ ' + solved + '</span><span class="chip cyan">КОД ' + state.attrs.code + '</span></div></div>' + tabs +
-      '<div class="summary-strip"><div class="summary-card"><span>ВСЕГО ЗАДАЧ</span><b>' + state.stats.challenges + '</b></div><div class="summary-card"><span>ДО УРОВНЯ</span><b>' + (state.level >= MAX_LEVEL ? 'МАКС' : (xpNeeded(state.level) - Math.floor(state.xp)) + ' XP') + '</b></div><div class="summary-card"><span>ПРОПУСК</span><b>' + formatNumber(state.passXp) + '</b></div><div class="summary-card"><span>ЯЗЫК</span><b>' + state.attrs.lang + '</b></div></div>' +
-      '<div class="challenge-grid">' + cards + '</div><div class="note">Задачи можно решать повторно для тренировки. JavaScript проверяется тестами, C++/Python/HTML/CSS/SQL — по ключевым конструкциям. Прогресс сохраняется локально в браузере.</div>';
+      '<div class="summary-strip"><div class="summary-card"><span>ВСЕГО ЗАДАЧ</span><b>' + state.stats.challenges + '</b></div><div class="summary-card"><span>C++ РЕШЕНО</span><b>' + cppSolved + ' / ' + TASKS_PER_LANGUAGE + '</b></div><div class="summary-card"><span>ДО УРОВНЯ</span><b>' + (state.level >= MAX_LEVEL ? 'МАКС' : (xpNeeded(state.level) - Math.floor(state.xp)) + ' XP') + '</b></div><div class="summary-card"><span>ЯЗЫК</span><b>' + currentLang.code + '</b></div></div>' +
+      '<div class="deck-list">' + langButtons + '</div><div class="tabs" style="margin-top:12px">' + tierButtons + '</div>' +
+      '<div class="challenge-grid">' + cards + '</div>' + (pageButtons ? '<div class="deck-list" style="margin-top:14px">' + pageButtons + '</div>' : '') +
+      '<div class="note">Сложность: задачи 1-150 лёгкие, 151-350 средние, 351-500 сложные. Python открывается после 100 задач C++, JavaScript после 250, HTML и CSS после 400, SQL после 500. Первые 20 уровней даются легко, дальше XP-требования резко растут. Задачи можно решать повторно, но награда за задачу выдаётся один раз.</div>';
   }
 
   function renderBoss() {
@@ -1723,6 +2301,17 @@
     return poseAvgVisibility(lm, right) > poseAvgVisibility(lm, left) ? right : left;
   }
 
+  function chooseLimb(st, key, left, right, leftVisibility, rightVisibility) {
+    const locks = st.limbLocks || (st.limbLocks = {});
+    const current = locks[key];
+    let side = current;
+    if (side !== 'left' && side !== 'right') side = leftVisibility >= rightVisibility ? 'left' : 'right';
+    else if (rightVisibility > leftVisibility + 0.18) side = 'right';
+    else if (leftVisibility > rightVisibility + 0.18) side = 'left';
+    locks[key] = side;
+    return side === 'left' ? left : right;
+  }
+
   function poseAngle(lm, a, b, c, width, height) {
     const pa = lm && lm[a];
     const pb = lm && lm[b];
@@ -1754,18 +2343,28 @@
     return Math.acos(clamp((abx * cbx + aby * cby + abz * cbz) / magnitude, -1, 1)) * 180 / Math.PI;
   }
 
-  function poseIsFront(lm) {
-    if (![11, 12, 23, 24].every((index) => poseVisible(lm, index, 0.45))) return false;
+  function poseIsFront(lm, st) {
+    if (![11, 12, 23, 24].every((index) => poseVisible(lm, index, 0.45))) {
+      if (st) st.viewFront = null;
+      return false;
+    }
     const shoulderWidth = Math.abs(lm[11].x - lm[12].x);
     const hipWidth = Math.abs(lm[23].x - lm[24].x);
     const torso = Math.hypot(lm[11].x - lm[23].x, lm[11].y - lm[23].y);
-    return Math.max(shoulderWidth, hipWidth) > Math.max(0.06, torso * 0.55);
+    const ratio = Math.max(shoulderWidth, hipWidth) / Math.max(0.06, torso * 0.55);
+    let front = st && st.viewFront != null ? st.viewFront : ratio > 1;
+    if (ratio > 1.25) front = true;
+    else if (ratio < 0.78) front = false;
+    else front = ratio > 1;
+    if (st) st.viewFront = front;
+    return front;
   }
 
   function createCameraState(mode) {
     return {
       count: 0,
       seconds: 0,
+      basePhase: mode.kind === 'jacks' ? 'down' : 'up',
       phase: mode.kind === 'jacks' ? 'down' : 'up',
       phaseAt: 0,
       lastRep: 0,
@@ -1775,6 +2374,9 @@
       message: '',
       tech: '—',
       checks: {},
+      viewFront: null,
+      viewLabel: '',
+      limbLocks: {},
       everSeen: false,
       noPoseSince: 0,
       holdOkSince: 0,
@@ -1783,24 +2385,25 @@
   }
 
   function resetRepState(st, now, keepAngle) {
-    st.phase = 'up';
+    st.phase = st.basePhase || 'up';
     st.phaseAt = now || 0;
     st.downAngle = keepAngle || 0;
     st.pending = false;
   }
 
-  function markBadPose(st, now, message) {
+  function markBadPose(st, now, message, gentle) {
     st.message = message;
     st.pending = false;
     st.holdOkSince = 0;
     st.smooth = null;
+    if (gentle) return;
     st.upAngle = 0;
     resetRepState(st, now, 0);
   }
 
   function updateRepAngle(st, angle, mode, now, upText, downText, blocked, blockedText) {
     st.smooth = st.smooth == null ? angle : st.smooth * 0.68 + angle * 0.32;
-    const angleText = Math.round(st.smooth) + '°';
+    const angleText = (st.viewLabel ? st.viewLabel + ' · ' : '') + Math.round(st.smooth) + '°';
     st.tech = st.pending ? angleText + ' · проверка' : angleText;
     if (blocked) {
       markBadPose(st, now, blockedText || 'Держи правильную форму');
@@ -1844,30 +2447,39 @@
   }
 
   function updateCameraElbow(st, exercise, mode, lm, width, height, now) {
+    if (poseIsFront(lm, st)) {
+      st.checks['РАКУРС'] = false;
+      st.checks[mode.label] = false;
+      st.tech = 'ЛИЦО';
+      st.message = 'Встань боком: локоть должен сгибаться в плоскости кадра';
+      return;
+    }
+    st.checks['РАКУРС'] = true;
+    st.viewLabel = 'БОК';
     const left = [11, 13, 15];
     const right = [12, 14, 16];
-    const side = poseSide(lm, left, right);
-    const ids = side === left ? left : right;
-    const quality = poseAvgVisibility(lm, ids);
+    const leftVisibility = poseAvgVisibility(lm, left);
+    const rightVisibility = poseAvgVisibility(lm, right);
+    const ids = chooseLimb(st, 'arm', left, right, leftVisibility, rightVisibility);
+    const quality = ids === left ? leftVisibility : rightVisibility;
     if (!ids.every((index) => poseVisible(lm, index, 0.45)) || quality < 0.5) {
       st.checks[mode.label] = false;
       st.tech = '—';
-      markBadPose(st, now, 'Нужно чётко видеть плечо, локоть и кисть');
+      markBadPose(st, now, 'Нужно чётко видеть плечо, локоть и кисть', true);
       return;
     }
     st.checks[mode.label] = true;
-    const front = poseIsFront(lm);
     let blocked = false;
     let blockedText = '';
-    if (mode.body && !front) {
-      const bodyIds = side === left ? [11, 23, 27] : [12, 24, 28];
+    if (mode.body) {
+      const bodyIds = ids === left ? [11, 23, 27] : [12, 24, 28];
       const bodyVisible = bodyIds.every((index) => poseVisible(lm, index, 0.45));
       const bodyAngle = bodyVisible ? poseAngle(lm, bodyIds[0], bodyIds[1], bodyIds[2], width, height) : 0;
       const bodyOk = bodyVisible && bodyAngle > (mode.bodyMin || 155);
       st.checks['КОРПУС'] = bodyOk;
       if (!bodyVisible) {
         st.tech = '—';
-        markBadPose(st, now, 'Отойди, чтобы камера видела корпус и стопы');
+        markBadPose(st, now, 'Отойди, чтобы камера видела корпус и стопы', true);
         return;
       }
       if (!bodyOk) {
@@ -1875,33 +2487,43 @@
         blockedText = 'Держи корпус прямой, не проваливай таз';
       }
     }
-    const angle = front ? poseAngle3D(lm, ids[0], ids[1], ids[2], width, height) : poseAngle(lm, ids[0], ids[1], ids[2], width, height);
+    const angle = poseAngle(lm, ids[0], ids[1], ids[2], width, height);
     if (exercise.id === 'pullups') updateRepAngle(st, angle, mode, now, 'Выпрями руки полностью', 'Подтянись выше', blocked, blockedText);
     else updateRepAngle(st, angle, mode, now, 'Вернись в верхнюю точку', 'Опустись ниже', blocked, blockedText);
   }
 
   function updateCameraKnee(st, mode, lm, width, height, now) {
-    const front = poseIsFront(lm);
+    if (poseIsFront(lm, st)) {
+      st.checks['РАКУРС'] = false;
+      st.checks[mode.label] = false;
+      st.tech = 'ЛИЦО';
+      st.message = 'Встань строго боком: сгиб колена должен быть виден сбоку';
+      return;
+    }
+    st.checks['РАКУРС'] = true;
+    st.viewLabel = 'БОК';
     const sets = [
-      { ids: [23, 25, 27], visibility: poseAvgVisibility(lm, [23, 25, 27]), hip: 23, knee: 25 },
-      { ids: [24, 26, 28], visibility: poseAvgVisibility(lm, [24, 26, 28]), hip: 24, knee: 26 }
+      { side: 'left', ids: [23, 25, 27], visibility: poseAvgVisibility(lm, [23, 25, 27]), hip: 23, knee: 25 },
+      { side: 'right', ids: [24, 26, 28], visibility: poseAvgVisibility(lm, [24, 26, 28]), hip: 24, knee: 26 }
     ];
     const candidates = sets
       .filter((set) => set.ids.every((index) => poseVisible(lm, index, 0.45)) && set.visibility >= 0.5)
-      .map((set) => ({ angle: front ? poseAngle3D(lm, set.ids[0], set.ids[1], set.ids[2], width, height) : poseAngle(lm, set.ids[0], set.ids[1], set.ids[2], width, height), visibility: set.visibility, hip: set.hip, knee: set.knee }));
+      .map((set) => ({ ...set, angle: poseAngle(lm, set.ids[0], set.ids[1], set.ids[2], width, height) }));
     if (!candidates.length) {
       st.checks[mode.label] = false;
       st.tech = '—';
-      markBadPose(st, now, 'Нужно чётко видеть бедро, колено и стопу');
+      markBadPose(st, now, 'Нужно чётко видеть бедро, колено и стопу', true);
       return;
     }
     st.checks[mode.label] = true;
-    let chosen = candidates[0];
-    if (mode.bent) {
-      chosen = candidates.reduce((best, candidate) => candidate.angle < best.angle ? candidate : best, candidates[0]);
-    } else {
-      chosen = candidates.reduce((best, candidate) => candidate.visibility > best.visibility ? candidate : best, candidates[0]);
-    }
+    const mostVisible = candidates.reduce((best, candidate) => candidate.visibility > best.visibility ? candidate : best, candidates[0]);
+    const mostBent = candidates.reduce((best, candidate) => candidate.angle < best.angle ? candidate : best, candidates[0]);
+    const locked = candidates.find((candidate) => candidate.side === st.limbLocks.leg);
+    let chosen;
+    if (!locked) chosen = mode.bent ? mostBent : mostVisible;
+    else if (mode.bent) chosen = locked.angle <= mostBent.angle + 12 ? locked : mostBent;
+    else chosen = locked.visibility >= mostVisible.visibility - 0.18 ? locked : mostVisible;
+    st.limbLocks.leg = chosen.side;
     const hipPoint = lm[chosen.hip];
     const kneePoint = lm[chosen.knee];
     const depthOk = kneePoint.y >= hipPoint.y - 0.04;
@@ -1963,11 +2585,10 @@
       markBadPose(st, now, 'Отойди, чтобы камера видела всё тело');
       return;
     }
-    const front = poseIsFront(lm);
     const shoulder = lm[ids[0]];
     const hip = lm[ids[1]];
-    const kneeAngle = front ? poseAngle3D(lm, ids[1], ids[2], ids[3], width, height) : poseAngle(lm, ids[1], ids[2], ids[3], width, height);
-    const bodyAngle = front ? poseAngle3D(lm, ids[0], ids[1], ids[3], width, height) : poseAngle(lm, ids[0], ids[1], ids[3], width, height);
+    const kneeAngle = poseAngle(lm, ids[1], ids[2], ids[3], width, height);
+    const bodyAngle = poseAngle(lm, ids[0], ids[1], ids[3], width, height);
     const standing = hip.y - shoulder.y > 0.18 && kneeAngle > 150;
     const horizontal = Math.abs(shoulder.y - hip.y) < 0.1 && bodyAngle > 150 && hip.y > 0.35;
     st.checks['КОРПУС'] = standing || horizontal;
@@ -2081,7 +2702,7 @@
         st.upAngle = 180;
         st.pending = false;
         st.holdOkSince = 0;
-        st.phase = cameraModeFor(exercise.id) && cameraModeFor(exercise.id).kind === 'jacks' ? 'down' : 'up';
+        st.phase = st.basePhase || 'up';
       }
       st.message = 'Не вижу скелет. Отойди, чтобы в кадр попало всё тело.';
       st.tech = '—';
@@ -2676,7 +3297,7 @@
   }
 
   function openChallenge(id) {
-    const challenge = CHALLENGES.find((item) => item.id === id);
+    const challenge = getTaskById(id);
     if (!challenge) return;
     ui.challenge = id;
     const already = challengeDoneToday(id);
@@ -2705,19 +3326,32 @@
   }
 
   function completeChallenge(challenge) {
+    ensureCode();
+    const cppBefore = languageSolved('cpp');
+    const firstEver = !state.code.solved[challenge.id];
+    if (firstEver) {
+      state.code.solved[challenge.id] = true;
+      state.stats.challenges += 1;
+      state.attrs.code += 1;
+    }
     const firstToday = !challengeDoneToday(challenge.id);
     if (firstToday) {
       state.daily.challenges.push(challenge.id);
-      state.stats.challenges += 1;
-      state.attrs.code += 1;
-      touchDay();
       addLog('Задача «' + challenge.title + '» решена. +' + challenge.xp + ' XP.');
       gainXp(challenge.xp, 'Задача: ' + challenge.title);
     } else {
-      touchDay();
       addLog('Тренировка: «' + challenge.title + '» решена повторно.');
       showToast('Верно. Награда за эту задачу уже получена сегодня.', 'good');
     }
+    touchDay();
+    const cppAfter = languageSolved('cpp');
+    Object.keys(CODE_LANGUAGES).forEach((key) => {
+      const language = CODE_LANGUAGES[key];
+      if (language.unlockAt > 0 && cppBefore < language.unlockAt && cppAfter >= language.unlockAt) {
+        showToast('Открыт язык: ' + language.name, 'good');
+        addLog('Открыт язык ' + language.name + '.');
+      }
+    });
     saveState();
     renderHeader();
     renderView(ui.view);
@@ -2725,7 +3359,7 @@
   }
 
   function runChallenge() {
-    const challenge = CHALLENGES.find((item) => item.id === ui.challenge);
+    const challenge = getTaskById(ui.challenge);
     const editor = $('#codeAnswer');
     if (!challenge || !editor) return;
     const code = editor.value.trim();
@@ -3271,6 +3905,7 @@
         if (state.level >= MAX_LEVEL) state.xp = 0;
         ensureDaily();
         ensureRaid();
+        ensureCode();
         closeModal();
         refresh();
         showToast('Прогресс импортирован', 'good');
@@ -3287,6 +3922,7 @@
     state = defaultState();
     ensureDaily();
     ensureRaid();
+    ensureCode();
     closeModal();
     refresh();
     showToast('Прогресс сброшен', 'bad');
@@ -3349,6 +3985,28 @@
     if (action === 'ex-claim') claimExercise();
     if (action === 'open-challenge') openChallenge(element.dataset.id);
     if (action === 'run-challenge') runChallenge();
+    if (action === 'code-lang') {
+      ensureCode();
+      if (CODE_LANGUAGES[element.dataset.lang] && languageUnlocked(element.dataset.lang)) {
+        state.code.selectedLang = element.dataset.lang;
+        state.code.page = 0;
+        saveState();
+        renderView('learn');
+      }
+    }
+    if (action === 'code-tier') {
+      ensureCode();
+      state.code.tier = TIER_INFO.some((tier) => tier.key === element.dataset.tier) ? element.dataset.tier : 'all';
+      state.code.page = 0;
+      saveState();
+      renderView('learn');
+    }
+    if (action === 'code-page') {
+      ensureCode();
+      state.code.page = Math.max(0, Math.floor(Number(element.dataset.page) || 0));
+      saveState();
+      renderView('learn');
+    }
     if (action === 'learn-tab') {
       ui.learnTab = element.dataset.tab === 'lang' ? 'lang' : 'code';
       ui.langReveal = false;
@@ -3425,6 +4083,7 @@
     if (state.level >= MAX_LEVEL) state.xp = 0;
     ensureDaily();
     ensureRaid();
+    ensureCode();
     checkAchievements();
     bindEvents();
     const hash = (window.location.hash || '').replace('#', '');
