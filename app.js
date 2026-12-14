@@ -199,6 +199,445 @@
         { re: /\bwhere\b[\s\S]*\bscore\s*>\s*50/i, label: 'Фильтр score > 50' },
         { re: /\border\s+by\b[\s\S]*\bscore\s+desc\b/i, label: 'Сортировка по убыванию' }
       ]
+    },
+    {
+      id: 'js-max',
+      title: 'Максимум из двух',
+      lang: 'JavaScript',
+      xp: 55,
+      desc: 'Верни большее из двух чисел.',
+      task: 'maxOf(7, 3) → 7',
+      fnName: 'maxOf',
+      starter: 'function maxOf(a, b) {\n  return a;\n}',
+      tests: [{args:[7,3],expected:7}, {args:[2,9],expected:9}, {args:[-1,-5],expected:-1}, {args:[0,0],expected:0}]
+    },
+    {
+      id: 'js-even',
+      title: 'Чётное число',
+      lang: 'JavaScript',
+      xp: 55,
+      desc: 'Верни true, если число чётное, иначе false.',
+      task: 'isEven(4) → true',
+      fnName: 'isEven',
+      starter: 'function isEven(n) {\n  return false;\n}',
+      tests: [[4,true], [7,false], [0,true], [-2,true]]
+    },
+    {
+      id: 'js-count',
+      title: 'Длина массива',
+      lang: 'JavaScript',
+      xp: 50,
+      desc: 'Верни количество элементов в массиве.',
+      task: 'countItems([1,2,3]) → 3',
+      fnName: 'countItems',
+      starter: 'function countItems(arr) {\n  return 0;\n}',
+      tests: [[[1,2,3],3], [[],0], [['a','b'],2], [[10],1]]
+    },
+    {
+      id: 'js-sum-array',
+      title: 'Сумма массива',
+      lang: 'JavaScript',
+      xp: 70,
+      desc: 'Верни сумму чисел в массиве.',
+      task: 'sumArray([1,2,3]) → 6',
+      fnName: 'sumArray',
+      starter: 'function sumArray(arr) {\n  let sum = 0;\n  return sum;\n}',
+      tests: [[[1,2,3],6], [[],0], [[-1,1],0], [[10,20,30],60]]
+    },
+    {
+      id: 'js-palindrome',
+      title: 'Палиндром',
+      lang: 'JavaScript',
+      xp: 85,
+      desc: 'Верни true, если строка читается одинаково слева направо и справа налево.',
+      task: 'isPalindrome("level") → true',
+      fnName: 'isPalindrome',
+      starter: 'function isPalindrome(text) {\n  return false;\n}',
+      tests: [["level",true], ["hello",false], ["radar",true], ["a",true]]
+    },
+    {
+      id: 'py-even',
+      title: 'Чётность в Python',
+      lang: 'Python',
+      xp: 55,
+      desc: 'Напиши функцию is_even(n), которая возвращает True для чётного числа.',
+      starter: 'def is_even(n):\n    return False',
+      checks: [
+        { re: /\bdef\s+is_even\s*\(/, label: 'Объявлена функция is_even' },
+        { re: /%\s*2/, label: 'Проверка остатка от деления на 2' },
+        { re: /==\s*0/, label: 'Сравнение с нулём' },
+        { re: /\breturn\b/, label: 'Есть return' }
+      ]
+    },
+    {
+      id: 'py-max',
+      title: 'Максимум в списке',
+      lang: 'Python',
+      xp: 70,
+      desc: 'Напиши функцию max_value(numbers), которая возвращает максимальный элемент.',
+      starter: 'def max_value(numbers):\n    m = numbers[0]\n    return m',
+      checks: [
+        { re: /\bdef\s+max_value\s*\(/, label: 'Объявлена функция max_value' },
+        { re: /\bfor\b/, label: 'Есть цикл for' },
+        { re: />|max\s*\(/, label: 'Есть сравнение/поиск максимума' },
+        { re: /\breturn\b/, label: 'Есть return' }
+      ]
+    },
+    {
+      id: 'py-count',
+      title: 'Счётчик букв',
+      lang: 'Python',
+      xp: 70,
+      desc: 'Напиши функцию count_a(text), которая считает букву "a" в строке.',
+      starter: 'def count_a(text):\n    count = 0\n    return count',
+      checks: [
+        { re: /\bdef\s+count_a\s*\(/, label: 'Объявлена функция count_a' },
+        { re: /\bfor\b|\.count\s*\(/, label: 'Есть цикл или count()' },
+        { re: /['"]a['"]/, label: 'Проверяется буква a' },
+        { re: /\breturn\b/, label: 'Есть return' }
+      ]
+    },
+    {
+      id: 'html-form',
+      title: 'Форма входа',
+      lang: 'HTML',
+      xp: 65,
+      desc: 'Создай форму с input для email, input для пароля и кнопкой.',
+      starter: '<form>\n  \n</form>',
+      checks: [
+        { re: /<form\b/i, label: 'Есть form' },
+        { re: /<input\b[^>]*type=["']?email/i, label: 'Есть input email' },
+        { re: /<input\b[^>]*type=["']?password/i, label: 'Есть input password' },
+        { re: /<button\b|<input\b[^>]*type=["']?submit/i, label: 'Есть кнопка отправки' }
+      ]
+    },
+    {
+      id: 'html-list',
+      title: 'Список задач',
+      lang: 'HTML',
+      xp: 55,
+      desc: 'Создай список ul с минимум двумя li.',
+      starter: '<ul>\n  \n</ul>',
+      checks: [
+        { re: /<ul\b/i, label: 'Есть ul' },
+        { re: /<li\b[\s\S]*<li\b/i, label: 'Есть минимум два li' },
+        { re: /<\/ul>/i, label: 'Список закрыт' }
+      ]
+    },
+    {
+      id: 'css-flex',
+      title: 'Flex-центр',
+      lang: 'CSS',
+      xp: 70,
+      desc: 'Сделай .box flex-контейнером и выровняй содержимое по центру.',
+      starter: '.box {\n  \n}',
+      checks: [
+        { re: /\.box\s*\{/i, label: 'Есть селектор .box' },
+        { re: /display\s*:\s*flex/i, label: 'display: flex' },
+        { re: /justify-content\s*:\s*center/i, label: 'justify-content: center' },
+        { re: /align-items\s*:\s*center/i, label: 'align-items: center' }
+      ]
+    },
+    {
+      id: 'css-button',
+      title: 'Кнопка',
+      lang: 'CSS',
+      xp: 60,
+      desc: 'Оформи .btn: скругление, фон и белый текст.',
+      starter: '.btn {\n  \n}',
+      checks: [
+        { re: /\.btn\s*\{/i, label: 'Есть селектор .btn' },
+        { re: /border-radius\s*:/i, label: 'Есть border-radius' },
+        { re: /background(?:-color)?\s*:/i, label: 'Есть фон' },
+        { re: /color\s*:\s*(white|#fff|#ffffff|rgb\(\s*255\s*,\s*255\s*,\s*255\s*\))/i, label: 'Белый цвет текста' }
+      ]
+    },
+    {
+      id: 'sql-count',
+      title: 'Количество пользователей',
+      lang: 'SQL',
+      xp: 60,
+      desc: 'Посчитай количество строк в таблице users.',
+      starter: 'SELECT * FROM users;',
+      checks: [
+        { re: /select\b/i, label: 'Есть SELECT' },
+        { re: /count\s*\(\s*\*\s*\)/i, label: 'Используется COUNT(*)' },
+        { re: /from\s+users\b/i, label: 'Источник — users' }
+      ]
+    },
+    {
+      id: 'sql-insert',
+      title: 'Добавление записи',
+      lang: 'SQL',
+      xp: 60,
+      desc: 'Добавь в таблицу users поля name и age со значениями.',
+      starter: '',
+      checks: [
+        { re: /insert\s+into\s+users/i, label: 'INSERT INTO users' },
+        { re: /\(\s*name\s*,\s*age\s*\)|\(\s*age\s*,\s*name\s*\)/i, label: 'Указаны name и age' },
+        { re: /values\s*\(/i, label: 'Есть VALUES' }
+      ]
+    },
+    {
+      id: 'cpp-hello',
+      title: 'Hello C++',
+      lang: 'C++',
+      xp: 50,
+      desc: 'Выведи строку Hello, C++ в консоль.',
+      starter: '#include <iostream>\n\nint main() {\n    \n    return 0;\n}',
+      checks: [
+        { re: /#include\s*<iostream>/, label: 'Подключён iostream' },
+        { re: /\bint\s+main\s*\(/, label: 'Есть main' },
+        { re: /std::cout\s*<</, label: 'Используется std::cout' },
+        { re: /"Hello,\s*C\+\+"/, label: 'Выводится Hello, C++' }
+      ]
+    },
+    {
+      id: 'cpp-sum',
+      title: 'Сумма двух чисел',
+      lang: 'C++',
+      xp: 55,
+      desc: 'Создай переменные a и b, посчитай сумму и выведи её.',
+      starter: '#include <iostream>\n\nint main() {\n    int a = 2;\n    int b = 3;\n    \n    return 0;\n}',
+      checks: [
+        { re: /\bint\s+a\b/, label: 'Есть переменная a' },
+        { re: /\bint\s+b\b/, label: 'Есть переменная b' },
+        { re: /a\s*\+\s*b|b\s*\+\s*a/, label: 'Сумма a + b' },
+        { re: /std::cout\s*<</, label: 'Результат выводится' }
+      ]
+    },
+    {
+      id: 'cpp-if',
+      title: 'Проверка возраста',
+      lang: 'C++',
+      xp: 65,
+      desc: 'Если age >= 18, выведи "adult", иначе "minor".',
+      starter: '#include <iostream>\n\nint main() {\n    int age = 18;\n    \n    return 0;\n}',
+      checks: [
+        { re: /\bif\s*\(/, label: 'Есть if' },
+        { re: /age\s*>=\s*18|18\s*<=\s*age/, label: 'Проверка age >= 18' },
+        { re: /\belse\b/, label: 'Есть else' },
+        { re: /std::cout\s*<<[\s\S]*"adult"[\s\S]*std::cout\s*<<[\s\S]*"minor"|std::cout\s*<<[\s\S]*"minor"[\s\S]*std::cout\s*<<[\s\S]*"adult"/, label: 'Выводятся adult и minor' }
+      ]
+    },
+    {
+      id: 'cpp-for',
+      title: 'Цикл от 1 до 5',
+      lang: 'C++',
+      xp: 70,
+      desc: 'Выведи числа от 1 до 5 с помощью цикла for.',
+      starter: '#include <iostream>\n\nint main() {\n    \n    return 0;\n}',
+      checks: [
+        { re: /\bfor\s*\(/, label: 'Есть цикл for' },
+        { re: /\bint\s+i\b/, label: 'Есть счётчик i' },
+        { re: /i\s*(<=\s*5|<\s*6)/, label: 'Условие до 5' },
+        { re: /std::cout\s*<</, label: 'Вывод в цикле' }
+      ]
+    },
+    {
+      id: 'cpp-while',
+      title: 'Цикл while',
+      lang: 'C++',
+      xp: 70,
+      desc: 'Используй while, чтобы вывести числа от 1 до 3.',
+      starter: '#include <iostream>\n\nint main() {\n    int i = 1;\n    \n    return 0;\n}',
+      checks: [
+        { re: /\bwhile\s*\(/, label: 'Есть while' },
+        { re: /std::cout\s*<</, label: 'Есть вывод' },
+        { re: /i\s*\+\+|\+\+\s*i|i\s*\+=\s*1/, label: 'Счётчик увеличивается' }
+      ]
+    },
+    {
+      id: 'cpp-function',
+      title: 'Функция сложения',
+      lang: 'C++',
+      xp: 80,
+      desc: 'Напиши функцию add(int a, int b), которая возвращает сумму.',
+      starter: '#include <iostream>\n\nint add(int a, int b) {\n    \n}\n\nint main() {\n    std::cout << add(2, 3);\n    return 0;\n}',
+      checks: [
+        { re: /\bint\s+add\s*\(\s*int\s+a\s*,\s*int\s+b\s*\)/, label: 'Сигнатура add(int a, int b)' },
+        { re: /\breturn\s+a\s*\+\s*b\s*;|\breturn\s+b\s*\+\s*a\s*;/, label: 'Возвращается сумма' },
+        { re: /std::cout\s*<<\s*add\s*\(/, label: 'Функция вызывается' }
+      ]
+    },
+    {
+      id: 'cpp-array',
+      title: 'Массив',
+      lang: 'C++',
+      xp: 80,
+      desc: 'Создай массив из 5 чисел и выведи первый элемент.',
+      starter: '#include <iostream>\n\nint main() {\n    \n    return 0;\n}',
+      checks: [
+        { re: /\bint\s+\w+\s*\[\s*5\s*\]\s*=\s*\{/, label: 'Массив из 5 элементов' },
+        { re: /std::cout\s*<<\s*\w+\s*\[\s*0\s*\]/, label: 'Вывод первого элемента' }
+      ]
+    },
+    {
+      id: 'cpp-vector',
+      title: 'Vector',
+      lang: 'C++',
+      xp: 85,
+      desc: 'Создай std::vector<int>, добавь число и выведи размер.',
+      starter: '#include <iostream>\n#include <vector>\n\nint main() {\n    \n    return 0;\n}',
+      checks: [
+        { re: /#include\s*<vector>/, label: 'Подключён vector' },
+        { re: /std::vector\s*<\s*int\s*>/, label: 'Создан vector<int>' },
+        { re: /\.push_back\s*\(/, label: 'Используется push_back' },
+        { re: /\.size\s*\(\)/, label: 'Используется size()' }
+      ]
+    },
+    {
+      id: 'cpp-string',
+      title: 'Строка',
+      lang: 'C++',
+      xp: 75,
+      desc: 'Создай std::string name и выведи приветствие.',
+      starter: '#include <iostream>\n#include <string>\n\nint main() {\n    \n    return 0;\n}',
+      checks: [
+        { re: /#include\s*<string>/, label: 'Подключён string' },
+        { re: /std::string\s+name\b/, label: 'Есть переменная name' },
+        { re: /std::cout\s*<</, label: 'Есть вывод' }
+      ]
+    },
+    {
+      id: 'cpp-ref',
+      title: 'Ссылка',
+      lang: 'C++',
+      xp: 90,
+      desc: 'Создай ссылку на переменную и измени значение через неё.',
+      starter: '#include <iostream>\n\nint main() {\n    int value = 10;\n    \n    std::cout << value;\n    return 0;\n}',
+      checks: [
+        { re: /\bint\s*&\s*\w+\s*=\s*value\s*;/, label: 'Создана ссылка на value' },
+        { re: /\b\w+\s*=\s*\d+\s*;/, label: 'Значение изменено' },
+        { re: /std::cout\s*<<\s*value/, label: 'Выводится value' }
+      ]
+    },
+    {
+      id: 'cpp-pointer',
+      title: 'Указатель',
+      lang: 'C++',
+      xp: 95,
+      desc: 'Создай указатель на x и выведи значение через разыменование.',
+      starter: '#include <iostream>\n\nint main() {\n    int x = 42;\n    \n    return 0;\n}',
+      checks: [
+        { re: /\bint\s*\*\s*\w+\s*=\s*&x\s*;/, label: 'Создан указатель на x' },
+        { re: /std::cout\s*<<\s*\*\w+/, label: 'Разыменование указателя' }
+      ]
+    },
+    {
+      id: 'cpp-struct',
+      title: 'Структура',
+      lang: 'C++',
+      xp: 90,
+      desc: 'Определи struct Point с полями x и y и создай объект.',
+      starter: '#include <iostream>\n\n\nint main() {\n    \n    return 0;\n}',
+      checks: [
+        { re: /\bstruct\s+Point\s*\{/, label: 'Есть struct Point' },
+        { re: /\bint\s+x\s*;/, label: 'Поле x' },
+        { re: /\bint\s+y\s*;/, label: 'Поле y' },
+        { re: /\bPoint\b/, label: 'Создан/использован Point' }
+      ]
+    },
+    {
+      id: 'cpp-class',
+      title: 'Класс',
+      lang: 'C++',
+      xp: 100,
+      desc: 'Создай класс Counter с полем value и методом inc().',
+      starter: '#include <iostream>\n\nclass Counter {\npublic:\n    int value = 0;\n    \n};\n\nint main() {\n    Counter c;\n    c.inc();\n    std::cout << c.value;\n    return 0;\n}',
+      checks: [
+        { re: /\bclass\s+Counter\b/, label: 'Есть класс Counter' },
+        { re: /\bvoid\s+inc\s*\(/, label: 'Есть метод inc()' },
+        { re: /value\s*\+\+|\+\+\s*value|value\s*\+=\s*1/, label: 'inc увеличивает value' }
+      ]
+    },
+    {
+      id: 'cpp-constructor',
+      title: 'Конструктор',
+      lang: 'C++',
+      xp: 105,
+      desc: 'Добавь конструктор User, который принимает имя.',
+      starter: '#include <iostream>\n#include <string>\n\nclass User {\npublic:\n    std::string name;\n    \n};\n\nint main() {\n    User u("Alex");\n    std::cout << u.name;\n    return 0;\n}',
+      checks: [
+        { re: /User\s*\(\s*(const\s+)?std::string/, label: 'Конструктор принимает строку' },
+        { re: /name\s*(=|\{|\()/, label: 'Имя сохраняется в поле' }
+      ]
+    },
+    {
+      id: 'cpp-map',
+      title: 'map',
+      lang: 'C++',
+      xp: 110,
+      desc: 'Создай std::map<std::string,int> и добавь пару "xp" -> 10.',
+      starter: '#include <iostream>\n#include <map>\n#include <string>\n\nint main() {\n    \n    return 0;\n}',
+      checks: [
+        { re: /#include\s*<map>/, label: 'Подключён map' },
+        { re: /std::map\s*<\s*std::string\s*,\s*int\s*>/, label: 'Создан map<string,int>' },
+        { re: /\[\s*"xp"\s*\]\s*=\s*10|insert\s*\(/, label: 'Добавлена пара xp -> 10' }
+      ]
+    },
+    {
+      id: 'cpp-algorithm',
+      title: 'Алгоритм sort',
+      lang: 'C++',
+      xp: 110,
+      desc: 'Отсортируй vector<int> с помощью std::sort.',
+      starter: '#include <iostream>\n#include <vector>\n#include <algorithm>\n\nint main() {\n    std::vector<int> v = {3, 1, 2};\n    \n    return 0;\n}',
+      checks: [
+        { re: /#include\s*<algorithm>/, label: 'Подключён algorithm' },
+        { re: /std::sort\s*\(\s*v\.begin\(\)\s*,\s*v\.end\(\)\s*\)/, label: 'Используется std::sort' }
+      ]
+    },
+    {
+      id: 'cpp-unique-ptr',
+      title: 'unique_ptr',
+      lang: 'C++',
+      xp: 120,
+      desc: 'Создай std::unique_ptr<int> через std::make_unique.',
+      starter: '#include <iostream>\n#include <memory>\n\nint main() {\n    \n    return 0;\n}',
+      checks: [
+        { re: /#include\s*<memory>/, label: 'Подключён memory' },
+        { re: /std::unique_ptr\s*<\s*int\s*>/, label: 'Есть unique_ptr<int>' },
+        { re: /std::make_unique\s*<\s*int\s*>/, label: 'Используется make_unique' }
+      ]
+    },
+    {
+      id: 'cpp-template',
+      title: 'Шаблон функции',
+      lang: 'C++',
+      xp: 130,
+      desc: 'Создай шаблонную функцию identity(T value), возвращающую value.',
+      starter: '#include <iostream>\n\n\nauto main() -> int {\n    std::cout << identity(5);\n    return 0;\n}',
+      checks: [
+        { re: /template\s*<\s*(typename|class)\s+T\s*>/, label: 'Есть template' },
+        { re: /\bT\s+identity\s*\(\s*T\s+value\s*\)|\bauto\s+identity\s*\(\s*T\s+value\s*\)/, label: 'Функция identity(T value)' },
+        { re: /return\s+value\s*;/, label: 'Возвращается value' }
+      ]
+    },
+    {
+      id: 'cpp-lambda',
+      title: 'Лямбда',
+      lang: 'C++',
+      xp: 125,
+      desc: 'Создай лямбду, которая возвращает сумму двух чисел.',
+      starter: '#include <iostream>\n\nint main() {\n    auto add = \n    std::cout << add(2, 3);\n    return 0;\n}',
+      checks: [
+        { re: /auto\s+add\s*=\s*\[/, label: 'Создана лямбда' },
+        { re: /\(.*int.*int.*\)|\(.*a.*b.*\)/, label: 'Принимает два параметра' },
+        { re: /return\s+a\s*\+\s*b|return\s+.*\+.*;/, label: 'Возвращает сумму' }
+      ]
+    },
+    {
+      id: 'cpp-const',
+      title: 'Const-корректность',
+      lang: 'C++',
+      xp: 100,
+      desc: 'Сделай метод get() константным.',
+      starter: '#include <iostream>\n\nclass Box {\npublic:\n    int value = 5;\n    int get() { return value; }\n};\n',
+      checks: [
+        { re: /int\s+get\s*\(\s*\)\s*const/, label: 'Метод get() const' },
+        { re: /return\s+value\s*;/, label: 'Возвращает value' }
+      ]
     }
   ];
 
@@ -1052,10 +1491,10 @@
         '<div class="ex-top"><span class="ex-sym">' + exercise.sym + '</span><div class="ex-tags"><span class="chip">' + exercise.catName + '</span>' + (cameraSupported(exercise.id) ? '<span class="chip cyan">КАМЕРА</span>' : '') + '</div></div>' +
         '<h4>' + esc(exercise.name) + '</h4><p>' + esc(exercise.desc) + '</p>' +
         '<div class="ex-meta"><span>' + exercise.target + ' ' + exercise.unit + '</span><span>+' + exercise.xp + ' XP</span><span>' + exercise.energy + ' ЭН.</span></div>' +
-        '<button class="btn ' + (isDone ? '' : 'primary') + '" type="button" data-act="start-exercise" data-id="' + exercise.id + '" ' + (isDone || lowEnergy ? 'disabled' : '') + '>' + (isDone ? 'Зачтено сегодня' : lowEnergy ? 'Мало энергии' : 'Начать') + '</button>' +
+        '<button class="btn ' + (isDone ? '' : 'primary') + '" type="button" data-act="start-exercise" data-id="' + exercise.id + '" ' + (lowEnergy ? 'disabled' : '') + '>' + (lowEnergy ? 'Мало энергии' : isDone ? 'Ещё раз' : 'Начать') + '</button>' +
         '</article>';
     }).join('');
-    $('#view-train').innerHTML = '<div class="page-head"><div><p class="kicker">ФИЗИЧЕСКИЙ ПРОТОКОЛ</p><h2>Тренировка</h2><p>Одно упражнение засчитывается один раз в день. Восемь упражнений можно проверить камерой: скелет и углы суставов считают повторы и удержания. Следи за техникой и останавливайся при боли.</p></div>' +
+    $('#view-train').innerHTML = '<div class="page-head"><div><p class="kicker">ФИЗИЧЕСКИЙ ПРОТОКОЛ</p><h2>Тренировка</h2><p>Упражнения можно повторять для тренировки; в дневной план каждое входит один раз. Восемь упражнений можно проверить камерой: скелет и углы суставов считают повторы и удержания. Следи за техникой и останавливайся при боли.</p></div>' +
       '<div class="head-meta"><span class="chip amber">ЭНЕРГИЯ ' + state.energy + ' / ' + state.maxEnergy + '</span><span class="chip cyan">СЕГОДНЯ ' + done + '</span></div></div>' +
       '<div class="summary-strip"><div class="summary-card"><span>ЭНЕРГИЯ</span><b>' + state.energy + '</b></div><div class="summary-card"><span>ПОВТОРЕНИЙ ВСЕГО</span><b>' + formatNumber(state.stats.reps) + '</b></div><div class="summary-card"><span>ТРЕНИРОВОК</span><b>' + state.stats.workouts + '</b></div><div class="summary-card"><span>СЕРИЯ</span><b>' + state.streak + ' дн.</b></div></div>' +
       '<div class="tabs">' + cats.map((cat) => '<button class="tab ' + (ui.trainCat === cat.id ? 'active' : '') + '" type="button" data-act="train-cat" data-cat="' + cat.id + '">' + cat.label + '</button>').join('') + '</div>' +
@@ -1094,12 +1533,12 @@
       const done = challengeDoneToday(challenge.id);
       return '<article class="challenge ' + (done ? 'done' : '') + '"><div class="challenge-top"><h4>' + esc(challenge.title) + '</h4><span class="chip violet">' + challenge.lang + '</span></div>' +
         '<p>' + esc(challenge.desc) + '</p><div class="challenge-meta"><span class="chip">' + esc(challenge.task || 'Проверка конструкции') + '</span><span class="chip cyan">+' + challenge.xp + ' XP</span></div>' +
-        '<button class="btn ' + (done ? '' : 'primary') + '" type="button" data-act="open-challenge" data-id="' + challenge.id + '" ' + (done ? 'disabled' : '') + '>' + (done ? 'Решено сегодня' : 'Открыть задачу') + '</button></article>';
+        '<button class="btn ' + (done ? '' : 'primary') + '" type="button" data-act="open-challenge" data-id="' + challenge.id + '">' + (done ? 'Решить ещё раз' : 'Открыть задачу') + '</button></article>';
     }).join('');
-    $('#view-learn').innerHTML = '<div class="page-head"><div><p class="kicker">МОДУЛЬ КОДА</p><h2>Знания</h2><p>JavaScript проверяется реальными тестами в изолированном worker. Python, HTML, CSS и SQL проверяются по ключевым конструкциям.</p></div>' +
+    $('#view-learn').innerHTML = '<div class="page-head"><div><p class="kicker">МОДУЛЬ КОДА</p><h2>Знания</h2><p>JavaScript проверяется реальными тестами в изолированном worker. C++, Python, HTML, CSS и SQL проверяются по ключевым конструкциям.</p></div>' +
       '<div class="head-meta"><span class="chip amber">РЕШЕНО СЕГОДНЯ ' + solved + '</span><span class="chip cyan">КОД ' + state.attrs.code + '</span></div></div>' + tabs +
       '<div class="summary-strip"><div class="summary-card"><span>ВСЕГО ЗАДАЧ</span><b>' + state.stats.challenges + '</b></div><div class="summary-card"><span>ДО УРОВНЯ</span><b>' + (state.level >= MAX_LEVEL ? 'МАКС' : (xpNeeded(state.level) - Math.floor(state.xp)) + ' XP') + '</b></div><div class="summary-card"><span>ПРОПУСК</span><b>' + formatNumber(state.passXp) + '</b></div><div class="summary-card"><span>ЯЗЫК</span><b>' + state.attrs.lang + '</b></div></div>' +
-      '<div class="challenge-grid">' + cards + '</div><div class="note">Задачи можно повторять в разные дни. Прогресс сохраняется локально в браузере.</div>';
+      '<div class="challenge-grid">' + cards + '</div><div class="note">Задачи можно решать повторно для тренировки. JavaScript проверяется тестами, C++/Python/HTML/CSS/SQL — по ключевым конструкциям. Прогресс сохраняется локально в браузере.</div>';
   }
 
   function renderBoss() {
@@ -2088,10 +2527,6 @@
     ensureDaily();
     const exercise = EXERCISES.find((item) => item.id === id);
     if (!exercise) return;
-    if (exerciseDoneToday(id)) {
-      showToast('Это упражнение уже зачтено сегодня');
-      return;
-    }
     if (state.energy < exercise.energy) {
       showToast('Недостаточно энергии. Восстановление — на следующий день.', 'bad');
       return;
@@ -2190,7 +2625,7 @@
     state.stats.workouts += 1;
     state.daily.workouts += 1;
     if (!exercise.timed) state.stats.reps += amount;
-    state.daily.exercises.push(exercise.id);
+    if (!state.daily.exercises.includes(exercise.id)) state.daily.exercises.push(exercise.id);
     state.hp = Math.min(state.maxHp, state.hp + (ratio >= 1 ? 7 : 2));
     if (ratio >= 1) state.attrs[exercise.stat] += 1;
     touchDay();
@@ -2213,21 +2648,24 @@
         }
         var errors = [];
         var details = [];
-        data.tests.forEach(function (pair) {
-          var input = pair[0];
-          var expected = pair[1];
+        (data.tests || []).forEach(function (pair) {
+          var hasArgs = pair && typeof pair === 'object' && Object.prototype.hasOwnProperty.call(pair, 'args');
+          var args = hasArgs ? pair.args : [pair[0]];
+          var expected = hasArgs ? pair.expected : pair[1];
           try {
-            var actual = fn(input);
+            var actual = fn.apply(null, args);
             var pass = JSON.stringify(actual) === JSON.stringify(expected);
+            var inputLabel = hasArgs ? JSON.stringify(args).slice(1, -1) : JSON.stringify(args[0]);
             details.push({
-              input: JSON.stringify(input),
+              input: inputLabel,
               expected: JSON.stringify(expected),
               actual: JSON.stringify(actual),
               pass: pass
             });
-            if (!pass) errors.push('Для ' + JSON.stringify(input) + ' ожидалось ' + JSON.stringify(expected) + ', получено ' + JSON.stringify(actual));
+            if (!pass) errors.push('Для ' + inputLabel + ' ожидалось ' + JSON.stringify(expected) + ', получено ' + JSON.stringify(actual));
           } catch (error) {
-            errors.push('Для ' + JSON.stringify(input) + ': ' + error.message);
+            var inputLabel2 = hasArgs ? JSON.stringify(args).slice(1, -1) : JSON.stringify(args[0]);
+            errors.push('Для ' + inputLabel2 + ': ' + error.message);
           }
         });
         self.postMessage({ ok: errors.length === 0, errors: errors, details: details });
@@ -2240,12 +2678,9 @@
   function openChallenge(id) {
     const challenge = CHALLENGES.find((item) => item.id === id);
     if (!challenge) return;
-    if (challengeDoneToday(id)) {
-      showToast('Эта задача уже решена сегодня');
-      return;
-    }
     ui.challenge = id;
-    const detail = challenge.tests ? 'Название функции: ' + challenge.fnName + '. Результат проверяется автоматическими тестами.' : 'Задача проверяется по ключевым конструкциям.';
+    const already = challengeDoneToday(id);
+    const detail = (challenge.tests ? 'Название функции: ' + challenge.fnName + '. Результат проверяется автоматическими тестами.' : 'Задача проверяется по ключевым конструкциям.') + (already ? ' Награда за сегодня уже получена, но можно решать повторно.' : '');
     openModal('<h2 id="modalTitle">' + esc(challenge.title) + '</h2><p class="lead">' + esc(challenge.desc) + '</p>' +
       '<div class="challenge-meta"><span class="chip violet">' + challenge.lang + '</span><span class="chip cyan">+' + challenge.xp + ' XP</span><span class="chip">' + esc(challenge.task || 'Проверка конструкции') + '</span></div>' +
       '<div class="code-wrap"><label for="codeAnswer">Твой код</label><textarea class="code-editor" id="codeAnswer" spellcheck="false">' + esc(challenge.starter) + '</textarea></div>' +
@@ -2270,13 +2705,19 @@
   }
 
   function completeChallenge(challenge) {
-    if (challengeDoneToday(challenge.id)) return false;
-    state.daily.challenges.push(challenge.id);
-    state.stats.challenges += 1;
-    state.attrs.code += 1;
-    touchDay();
-    addLog('Задача «' + challenge.title + '» решена. +' + challenge.xp + ' XP.');
-    gainXp(challenge.xp, 'Задача: ' + challenge.title);
+    const firstToday = !challengeDoneToday(challenge.id);
+    if (firstToday) {
+      state.daily.challenges.push(challenge.id);
+      state.stats.challenges += 1;
+      state.attrs.code += 1;
+      touchDay();
+      addLog('Задача «' + challenge.title + '» решена. +' + challenge.xp + ' XP.');
+      gainXp(challenge.xp, 'Задача: ' + challenge.title);
+    } else {
+      touchDay();
+      addLog('Тренировка: «' + challenge.title + '» решена повторно.');
+      showToast('Верно. Награда за эту задачу уже получена сегодня.', 'good');
+    }
     saveState();
     renderHeader();
     renderView(ui.view);
@@ -2305,8 +2746,6 @@
       renderChallengeResult(ok, [], results);
       if (ok) {
         completeChallenge(challenge);
-        const button = $('#runChallengeBtn');
-        if (button) button.disabled = true;
       }
       return;
     }
@@ -2334,8 +2773,6 @@
       renderChallengeResult(result.ok, result.errors, result.details);
       if (result.ok) {
         completeChallenge(challenge);
-        const button = $('#runChallengeBtn');
-        if (button) button.disabled = true;
       }
     };
     worker.onerror = (event) => {
