@@ -642,7 +642,7 @@
   ];
 
   const TASKS_PER_LANGUAGE = 500;
-  const CODE_PAGE_SIZE = 20;
+  const CODE_PAGE_SIZE = 50;
   const TIER_INFO = [
     { key: 'all', name: 'Все', short: 'ВСЕ' },
     { key: 'easy', name: 'Лёгкие', short: 'ЛЁГКИЕ', from: 1, to: 150 },
@@ -753,7 +753,7 @@
     python: {
       name: 'Python',
       code: 'PY',
-      unlockAt: 100,
+      unlockAt: 0,
       templates: [
         {
           title: (p) => 'Квадрат ' + p.a,
@@ -830,7 +830,7 @@
     javascript: {
       name: 'JavaScript',
       code: 'JS',
-      unlockAt: 250,
+      unlockAt: 0,
       templates: [
         {
           title: (p) => 'Удвоить ' + p.a,
@@ -885,7 +885,7 @@
     html: {
       name: 'HTML',
       code: 'HTML',
-      unlockAt: 400,
+      unlockAt: 0,
       templates: [
         {
           title: 'Карточка профиля',
@@ -946,7 +946,7 @@
     css: {
       name: 'CSS',
       code: 'CSS',
-      unlockAt: 400,
+      unlockAt: 0,
       templates: [
         {
           title: 'Стиль карточки',
@@ -1012,7 +1012,7 @@
     sql: {
       name: 'SQL',
       code: 'SQL',
-      unlockAt: 500,
+      unlockAt: 0,
       templates: [
         {
           title: 'Фильтр игроков',
@@ -1496,11 +1496,6 @@
     return (GENERATED_BY_LANG[key] || []).filter((task) => Boolean(state.code.solved[task.id])).length;
   }
 
-  function languageUnlocked(key) {
-    const language = CODE_LANGUAGES[key];
-    return Boolean(language) && languageSolved('cpp') >= language.unlockAt;
-  }
-
   function xpNeeded(level) {
     if (level <= 20) return 90 + (level - 1) * 30;
     const t = level - 20;
@@ -1562,7 +1557,7 @@
       sp: 0,
       attrs: { str: 1, end: 1, mind: 1, code: 1, lang: 1, dis: 1 },
       stats: { workouts: 0, reps: 0, challenges: 0, words: 0, bosses: 0, habits: 0, raids: 0 },
-      code: { selectedLang: 'cpp', tier: 'all', page: 0, solved: {} },
+      code: { selectedLang: 'cpp', tier: 'all', page: 0, pageSize: CODE_PAGE_SIZE, solved: {} },
       streak: 0,
       maxStreak: 0,
       lastActive: null,
@@ -1864,9 +1859,10 @@
   }
 
   function ensureCode() {
-    if (!state.code || typeof state.code !== 'object') state.code = { selectedLang: 'cpp', tier: 'all', page: 0, solved: {} };
-    if (!CODE_LANGUAGES[state.code.selectedLang] || !languageUnlocked(state.code.selectedLang)) state.code.selectedLang = 'cpp';
+    if (!state.code || typeof state.code !== 'object') state.code = { selectedLang: 'cpp', tier: 'all', page: 0, pageSize: CODE_PAGE_SIZE, solved: {} };
+    if (!CODE_LANGUAGES[state.code.selectedLang]) state.code.selectedLang = 'cpp';
     if (!TIER_INFO.some((tier) => tier.key === state.code.tier)) state.code.tier = 'all';
+    if (state.code.pageSize !== TASKS_PER_LANGUAGE) state.code.pageSize = CODE_PAGE_SIZE;
     state.code.page = Math.max(0, Math.floor(Number(state.code.page) || 0));
     if (!state.code.solved || typeof state.code.solved !== 'object') state.code.solved = {};
   }
@@ -2086,13 +2082,11 @@
 
     ensureCode();
     const solved = state.daily.challenges.length;
-    const cppSolved = languageSolved('cpp');
     const currentLang = CODE_LANGUAGES[state.code.selectedLang];
+    const currentSolved = languageSolved(state.code.selectedLang);
     const langButtons = Object.keys(CODE_LANGUAGES).map((key) => {
       const language = CODE_LANGUAGES[key];
-      const unlocked = languageUnlocked(key);
-      const progress = language.unlockAt ? cppSolved + '/' + language.unlockAt : languageSolved(key) + '/' + TASKS_PER_LANGUAGE;
-      return '<button class="deck ' + (state.code.selectedLang === key ? 'active' : '') + '" type="button" data-act="code-lang" data-lang="' + key + '" ' + (unlocked ? '' : 'disabled title="Нужно ' + language.unlockAt + ' задач C++"') + '>' + language.code + ' · ' + language.name + ' · ' + progress + '</button>';
+      return '<button class="deck ' + (state.code.selectedLang === key ? 'active' : '') + '" type="button" data-act="code-lang" data-lang="' + key + '">' + language.code + ' · ' + language.name + ' · ' + languageSolved(key) + '/' + TASKS_PER_LANGUAGE + '</button>';
     }).join('');
     const tierButtons = TIER_INFO.map((tier) => {
       const range = tier.from ? ' ' + tier.from + '-' + tier.to : '';
@@ -2100,9 +2094,10 @@
     }).join('');
     const list = GENERATED_BY_LANG[state.code.selectedLang] || [];
     const filtered = state.code.tier === 'all' ? list : list.filter((task) => task.tier === state.code.tier);
-    const pages = Math.max(1, Math.ceil(filtered.length / CODE_PAGE_SIZE));
+    const pageSize = state.code.pageSize;
+    const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
     state.code.page = clamp(state.code.page, 0, pages - 1);
-    const cards = filtered.slice(state.code.page * CODE_PAGE_SIZE, (state.code.page + 1) * CODE_PAGE_SIZE).map((task) => {
+    const cards = filtered.slice(state.code.page * pageSize, (state.code.page + 1) * pageSize).map((task) => {
       const done = Boolean(state.code.solved[task.id]) || challengeDoneToday(task.id);
       return '<article class="challenge ' + (done ? 'done' : '') + '"><div class="challenge-top"><h4>' + esc(task.title) + '</h4><span class="chip violet">' + esc(task.tierName) + '</span></div>' +
         '<p>' + esc(task.desc) + '</p><div class="challenge-meta"><span class="chip">УР. ' + task.level + ' / ' + TASKS_PER_LANGUAGE + '</span><span class="chip">' + esc(task.task) + '</span><span class="chip cyan">+' + task.xp + ' XP</span></div>' +
@@ -2111,12 +2106,14 @@
     const pageButtons = pages > 1 ? ['<button class="deck" type="button" data-act="code-page" data-page="' + (state.code.page - 1) + '" ' + (state.code.page === 0 ? 'disabled' : '') + '>←</button>']
       .concat(Array.from({ length: pages }, (unused, index) => '<button class="deck ' + (state.code.page === index ? 'active' : '') + '" type="button" data-act="code-page" data-page="' + index + '">' + (index + 1) + '</button>'))
       .concat(['<button class="deck" type="button" data-act="code-page" data-page="' + (state.code.page + 1) + '" ' + (state.code.page === pages - 1 ? 'disabled' : '') + '>→</button>']).join('') : '';
-    $('#view-learn').innerHTML = '<div class="page-head"><div><p class="kicker">МОДУЛЬ КОДА</p><h2>Знания</h2><p>Каждый язык содержит ' + TASKS_PER_LANGUAGE + ' задач с нарастающей сложностью. C++ открыт сразу, остальные языки открываются прогрессом в C++.</p></div>' +
+    const sizeButtons = '<button class="deck ' + (pageSize === CODE_PAGE_SIZE ? 'active' : '') + '" type="button" data-act="code-page-size" data-size="' + CODE_PAGE_SIZE + '">По ' + CODE_PAGE_SIZE + '</button>' +
+      '<button class="deck ' + (pageSize === TASKS_PER_LANGUAGE ? 'active' : '') + '" type="button" data-act="code-page-size" data-size="' + TASKS_PER_LANGUAGE + '">Все ' + filtered.length + '</button>';
+    $('#view-learn').innerHTML = '<div class="page-head"><div><p class="kicker">МОДУЛЬ КОДА</p><h2>Знания</h2><p>Язык выбираешь сам. Каждый язык содержит ' + TASKS_PER_LANGUAGE + ' задач с нарастающей сложностью.</p></div>' +
       '<div class="head-meta"><span class="chip amber">РЕШЕНО СЕГОДНЯ ' + solved + '</span><span class="chip cyan">КОД ' + state.attrs.code + '</span></div></div>' + tabs +
-      '<div class="summary-strip"><div class="summary-card"><span>ВСЕГО ЗАДАЧ</span><b>' + state.stats.challenges + '</b></div><div class="summary-card"><span>C++ РЕШЕНО</span><b>' + cppSolved + ' / ' + TASKS_PER_LANGUAGE + '</b></div><div class="summary-card"><span>ДО УРОВНЯ</span><b>' + (state.level >= MAX_LEVEL ? 'МАКС' : (xpNeeded(state.level) - Math.floor(state.xp)) + ' XP') + '</b></div><div class="summary-card"><span>ЯЗЫК</span><b>' + currentLang.code + '</b></div></div>' +
-      '<div class="deck-list">' + langButtons + '</div><div class="tabs" style="margin-top:12px">' + tierButtons + '</div>' +
+      '<div class="summary-strip"><div class="summary-card"><span>ВСЕГО ЗАДАЧ</span><b>' + state.stats.challenges + '</b></div><div class="summary-card"><span>ЗАДАЧ В ЯЗЫКЕ</span><b>' + currentSolved + ' / ' + TASKS_PER_LANGUAGE + '</b></div><div class="summary-card"><span>ДО УРОВНЯ</span><b>' + (state.level >= MAX_LEVEL ? 'МАКС' : (xpNeeded(state.level) - Math.floor(state.xp)) + ' XP') + '</b></div><div class="summary-card"><span>ЯЗЫК</span><b>' + currentLang.code + '</b></div></div>' +
+      '<div class="deck-list">' + langButtons + '</div><div class="tabs" style="margin-top:12px">' + tierButtons + '</div><div class="deck-list" style="margin-bottom:12px">' + sizeButtons + '</div>' +
       '<div class="challenge-grid">' + cards + '</div>' + (pageButtons ? '<div class="deck-list" style="margin-top:14px">' + pageButtons + '</div>' : '') +
-      '<div class="note">Сложность: задачи 1-150 лёгкие, 151-350 средние, 351-500 сложные. Python открывается после 100 задач C++, JavaScript после 250, HTML и CSS после 400, SQL после 500. Первые 20 уровней даются легко, дальше XP-требования резко растут. Задачи можно решать повторно, но награда за задачу выдаётся один раз.</div>';
+      '<div class="note">Сложность: задачи 1-150 лёгкие, 151-350 средние, 351-500 сложные. Первые 20 уровней даются легко, дальше XP-требования резко растут. Задачи можно решать повторно, но награда за задачу выдаётся один раз.</div>';
   }
 
   function renderBoss() {
@@ -3327,7 +3324,6 @@
 
   function completeChallenge(challenge) {
     ensureCode();
-    const cppBefore = languageSolved('cpp');
     const firstEver = !state.code.solved[challenge.id];
     if (firstEver) {
       state.code.solved[challenge.id] = true;
@@ -3344,14 +3340,6 @@
       showToast('Верно. Награда за эту задачу уже получена сегодня.', 'good');
     }
     touchDay();
-    const cppAfter = languageSolved('cpp');
-    Object.keys(CODE_LANGUAGES).forEach((key) => {
-      const language = CODE_LANGUAGES[key];
-      if (language.unlockAt > 0 && cppBefore < language.unlockAt && cppAfter >= language.unlockAt) {
-        showToast('Открыт язык: ' + language.name, 'good');
-        addLog('Открыт язык ' + language.name + '.');
-      }
-    });
     saveState();
     renderHeader();
     renderView(ui.view);
@@ -3987,12 +3975,20 @@
     if (action === 'run-challenge') runChallenge();
     if (action === 'code-lang') {
       ensureCode();
-      if (CODE_LANGUAGES[element.dataset.lang] && languageUnlocked(element.dataset.lang)) {
+      if (CODE_LANGUAGES[element.dataset.lang]) {
         state.code.selectedLang = element.dataset.lang;
         state.code.page = 0;
         saveState();
         renderView('learn');
       }
+    }
+    if (action === 'code-page-size') {
+      ensureCode();
+      const size = Number(element.dataset.size) || CODE_PAGE_SIZE;
+      state.code.pageSize = size === TASKS_PER_LANGUAGE ? TASKS_PER_LANGUAGE : CODE_PAGE_SIZE;
+      state.code.page = 0;
+      saveState();
+      renderView('learn');
     }
     if (action === 'code-tier') {
       ensureCode();
