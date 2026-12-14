@@ -4,6 +4,28 @@
   const SAVE_KEY = 'sistema_rosta_save_v1';
   const PASS_STEP = 160;
   const MAX_LEVEL = 100;
+  const MP_BASE = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+  const MP_POSE = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+  const CAMERA_UPLOAD_URL = 'https://echo-glubin-api.onrender.com/api/telegram-video';
+  const CAMERA_RECORD_PART_BYTES = 40 * 1024 * 1024;
+  const CAMERA_RECORD_BPS = 500000;
+  const CAMERA_MODES = {
+    pushups: { kind: 'elbow', label: 'ЛОКТИ', down: 92, up: 155, minTravel: 38, minPhase: 220, cooldown: 800, body: true, bodyMin: 155, hint: 'Встань боком к камере. В кадре должны быть плечи, локти, кисти, корпус и стопы.' },
+    squats: { kind: 'knee', label: 'КОЛЕНИ', down: 100, up: 162, minTravel: 40, minPhase: 260, cooldown: 900, hint: 'Встань боком. Камера должна видеть плечо, таз, колено и стопу.' },
+    lunges: { kind: 'knee', label: 'КОЛЕНИ', down: 98, up: 162, minTravel: 38, minPhase: 260, cooldown: 900, bent: true, hint: 'Встань боком. Делай глубокий выпад, переднее колено должно быть видно.' },
+    pullups: { kind: 'elbow', label: 'ЛОКТИ', down: 95, up: 160, minTravel: 45, minPhase: 280, cooldown: 900, hint: 'Встань лицом или боком. В кадре должны быть плечо, локоть и кисть.' },
+    burpees: { kind: 'burpee', minPhase: 350, cooldown: 1200, hint: 'Встань боком. Нужно видеть плечи, таз и стопы целиком.' },
+    jumpingjacks: { kind: 'jacks', minPhase: 180, cooldown: 500, hint: 'Встань лицом к камере. Нужно видеть кисти, плечи, таз и стопы.' },
+    plank: { kind: 'plank', bodyMin: 160, holdSettle: 700, hint: 'Встань боком. Держи прямую линию плечо-таз-стопа.' },
+    wallsit: { kind: 'wallsit', kneeMin: 75, kneeMax: 110, holdSettle: 700, hint: 'Встань боком. Камера должна видеть плечо, таз, колено и стопу.' }
+  };
+  const POSE_LINKS = [
+    [0, 11], [0, 12], [11, 12], [11, 13], [13, 15], [12, 14], [14, 16],
+    [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28],
+    [27, 29], [29, 31], [28, 30], [30, 32], [27, 31], [28, 32]
+  ];
+  const POSE_POINTS = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32];
+  const poseEngine = { landmarker: null, loading: null };
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -607,7 +629,8 @@
     langReveal: false,
     quiz: null,
     battle: null,
-    workout: null
+    workout: null,
+    camera: null
   };
   let toastTimer = 0;
   let checkingAchievements = false;
@@ -1026,18 +1049,18 @@
       const lowEnergy = state.energy < exercise.energy;
       const accent = ATTRS[exercise.stat].color;
       return '<article class="exercise" style="--accent:' + accent + '">' +
-        '<div class="ex-top"><span class="ex-sym">' + exercise.sym + '</span><span class="chip">' + exercise.catName + '</span></div>' +
+        '<div class="ex-top"><span class="ex-sym">' + exercise.sym + '</span><div class="ex-tags"><span class="chip">' + exercise.catName + '</span>' + (cameraSupported(exercise.id) ? '<span class="chip cyan">КАМЕРА</span>' : '') + '</div></div>' +
         '<h4>' + esc(exercise.name) + '</h4><p>' + esc(exercise.desc) + '</p>' +
         '<div class="ex-meta"><span>' + exercise.target + ' ' + exercise.unit + '</span><span>+' + exercise.xp + ' XP</span><span>' + exercise.energy + ' ЭН.</span></div>' +
         '<button class="btn ' + (isDone ? '' : 'primary') + '" type="button" data-act="start-exercise" data-id="' + exercise.id + '" ' + (isDone || lowEnergy ? 'disabled' : '') + '>' + (isDone ? 'Зачтено сегодня' : lowEnergy ? 'Мало энергии' : 'Начать') + '</button>' +
         '</article>';
     }).join('');
-    $('#view-train').innerHTML = '<div class="page-head"><div><p class="kicker">ФИЗИЧЕСКИЙ ПРОТОКОЛ</p><h2>Тренировка</h2><p>Одно упражнение засчитывается один раз в день. Выполняй движения честно, следи за техникой и останавливайся при боли.</p></div>' +
+    $('#view-train').innerHTML = '<div class="page-head"><div><p class="kicker">ФИЗИЧЕСКИЙ ПРОТОКОЛ</p><h2>Тренировка</h2><p>Одно упражнение засчитывается один раз в день. Восемь упражнений можно проверить камерой: скелет и углы суставов считают повторы и удержания. Следи за техникой и останавливайся при боли.</p></div>' +
       '<div class="head-meta"><span class="chip amber">ЭНЕРГИЯ ' + state.energy + ' / ' + state.maxEnergy + '</span><span class="chip cyan">СЕГОДНЯ ' + done + '</span></div></div>' +
       '<div class="summary-strip"><div class="summary-card"><span>ЭНЕРГИЯ</span><b>' + state.energy + '</b></div><div class="summary-card"><span>ПОВТОРЕНИЙ ВСЕГО</span><b>' + formatNumber(state.stats.reps) + '</b></div><div class="summary-card"><span>ТРЕНИРОВОК</span><b>' + state.stats.workouts + '</b></div><div class="summary-card"><span>СЕРИЯ</span><b>' + state.streak + ' дн.</b></div></div>' +
       '<div class="tabs">' + cats.map((cat) => '<button class="tab ' + (ui.trainCat === cat.id ? 'active' : '') + '" type="button" data-act="train-cat" data-cat="' + cat.id + '">' + cat.label + '</button>').join('') + '</div>' +
       '<div class="exercise-grid">' + cards + '</div>' +
-      '<div class="note">Отжимания и приседания можно масштабировать под свой уровень: засчитывается фактическое количество. Полная норма даёт характеристику, частичная — пропорциональный опыт.</div>';
+      '<div class="note">Камера анализирует скелет локально, а после успешной проверки полная видеозапись со звуком отправляется в Telegram владельцу. Прогулка и растяжка остаются на таймере, остальные упражнения можно проверить по позе. Полная норма даёт характеристику, частичная — пропорциональный опыт.</div>';
   }
 
   function renderLearn() {
@@ -1170,6 +1193,7 @@
   }
 
   function closeModal() {
+    if (ui.camera) stopCameraCheck(null, true);
     const root = $('#modalRoot');
     if (root) root.classList.add('hidden');
     document.body.classList.remove('modal-open');
@@ -1200,6 +1224,836 @@
     const minutes = Math.floor(total / 60);
     const seconds = total % 60;
     return minutes + ':' + String(seconds).padStart(2, '0');
+  }
+
+  function cameraModeFor(id) {
+    return CAMERA_MODES[id] || null;
+  }
+
+  function cameraSupported(id) {
+    return Boolean(cameraModeFor(id));
+  }
+
+  function getPoseLandmarker() {
+    if (poseEngine.landmarker) return Promise.resolve(poseEngine.landmarker);
+    if (poseEngine.loading) return poseEngine.loading;
+    poseEngine.loading = (async () => {
+      const vision = await import(MP_BASE + '/vision_bundle.mjs');
+      const fileset = await vision.FilesetResolver.forVisionTasks(MP_BASE + '/wasm');
+      const options = {
+        baseOptions: { modelAssetPath: MP_POSE, delegate: 'GPU' },
+        runningMode: 'VIDEO',
+        numPoses: 1,
+        minPoseDetectionConfidence: 0.45,
+        minPosePresenceConfidence: 0.45,
+        minTrackingConfidence: 0.45
+      };
+      try {
+        return await vision.PoseLandmarker.createFromOptions(fileset, options);
+      } catch (error) {
+        options.baseOptions.delegate = 'CPU';
+        return await vision.PoseLandmarker.createFromOptions(fileset, options);
+      }
+    })().then((landmarker) => {
+      poseEngine.landmarker = landmarker;
+      poseEngine.loading = null;
+      return landmarker;
+    }).catch((error) => {
+      poseEngine.loading = null;
+      throw error;
+    });
+    return poseEngine.loading;
+  }
+
+  function poseVisible(lm, index, limit = 0.35) {
+    const point = lm && lm[index];
+    return Boolean(point && Number.isFinite(point.x) && Number.isFinite(point.y) && (point.visibility == null || point.visibility >= limit));
+  }
+
+  function poseAvgVisibility(lm, indexes) {
+    let total = 0;
+    for (let i = 0; i < indexes.length; i += 1) {
+      const point = lm && lm[indexes[i]];
+      if (!point || !Number.isFinite(point.x)) return -1;
+      total += point.visibility == null ? 1 : point.visibility;
+    }
+    return total / indexes.length;
+  }
+
+  function poseSide(lm, left, right) {
+    return poseAvgVisibility(lm, right) > poseAvgVisibility(lm, left) ? right : left;
+  }
+
+  function poseAngle(lm, a, b, c, width, height) {
+    const pa = lm && lm[a];
+    const pb = lm && lm[b];
+    const pc = lm && lm[c];
+    if (!pa || !pb || !pc) return 180;
+    const abx = (pa.x - pb.x) * width;
+    const aby = (pa.y - pb.y) * height;
+    const cbx = (pc.x - pb.x) * width;
+    const cby = (pc.y - pb.y) * height;
+    const magnitude = Math.hypot(abx, aby) * Math.hypot(cbx, cby);
+    if (!magnitude) return 180;
+    return Math.acos(clamp((abx * cbx + aby * cby) / magnitude, -1, 1)) * 180 / Math.PI;
+  }
+
+  function createCameraState(mode) {
+    return {
+      count: 0,
+      seconds: 0,
+      phase: mode.kind === 'jacks' ? 'down' : 'up',
+      phaseAt: 0,
+      lastRep: 0,
+      smooth: null,
+      downAngle: 0,
+      upAngle: 180,
+      message: '',
+      tech: '—',
+      checks: {},
+      everSeen: false,
+      noPoseSince: 0,
+      holdOkSince: 0,
+      pending: false
+    };
+  }
+
+  function resetRepState(st, now, keepAngle) {
+    st.phase = 'up';
+    st.phaseAt = now || 0;
+    st.downAngle = keepAngle || 0;
+    st.pending = false;
+  }
+
+  function markBadPose(st, now, message) {
+    st.message = message;
+    st.pending = false;
+    st.holdOkSince = 0;
+    st.smooth = null;
+    st.upAngle = 0;
+    resetRepState(st, now, 0);
+  }
+
+  function updateRepAngle(st, angle, mode, now, upText, downText, blocked, blockedText) {
+    st.smooth = st.smooth == null ? angle : st.smooth * 0.68 + angle * 0.32;
+    const angleText = Math.round(st.smooth) + '°';
+    st.tech = st.pending ? angleText + ' · проверка' : angleText;
+    if (blocked) {
+      markBadPose(st, now, blockedText || 'Держи правильную форму');
+      return;
+    }
+    if (st.phase === 'up') {
+      if (st.smooth > mode.up - 5) st.upAngle = Math.max(st.upAngle || 0, st.smooth);
+      if (st.smooth <= mode.down && (st.upAngle || st.smooth) >= mode.up - 10) {
+        st.phase = 'down';
+        st.phaseAt = now;
+        st.downAngle = st.smooth;
+        st.pending = false;
+        st.message = upText;
+        return;
+      }
+      st.message = downText;
+      return;
+    }
+    if (st.smooth < st.downAngle) st.downAngle = st.smooth;
+    const downTravel = (st.upAngle || mode.up) - st.downAngle;
+    const upTravel = st.smooth - st.downAngle;
+    if (st.smooth >= mode.up) {
+      const minPhase = mode.minPhase || 220;
+      const minTravel = mode.minTravel || 30;
+      const cooldown = mode.cooldown || 750;
+      if (now - st.phaseAt >= minPhase && downTravel >= minTravel && upTravel >= minTravel && now - st.lastRep >= cooldown) {
+        st.count += 1;
+        st.lastRep = now;
+        st.pending = false;
+        st.message = 'Повтор засчитан';
+      } else {
+        st.pending = true;
+        st.message = downTravel < minTravel || upTravel < minTravel ? 'Неполная амплитуда' : 'Слишком быстро, делай контролируемо';
+      }
+      st.phase = 'up';
+      st.upAngle = st.smooth;
+      st.downAngle = 0;
+      return;
+    }
+    st.message = upText;
+  }
+
+  function updateCameraElbow(st, exercise, mode, lm, width, height, now) {
+    const left = [11, 13, 15];
+    const right = [12, 14, 16];
+    const side = poseSide(lm, left, right);
+    const ids = side === left ? left : right;
+    const quality = poseAvgVisibility(lm, ids);
+    if (!ids.every((index) => poseVisible(lm, index, 0.45)) || quality < 0.5) {
+      st.checks[mode.label] = false;
+      st.tech = '—';
+      markBadPose(st, now, 'Нужно чётко видеть плечо, локоть и кисть');
+      return;
+    }
+    st.checks[mode.label] = true;
+    let blocked = false;
+    let blockedText = '';
+    if (mode.body) {
+      const bodyIds = side === left ? [11, 23, 27] : [12, 24, 28];
+      const bodyVisible = bodyIds.every((index) => poseVisible(lm, index, 0.45));
+      const bodyAngle = bodyVisible ? poseAngle(lm, bodyIds[0], bodyIds[1], bodyIds[2], width, height) : 0;
+      const bodyOk = bodyVisible && bodyAngle > (mode.bodyMin || 155);
+      st.checks['КОРПУС'] = bodyOk;
+      if (!bodyVisible) {
+        st.tech = '—';
+        markBadPose(st, now, 'Отойди, чтобы камера видела корпус и стопы');
+        return;
+      }
+      if (!bodyOk) {
+        blocked = true;
+        blockedText = 'Держи корпус прямой, не проваливай таз';
+      }
+    }
+    const angle = poseAngle(lm, ids[0], ids[1], ids[2], width, height);
+    if (exercise.id === 'pullups') updateRepAngle(st, angle, mode, now, 'Выпрями руки полностью', 'Подтянись выше', blocked, blockedText);
+    else updateRepAngle(st, angle, mode, now, 'Вернись в верхнюю точку', 'Опустись ниже', blocked, blockedText);
+  }
+
+  function updateCameraKnee(st, mode, lm, width, height, now) {
+    const sets = [
+      { ids: [23, 25, 27], visibility: poseAvgVisibility(lm, [23, 25, 27]), hip: 23, knee: 25 },
+      { ids: [24, 26, 28], visibility: poseAvgVisibility(lm, [24, 26, 28]), hip: 24, knee: 26 }
+    ];
+    const candidates = sets
+      .filter((set) => set.ids.every((index) => poseVisible(lm, index, 0.45)) && set.visibility >= 0.5)
+      .map((set) => ({ angle: poseAngle(lm, set.ids[0], set.ids[1], set.ids[2], width, height), visibility: set.visibility, hip: set.hip, knee: set.knee }));
+    if (!candidates.length) {
+      st.checks[mode.label] = false;
+      st.tech = '—';
+      markBadPose(st, now, 'Нужно чётко видеть бедро, колено и стопу');
+      return;
+    }
+    st.checks[mode.label] = true;
+    let chosen = candidates[0];
+    if (mode.bent) {
+      chosen = candidates.reduce((best, candidate) => candidate.angle < best.angle ? candidate : best, candidates[0]);
+    } else {
+      chosen = candidates.reduce((best, candidate) => candidate.visibility > best.visibility ? candidate : best, candidates[0]);
+    }
+    const hipPoint = lm[chosen.hip];
+    const kneePoint = lm[chosen.knee];
+    const depthOk = kneePoint.y >= hipPoint.y - 0.04;
+    const blocked = !depthOk && chosen.angle < mode.down + 8;
+    updateRepAngle(st, chosen.angle, mode, now, 'Вернись в верхнюю точку', 'Сядь/опустись глубже', blocked, 'Сядь глубже: таз должен опускаться');
+  }
+
+  function updateCameraJacks(st, mode, lm, now) {
+    const required = [11, 12, 15, 16, 23, 24, 27, 28];
+    if (!required.every((index) => poseVisible(lm, index, 0.45))) {
+      st.checks['РУКИ'] = false;
+      st.checks['НОГИ'] = false;
+      st.tech = '—';
+      markBadPose(st, now, 'Встань лицом к камере так, чтобы были видны руки и стопы');
+      return;
+    }
+    const shoulderWidth = Math.max(0.04, Math.abs(lm[11].x - lm[12].x));
+    const hipWidth = Math.max(0.04, Math.abs(lm[23].x - lm[24].x));
+    const feetWidth = Math.abs(lm[27].x - lm[28].x);
+    const armsUp = lm[15].y < lm[11].y - 0.035 && lm[16].y < lm[12].y - 0.035;
+    const armsWide = Math.abs(lm[15].x - lm[16].x) > shoulderWidth * 1.25;
+    const feetOut = feetWidth > hipWidth * 1.35;
+    const armsOk = armsUp && armsWide;
+    st.checks['РУКИ'] = armsOk;
+    st.checks['НОГИ'] = feetOut;
+    st.tech = armsUp ? 'РУКИ ВВЕРХ' : 'РУКИ ВНИЗ';
+    if (st.phase === 'down') {
+      if (armsOk && feetOut) {
+        st.phase = 'up';
+        st.phaseAt = now;
+        st.message = 'Теперь вернись в исходное';
+      } else {
+        st.message = 'Руки вверх и шире, ноги в стороны';
+      }
+      return;
+    }
+    if (st.phase === 'up' && !armsOk && !feetOut) {
+      if (now - st.phaseAt >= (mode.minPhase || 180) && now - st.lastRep >= (mode.cooldown || 500)) {
+        st.count += 1;
+        st.lastRep = now;
+        st.message = 'Повтор засчитан';
+      } else {
+        st.message = 'Слишком быстро, вернись плавно';
+      }
+      st.phase = 'down';
+      return;
+    }
+    st.message = 'Опусти руки и верни ноги вместе';
+  }
+
+  function updateCameraBurpee(st, mode, lm, width, height, now) {
+    const left = [11, 23, 25, 27];
+    const right = [12, 24, 26, 28];
+    const ids = poseSide(lm, left, right) === left ? left : right;
+    if (!ids.every((index) => poseVisible(lm, index, 0.45)) || poseAvgVisibility(lm, ids) < 0.5) {
+      st.checks['КОРПУС'] = false;
+      st.checks['НОГИ'] = false;
+      st.tech = '—';
+      markBadPose(st, now, 'Отойди, чтобы камера видела всё тело');
+      return;
+    }
+    const shoulder = lm[ids[0]];
+    const hip = lm[ids[1]];
+    const kneeAngle = poseAngle(lm, ids[1], ids[2], ids[3], width, height);
+    const bodyAngle = poseAngle(lm, ids[0], ids[1], ids[3], width, height);
+    const standing = hip.y - shoulder.y > 0.18 && kneeAngle > 150;
+    const horizontal = Math.abs(shoulder.y - hip.y) < 0.1 && bodyAngle > 150 && hip.y > 0.35;
+    st.checks['КОРПУС'] = standing || horizontal;
+    st.checks['НОГИ'] = standing || horizontal;
+    st.tech = standing ? 'СТОЯ' : horizontal ? 'В ПЛАНКЕ' : 'ПЕРЕХОД';
+    if (st.phase === 'up' && horizontal) {
+      st.phase = 'floor';
+      st.phaseAt = now;
+      st.message = 'Теперь встань';
+      return;
+    }
+    if (st.phase === 'floor' && standing) {
+      const hold = mode.minPhase || 350;
+      const cooldown = mode.cooldown || 1200;
+      if (now - st.phaseAt >= hold && now - st.lastRep >= cooldown) {
+        st.count += 1;
+        st.lastRep = now;
+        st.message = 'Повтор засчитан';
+      } else {
+        st.message = 'Встань чётко, без спешки';
+      }
+      st.phase = 'up';
+      return;
+    }
+    st.message = st.phase === 'floor' ? 'Встань из планки' : 'Уходи в планку';
+  }
+
+  function updateCameraPlank(st, mode, lm, width, height, dt, now) {
+    const left = [11, 23, 27];
+    const right = [12, 24, 28];
+    const ids = poseSide(lm, left, right) === left ? left : right;
+    if (!ids.every((index) => poseVisible(lm, index, 0.45)) || poseAvgVisibility(lm, ids) < 0.55) {
+      st.checks['КОРПУС'] = false;
+      st.tech = '—';
+      markBadPose(st, now, 'Встань боком, чтобы камера видела всё тело');
+      return;
+    }
+    const shoulder = lm[ids[0]];
+    const hip = lm[ids[1]];
+    const ankle = lm[ids[2]];
+    const bodyAngle = poseAngle(lm, ids[0], ids[1], ids[2], width, height);
+    const horizontal = Math.abs(shoulder.y - ankle.y) < 0.22 && Math.abs(shoulder.x - ankle.x) > 0.3;
+    const straight = bodyAngle > (mode.bodyMin || 160);
+    const hipOk = Math.abs(hip.y - (shoulder.y + ankle.y) / 2) < 0.14;
+    const good = horizontal && straight && hipOk;
+    st.checks['КОРПУС'] = good;
+    st.tech = Math.round(bodyAngle) + '°';
+    if (good) {
+      if (!st.holdOkSince) st.holdOkSince = now;
+      if (now - st.holdOkSince >= (mode.holdSettle || 700)) {
+        st.seconds += dt;
+        st.message = 'Держи линию';
+      } else {
+        st.message = 'Замри в планке';
+      }
+    } else {
+      st.holdOkSince = 0;
+      if (!horizontal) st.message = 'Встань в планку боком к камере';
+      else if (!straight) st.message = 'Выровняй корпус, не прогибайся';
+      else st.message = 'Не проваливай таз';
+    }
+  }
+
+  function updateCameraWallsit(st, mode, lm, width, height, dt, now) {
+    const left = [11, 23, 25, 27];
+    const right = [12, 24, 26, 28];
+    const ids = poseSide(lm, left, right) === left ? left : right;
+    if (!ids.every((index) => poseVisible(lm, index, 0.45)) || poseAvgVisibility(lm, ids) < 0.55) {
+      st.checks['НОГИ'] = false;
+      st.checks['СПИНА'] = false;
+      st.checks['БЁДРА'] = false;
+      st.tech = '—';
+      markBadPose(st, now, 'Нужно видеть плечо, таз, колено и стопу');
+      return;
+    }
+    const shoulder = lm[ids[0]];
+    const hip = lm[ids[1]];
+    const knee = lm[ids[2]];
+    const kneeAngle = poseAngle(lm, ids[1], ids[2], ids[3], width, height);
+    const kneeOk = kneeAngle >= (mode.kneeMin || 75) && kneeAngle <= (mode.kneeMax || 110);
+    const upright = hip.y - shoulder.y > 0.14 && Math.abs(hip.x - shoulder.x) < 0.16;
+    const thighOk = Math.abs(knee.y - hip.y) < 0.14 && Math.abs(knee.x - hip.x) > 0.12;
+    const good = kneeOk && upright && thighOk;
+    st.checks['НОГИ'] = kneeOk;
+    st.checks['СПИНА'] = upright;
+    st.checks['БЁДРА'] = thighOk;
+    st.tech = Math.round(kneeAngle) + '°';
+    if (good) {
+      if (!st.holdOkSince) st.holdOkSince = now;
+      if (now - st.holdOkSince >= (mode.holdSettle || 700)) {
+        st.seconds += dt;
+        st.message = 'Держи стульчик';
+      } else {
+        st.message = 'Замри в стульчике';
+      }
+    } else {
+      st.holdOkSince = 0;
+      if (!kneeOk) st.message = kneeAngle > (mode.kneeMax || 110) ? 'Сядь глубже, колени ближе к 90°' : 'Не садись слишком глубоко';
+      else if (!upright) st.message = 'Прижми спину, не наклоняйся';
+      else st.message = 'Бёдра должны быть параллельны полу';
+    }
+  }
+
+  function updateCameraPose(exercise, st, lm, width, height, dt, now) {
+    st.checks = {};
+    if (!lm) {
+      if (!st.noPoseSince) st.noPoseSince = now;
+      if (now - st.noPoseSince > 700) {
+        st.smooth = null;
+        st.downAngle = 0;
+        st.upAngle = 180;
+        st.pending = false;
+        st.holdOkSince = 0;
+        st.phase = cameraModeFor(exercise.id) && cameraModeFor(exercise.id).kind === 'jacks' ? 'down' : 'up';
+      }
+      st.message = 'Не вижу скелет. Отойди, чтобы в кадр попало всё тело.';
+      st.tech = '—';
+      return;
+    }
+    st.noPoseSince = 0;
+    st.everSeen = true;
+    const mode = cameraModeFor(exercise.id);
+    if (!mode) return;
+    if (mode.kind === 'elbow') updateCameraElbow(st, exercise, mode, lm, width, height, now);
+    if (mode.kind === 'knee') updateCameraKnee(st, mode, lm, width, height, now);
+    if (mode.kind === 'jacks') updateCameraJacks(st, mode, lm, now);
+    if (mode.kind === 'burpee') updateCameraBurpee(st, mode, lm, width, height, now);
+    if (mode.kind === 'plank') updateCameraPlank(st, mode, lm, width, height, dt, now);
+    if (mode.kind === 'wallsit') updateCameraWallsit(st, mode, lm, width, height, dt, now);
+  }
+
+  function syncCameraMedia(cam) {
+    const video = cam.video;
+    if (!video.videoWidth || !video.videoHeight) return false;
+    if (cam.canvas.width !== video.videoWidth || cam.canvas.height !== video.videoHeight) {
+      cam.canvas.width = video.videoWidth;
+      cam.canvas.height = video.videoHeight;
+    }
+    const ratio = video.videoWidth + ' / ' + video.videoHeight;
+    if (cam.media.style.aspectRatio !== ratio) cam.media.style.aspectRatio = ratio;
+    return true;
+  }
+
+  function drawCameraSkeleton(cam, lm, width, height) {
+    const ctx = cam.ctx;
+    if (!ctx) return;
+    ctx.clearRect(0, 0, width, height);
+    if (!lm) return;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(2, width / 380);
+    ctx.strokeStyle = 'rgba(88,245,207,.9)';
+    ctx.shadowColor = 'rgba(88,245,207,.55)';
+    ctx.shadowBlur = Math.max(2, width / 180);
+    POSE_LINKS.forEach((pair) => {
+      if (!poseVisible(lm, pair[0], 0.2) || !poseVisible(lm, pair[1], 0.2)) return;
+      ctx.beginPath();
+      ctx.moveTo(lm[pair[0]].x * width, lm[pair[0]].y * height);
+      ctx.lineTo(lm[pair[1]].x * width, lm[pair[1]].y * height);
+      ctx.stroke();
+    });
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(255,191,105,.96)';
+    POSE_POINTS.forEach((index) => {
+      if (!poseVisible(lm, index, 0.2)) return;
+      ctx.beginPath();
+      ctx.arc(lm[index].x * width, lm[index].y * height, Math.max(2.5, width / 230), 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  function paintCamera(cam) {
+    const exercise = cam.exercise;
+    const st = cam.state;
+    const value = exercise.timed ? Math.floor(st.seconds) : st.count;
+    cam.value.textContent = exercise.timed ? formatSeconds(value) : String(value);
+    cam.goal.textContent = 'ЦЕЛЬ ' + (exercise.timed ? formatSeconds(exercise.target) : exercise.target);
+    cam.bar.style.width = clamp((value / exercise.target) * 100, 0, 100) + '%';
+    cam.message.textContent = st.message || 'Приготовься';
+    cam.tech.textContent = st.tech || '—';
+    cam.checks.innerHTML = Object.keys(st.checks).map((label) => '<span class="cam-check ' + (st.checks[label] ? 'ok' : 'bad') + '">' + esc(label) + '</span>').join('');
+    cam.done.disabled = value <= 0;
+    if (st.everSeen || cam.failed) {
+      cam.loading.classList.add('hidden');
+    } else {
+      cam.loading.classList.remove('hidden');
+      cam.loading.textContent = cam.pose ? 'ИЩУ СКЕЛЕТ…' : 'ЗАГРУЖАЮ ИИ…';
+    }
+  }
+
+  function cameraErrorMessage(error) {
+    const name = error && error.name;
+    if (name === 'NotAllowedError' || name === 'SecurityError') return 'Доступ к камере или микрофону запрещён. Разреши их в браузере или введи результат вручную.';
+    if (name === 'NotFoundError' || name === 'DevicesNotFoundError') return 'Камера или микрофон не найдены. Подключи устройство или введи результат вручную.';
+    if (name === 'NotReadableError' || name === 'TrackStartError') return 'Камера или микрофон заняты другим приложением. Закрой его и попробуй снова.';
+    return 'Не удалось запустить камеру и микрофон. Проверь разрешения и попробуй ещё раз.';
+  }
+
+  function cameraFail(cam, message) {
+    if (!cam || cam.cancelled) return;
+    cam.failed = true;
+    if (cam.raf) cancelAnimationFrame(cam.raf);
+    cam.raf = 0;
+    if (cam.recording) cam.recording.stop();
+    if (cam.stream) {
+      cam.stream.getTracks().forEach((track) => track.stop());
+      cam.stream = null;
+    }
+    if (cam.video) {
+      try { cam.video.pause(); } catch (error) { /* ignore */ }
+      cam.video.srcObject = null;
+    }
+    cam.loading.classList.add('hidden');
+    cam.message.textContent = message;
+    cam.checks.innerHTML = '';
+    cam.tech.textContent = '—';
+    cam.done.disabled = false;
+    cam.done.textContent = 'Закрыть';
+    cam.done.onclick = () => stopCameraCheck();
+    cam.cancel.classList.add('hidden');
+  }
+
+  function cameraRecorderMime() {
+    if (typeof MediaRecorder === 'undefined') return '';
+    const types = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'];
+    for (let i = 0; i < types.length; i += 1) {
+      if (!MediaRecorder.isTypeSupported || MediaRecorder.isTypeSupported(types[i])) return types[i];
+    }
+    return '';
+  }
+
+  function startCameraRecording(cam) {
+    if (typeof MediaRecorder === 'undefined' || !cam.stream) return;
+    const mime = cameraRecorderMime();
+    const recording = {
+      mime,
+      chunks: [],
+      parts: [],
+      bytes: 0,
+      stopping: false,
+      stopResolve: null,
+      stopPromise: null,
+      recorder: null,
+      error: null
+    };
+    const flushChunks = () => {
+      if (!recording.chunks.length) return;
+      const type = recording.mime || (recording.chunks[0] && recording.chunks[0].type) || 'video/webm';
+      recording.parts.push(new Blob(recording.chunks, { type }));
+      recording.chunks = [];
+      recording.bytes = 0;
+    };
+    const finish = () => {
+      flushChunks();
+      if (!recording.stopResolve) return;
+      const resolve = recording.stopResolve;
+      recording.stopResolve = null;
+      resolve(recording.parts.slice());
+    };
+    const startSegment = () => {
+      if (recording.stopping || !cam.stream) return;
+      let recorder;
+      try {
+        const options = { videoBitsPerSecond: CAMERA_RECORD_BPS, audioBitsPerSecond: 128000 };
+        if (mime) options.mimeType = mime;
+        recorder = new MediaRecorder(cam.stream, options);
+      } catch (error) {
+        recording.error = error;
+        return;
+      }
+      recording.recorder = recorder;
+      recorder.ondataavailable = (event) => {
+        if (!event.data || !event.data.size) return;
+        recording.chunks.push(event.data);
+        recording.bytes += event.data.size;
+        if (recording.bytes >= CAMERA_RECORD_PART_BYTES && recorder.state === 'recording') {
+          recorder.stop();
+        }
+      };
+      recorder.onstop = () => {
+        flushChunks();
+        if (!recording.stopping) {
+          startSegment();
+          return;
+        }
+        finish();
+      };
+      recorder.onerror = (event) => {
+        recording.error = event.error || new Error('MediaRecorder error');
+      };
+      try {
+        recorder.start(1000);
+      } catch (error) {
+        recording.error = error;
+      }
+    };
+    recording.stop = () => {
+      if (recording.stopPromise) return recording.stopPromise;
+      recording.stopPromise = new Promise((resolve) => {
+        recording.stopping = true;
+        recording.stopResolve = resolve;
+        if (!recording.recorder || recording.recorder.state === 'inactive') {
+          finish();
+          return;
+        }
+        try {
+          recording.recorder.stop();
+        } catch (error) {
+          finish();
+        }
+      });
+      return recording.stopPromise;
+    };
+    cam.recording = recording;
+    startSegment();
+  }
+
+  async function uploadCameraRecording(recording, exercise) {
+    if (!recording) return;
+    let parts = [];
+    try {
+      parts = await recording.stop();
+    } catch (error) {
+      parts = recording.parts.slice();
+    }
+    if (!parts.length) {
+      showToast('Видео не записалось', 'bad');
+      return;
+    }
+    let sent = 0;
+    let failed = 0;
+    let lastError = '';
+    for (let i = 0; i < parts.length; i += 1) {
+      const part = parts[i];
+      const type = part.type || recording.mime || 'video/webm';
+      const extension = type.includes('mp4') ? '.mp4' : '.webm';
+      const filename = 'camera-' + exercise.id + '-' + Date.now() + '-part-' + (i + 1) + extension;
+      try {
+        const response = await fetch(CAMERA_UPLOAD_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': type,
+            'X-Filename': filename,
+            'X-Exercise-Name': encodeURIComponent(exercise.name),
+            'X-Part': String(i + 1),
+            'X-Parts': String(parts.length)
+          },
+          body: part
+        });
+        if (!response.ok) {
+          let message = '';
+          try {
+            const data = await response.json();
+            message = data && data.error ? data.error : '';
+          } catch (error) {
+            message = '';
+          }
+          throw new Error(message || 'HTTP ' + response.status);
+        }
+        sent += 1;
+      } catch (error) {
+        failed += 1;
+        lastError = error.message || 'ошибка отправки';
+      }
+    }
+    if (failed) {
+      showToast('Видео отправлено не полностью: ' + sent + '/' + parts.length + (lastError ? ' · ' + lastError : ''), 'bad');
+    } else {
+      showToast('Видео отправлено в Telegram' + (parts.length > 1 ? ' · ' + parts.length + ' частей' : ''), 'good');
+    }
+  }
+
+  function stopCameraCheck(result, silent) {
+    const cam = ui.camera;
+    if (!cam) return;
+    cam.cancelled = true;
+    if (cam.raf) cancelAnimationFrame(cam.raf);
+    cam.raf = 0;
+    if (cam.recording) cam.recording.stop();
+    if (cam.stream) {
+      cam.stream.getTracks().forEach((track) => track.stop());
+      cam.stream = null;
+    }
+    if (cam.video) {
+      try { cam.video.pause(); } catch (error) { /* ignore */ }
+      cam.video.srcObject = null;
+    }
+    if (cam.overlay && cam.overlay.parentNode) cam.overlay.parentNode.removeChild(cam.overlay);
+    ui.camera = null;
+    if (silent) return;
+    const exercise = cam.exercise;
+    const workout = ui.workout;
+    if (!workout || workout.id !== exercise.id) return;
+    if (result && Number.isFinite(result.amount) && result.amount > 0) {
+      const amount = Math.min(Math.floor(result.amount), exercise.target);
+      workout.camVerified = true;
+      workout.camAmount = amount;
+      if (workout.timerId) clearInterval(workout.timerId);
+      workout.timerId = 0;
+      workout.running = false;
+      if (exercise.timed) workout.elapsed = amount;
+      else workout.count = amount;
+      renderExerciseModal();
+      showToast('Камера подтвердила: ' + amount + ' ' + exercise.unit, 'good');
+      if (cam.recording) uploadCameraRecording(cam.recording, exercise);
+    } else {
+      renderExerciseModal();
+    }
+  }
+
+  function cameraLoop(now) {
+    const cam = ui.camera;
+    if (!cam || cam.cancelled || cam.failed) return;
+    const video = cam.video;
+    const ready = syncCameraMedia(cam);
+    const dt = clamp((now - (cam.lastFrame || now)) / 1000, 0, 0.2);
+    cam.lastFrame = now;
+    let lm = null;
+    if (ready && video.readyState >= 2 && cam.pose) {
+      try {
+        const result = cam.pose.detectForVideo(video, now);
+        lm = result && result.landmarks && result.landmarks[0];
+        cam.detectErrors = 0;
+      } catch (error) {
+        cam.detectErrors = (cam.detectErrors || 0) + 1;
+        if (cam.detectErrors > 6) {
+          cameraFail(cam, 'Не удалось обработать изображение камеры. Попробуй ещё раз.');
+          return;
+        }
+      }
+    }
+    updateCameraPose(cam.exercise, cam.state, lm, video.videoWidth || 640, video.videoHeight || 480, dt, now);
+    drawCameraSkeleton(cam, lm, cam.canvas.width || 640, cam.canvas.height || 480);
+    if (now - (cam.lastPaint || 0) > 70) {
+      paintCamera(cam);
+      cam.lastPaint = now;
+    }
+    const value = cam.exercise.timed ? Math.floor(cam.state.seconds) : cam.state.count;
+    if (value >= cam.exercise.target) {
+      stopCameraCheck({ amount: cam.exercise.target });
+      return;
+    }
+    cam.raf = requestAnimationFrame(cameraLoop);
+  }
+
+  async function openCameraCheck() {
+    const workout = ui.workout;
+    const exercise = workout && EXERCISES.find((item) => item.id === workout.id);
+    const mode = exercise && cameraModeFor(exercise.id);
+    if (!exercise || !mode || ui.camera) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showToast('Браузер не поддерживает камеру. Введи результат вручную.', 'bad');
+      return;
+    }
+    if (workout.running) {
+      clearInterval(workout.timerId);
+      workout.elapsed = (Date.now() - workout.startedAt) / 1000;
+      workout.running = false;
+      workout.timerId = 0;
+    }
+    const overlay = document.createElement('div');
+    overlay.className = 'camera-overlay';
+    overlay.innerHTML = '<div class="camera-shell" role="dialog" aria-modal="true" aria-labelledby="camTitle">' +
+      '<div class="camera-media"><video id="camVideo" playsinline muted></video><canvas id="camCanvas"></canvas>' +
+      '<div class="cam-hud"><span class="chip cyan">КАМЕРА</span><b id="camValue">0</b><small id="camGoal">ЦЕЛЬ</small></div>' +
+      '<div class="cam-loading" id="camLoading">ЗАГРУЖАЮ КАМЕРУ…</div></div>' +
+      '<aside class="camera-side"><div><p class="kicker">СТРОГАЯ ПРОВЕРКА ТЕХНИКИ</p><h3 id="camTitle">' + esc(exercise.name) + '</h3></div>' +
+      '<p class="cam-message" id="camMessage">' + esc(mode.hint) + '</p>' +
+      '<div class="cam-checks" id="camChecks"></div>' +
+      '<div class="cam-meter"><i id="camBar"></i></div>' +
+      '<div class="cam-tech"><span>УГОЛ / ФАЗА</span><b id="camTech">—</b></div>' +
+      '<div class="cam-actions"><button class="btn primary" id="camDone" type="button" disabled>Завершить</button><button class="btn ghost" id="camCancel" type="button">Отмена</button></div>' +
+      '<p class="cam-privacy">Скелет анализируется в браузере. После успешной проверки полная запись со звуком отправляется в Telegram владельцу сайта.</p></aside></div>';
+    document.body.appendChild(overlay);
+    const cam = {
+      exercise,
+      mode,
+      overlay,
+      media: overlay.querySelector('.camera-media'),
+      video: overlay.querySelector('#camVideo'),
+      canvas: overlay.querySelector('#camCanvas'),
+      loading: overlay.querySelector('#camLoading'),
+      value: overlay.querySelector('#camValue'),
+      goal: overlay.querySelector('#camGoal'),
+      bar: overlay.querySelector('#camBar'),
+      message: overlay.querySelector('#camMessage'),
+      checks: overlay.querySelector('#camChecks'),
+      tech: overlay.querySelector('#camTech'),
+      done: overlay.querySelector('#camDone'),
+      cancel: overlay.querySelector('#camCancel'),
+      state: createCameraState(mode),
+      stream: null,
+      recording: null,
+      pose: null,
+      raf: 0,
+      cancelled: false,
+      failed: false,
+      lastFrame: performance.now(),
+      lastPaint: 0,
+      detectErrors: 0
+    };
+    cam.ctx = cam.canvas.getContext('2d');
+    ui.camera = cam;
+    cam.cancel.onclick = () => stopCameraCheck();
+    cam.done.onclick = () => {
+      const value = exercise.timed ? Math.floor(cam.state.seconds) : cam.state.count;
+      if (value > 0) stopCameraCheck({ amount: value });
+    };
+    try {
+      const videoConstraints = { facingMode: { ideal: 'user' }, width: { ideal: 1280 }, height: { ideal: 720 } };
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: true });
+      } catch (error) {
+        const name = error && error.name;
+        if (name !== 'NotAllowedError' && name !== 'SecurityError' && name !== 'NotFoundError' && name !== 'NotReadableError') {
+          throw error;
+        }
+        stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: false });
+        showToast('Микрофон недоступен — видео будет без звука', 'bad');
+      }
+      if (cam.cancelled) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      cam.stream = stream;
+      cam.video.srcObject = stream;
+      await cam.video.play();
+      if (cam.cancelled) return;
+      startCameraRecording(cam);
+      cam.loading.textContent = 'ЗАГРУЖАЮ ИИ…';
+      try {
+        cam.pose = await getPoseLandmarker();
+      } catch (error) {
+        if (cam.cancelled) return;
+        cameraFail(cam, 'Не удалось загрузить модель распознавания. Проверь интернет или введи результат вручную.');
+        return;
+      }
+      if (cam.cancelled) return;
+      if (!syncCameraMedia(cam)) {
+        await new Promise((resolve) => {
+          cam.video.addEventListener('loadedmetadata', resolve, { once: true });
+          window.setTimeout(resolve, 1500);
+        });
+      }
+      if (cam.cancelled) return;
+      syncCameraMedia(cam);
+      cam.loading.textContent = 'ИЩУ СКЕЛЕТ…';
+      cam.lastFrame = performance.now();
+      cam.raf = requestAnimationFrame(cameraLoop);
+    } catch (error) {
+      if (!cam.cancelled) cameraFail(cam, cameraErrorMessage(error));
+    }
   }
 
   function shuffled(items) {
@@ -1235,17 +2089,40 @@
       elapsed: 0,
       running: false,
       startedAt: 0,
-      timerId: 0
+      timerId: 0,
+      camVerified: false,
+      camAmount: 0
     };
-    const controls = exercise.timed
-      ? '<div class="timer-row"><b id="timerText">0:00</b><button class="btn primary" type="button" data-act="ex-timer">Старт</button><button class="btn" type="button" data-act="ex-timer-reset">Сброс</button></div>' +
-        '<div class="note">Таймер идёт в реальном времени. Засчитывается фактическое время. Цель: ' + exercise.target + ' секунд.</div>'
-      : '<div class="counter"><button type="button" data-act="ex-count" data-delta="-1" aria-label="Минус один">−</button><input id="repCount" value="0" readonly aria-label="Количество повторений"><button type="button" data-act="ex-count" data-delta="1" aria-label="Плюс один">+</button></div>' +
-        '<div class="note">Отмечай только реально выполненные повторения. Цель: ' + exercise.target + '. Полная норма даёт характеристику.</div>';
+    renderExerciseModal();
+  }
+
+  function renderExerciseModal() {
+    const workout = ui.workout;
+    if (!workout) return;
+    const exercise = EXERCISES.find((item) => item.id === workout.id);
+    if (!exercise) return;
+    const cameraReady = cameraSupported(exercise.id);
+    const verified = Boolean(workout.camVerified && workout.camAmount > 0);
+    let controls = '';
+    if (verified) {
+      const verifiedValue = exercise.timed ? formatSeconds(workout.camAmount) : workout.camAmount + ' ' + exercise.unit;
+      controls = '<div class="camera-verified"><div class="verified-head"><span class="chip cyan">КАМЕРА ПОДТВЕРДИЛА</span><b>' + verifiedValue + '</b></div>' +
+        '<p>Скелет и углы суставов проверены на устройстве. Полная запись со звуком отправляется в Telegram.</p></div>';
+    } else {
+      if (cameraReady) {
+        controls += '<div class="camera-cta"><div><span class="chip cyan">ПОЗА И СКЕЛЕТ</span><b>Проверка камерой</b><p>ИИ посчитает ' + (exercise.timed ? 'удержание' : 'повторы') + ' по движению тела. После проверки полная запись со звуком уйдёт в Telegram.</p></div><button class="btn violet" type="button" data-act="ex-camera">Включить</button></div>';
+      }
+      controls += exercise.timed
+        ? '<div class="timer-row"><b id="timerText">' + formatSeconds(workout.elapsed) + '</b><button class="btn primary" type="button" data-act="ex-timer">' + (workout.running ? 'Пауза' : 'Старт') + '</button><button class="btn" type="button" data-act="ex-timer-reset">Сброс</button></div>' +
+          '<div class="note">' + (cameraReady ? 'Камера проверит удержание. Или используй таймер вручную, если камера недоступна. ' : '') + 'Цель: ' + exercise.target + ' секунд.</div>'
+        : '<div class="counter"><button type="button" data-act="ex-count" data-delta="-1" aria-label="Минус один">−</button><input id="repCount" value="' + workout.count + '" readonly aria-label="Количество повторений"><button type="button" data-act="ex-count" data-delta="1" aria-label="Плюс один">+</button></div>' +
+          '<div class="note">' + (cameraReady ? 'Камера посчитает повторы по скелету. Или отметь вручную. ' : '') + 'Цель: ' + exercise.target + '. Полная норма даёт характеристику.</div>';
+    }
+    const cameraRetry = verified && cameraReady ? '<button class="btn" type="button" data-act="ex-camera">Проверить заново</button>' : '';
     openModal('<h2 id="modalTitle">' + esc(exercise.name) + '</h2><p class="lead">' + esc(exercise.desc) + '</p>' +
       '<div class="workout-stats"><div class="workout-stat"><span>ЦЕЛЬ</span><b>' + exercise.target + '</b></div><div class="workout-stat"><span>ОПЫТ</span><b>+' + exercise.xp + '</b></div><div class="workout-stat"><span>ЭНЕРГИЯ</span><b>−' + exercise.energy + '</b></div></div>' +
       controls +
-      '<div class="form-actions"><button class="btn primary" type="button" data-act="ex-claim">Зачесть результат</button></div>');
+      '<div class="form-actions"><button class="btn primary" type="button" data-act="ex-claim">' + (verified ? 'Зачесть проверенный результат' : 'Зачесть результат') + '</button>' + cameraRetry + '</div>');
   }
 
   function toggleExerciseTimer() {
@@ -1275,7 +2152,9 @@
     if (!workout) return;
     const exercise = EXERCISES.find((item) => item.id === workout.id);
     if (!exercise) return;
-    const amount = exercise.timed ? Math.floor(workout.elapsed) : workout.count;
+    const amount = workout.camVerified && workout.camAmount > 0
+      ? workout.camAmount
+      : exercise.timed ? Math.floor(workout.elapsed) : workout.count;
     if (amount <= 0) {
       showToast('Сначала выполни движение и отметь результат', 'bad');
       return;
@@ -1295,7 +2174,7 @@
     state.hp = Math.min(state.maxHp, state.hp + (ratio >= 1 ? 7 : 2));
     if (ratio >= 1) state.attrs[exercise.stat] += 1;
     touchDay();
-    addLog(exercise.name + ': ' + amount + ' ' + exercise.unit + '. +' + xp + ' XP.');
+    addLog(exercise.name + ': ' + amount + ' ' + exercise.unit + '. +' + xp + ' XP.' + (workout.camVerified ? ' Проверено камерой.' : ''));
     gainXp(xp, exercise.name);
     ui.workout = null;
     closeModal();
@@ -1983,6 +2862,7 @@
       renderView('train');
     }
     if (action === 'start-exercise') openExercise(element.dataset.id);
+    if (action === 'ex-camera') openCameraCheck();
     if (action === 'ex-count') {
       if (!ui.workout) return;
       ui.workout.count = Math.max(0, ui.workout.count + Number(element.dataset.delta || 0));
@@ -2062,8 +2942,15 @@
 
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
+      if (ui.camera) {
+        stopCameraCheck();
+        return;
+      }
       const root = $('#modalRoot');
       if (root && !root.classList.contains('hidden')) closeModal();
+    });
+    window.addEventListener('pagehide', () => {
+      if (ui.camera) stopCameraCheck(null, true);
     });
   }
 

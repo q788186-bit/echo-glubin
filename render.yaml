@@ -1,6 +1,13 @@
 services:
   - type: web
-    name: echo-glubin
-    runtime: static
+    name: echo-glubin-api
+    runtime: node
     buildCommand: ""
-    staticPublishPath: .
+    startCommand: node server.js
+    envVars:
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+      - key: TELEGRAM_USERNAME
+        value: al_cringe_jr_coder
