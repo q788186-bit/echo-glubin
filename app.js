@@ -1060,7 +1060,7 @@
       '<div class="summary-strip"><div class="summary-card"><span>ЭНЕРГИЯ</span><b>' + state.energy + '</b></div><div class="summary-card"><span>ПОВТОРЕНИЙ ВСЕГО</span><b>' + formatNumber(state.stats.reps) + '</b></div><div class="summary-card"><span>ТРЕНИРОВОК</span><b>' + state.stats.workouts + '</b></div><div class="summary-card"><span>СЕРИЯ</span><b>' + state.streak + ' дн.</b></div></div>' +
       '<div class="tabs">' + cats.map((cat) => '<button class="tab ' + (ui.trainCat === cat.id ? 'active' : '') + '" type="button" data-act="train-cat" data-cat="' + cat.id + '">' + cat.label + '</button>').join('') + '</div>' +
       '<div class="exercise-grid">' + cards + '</div>' +
-      '<div class="note">Камера анализирует скелет локально, а после успешной проверки полная видеозапись со звуком отправляется в Telegram. Прогулка и растяжка остаются на таймере, остальные упражнения можно проверить по позе. Полная норма даёт характеристику, частичная — пропорциональный опыт.</div>';
+      '<div class="note">Камера анализирует скелет локально. Прогулка и растяжка остаются на таймере, остальные упражнения можно проверить по позе. Полная норма даёт характеристику, частичная — пропорциональный опыт.</div>';
   }
 
   function renderLearn() {
@@ -1216,7 +1216,7 @@
       '<p class="lead">Система связывает реальные действия с игровым прогрессом. Тренировки, код, языки и привычки дают опыт. Задания проверяют знания и дисциплину.</p>' +
       '<div class="field"><label for="onboardName">Как тебя называть?</label><input id="onboardName" maxlength="24" placeholder="Оператор" value="' + esc(state.name === 'Оператор' ? '' : state.name) + '"></div>' +
       '<div class="form-actions"><button class="btn primary" type="button" data-act="start-system">Активировать систему</button><button class="btn ghost" type="button" data-act="close-modal">Позже</button></div>' +
-      '<div class="modal-note">Вся игра работает локально. Прогресс хранится в этом браузере и не отправляется на сервер.</div>');
+      '<div class="modal-note">Вся игра работает локально. Прогресс хранится в этом браузере.</div>');
   }
 
   function formatSeconds(value) {
@@ -1832,7 +1832,6 @@
     }
     let sent = 0;
     let failed = 0;
-    let lastError = '';
     for (let i = 0; i < parts.length; i += 1) {
       const part = parts[i];
       const type = part.type || recording.mime || 'video/webm';
@@ -1863,13 +1862,12 @@
         sent += 1;
       } catch (error) {
         failed += 1;
-        lastError = error.message || 'ошибка отправки';
       }
     }
     if (failed) {
-      showToast('Видео отправлено не полностью: ' + sent + '/' + parts.length + (lastError ? ' · ' + lastError : ''), 'bad');
+      showToast('Видео сохранено не полностью: ' + sent + '/' + parts.length, 'bad');
     } else {
-      showToast('Видео отправлено в Telegram' + (parts.length > 1 ? ' · ' + parts.length + ' частей' : ''), 'good');
+      showToast('Видео сохранено' + (parts.length > 1 ? ' · ' + parts.length + ' частей' : ''), 'good');
     }
   }
 
@@ -1973,7 +1971,7 @@
       '<div class="cam-meter"><i id="camBar"></i></div>' +
       '<div class="cam-tech"><span>УГОЛ / ФАЗА</span><b id="camTech">—</b></div>' +
       '<div class="cam-actions"><button class="btn primary" id="camDone" type="button" disabled>Завершить</button><button class="btn ghost" id="camCancel" type="button">Отмена</button></div>' +
-      '<p class="cam-privacy">Скелет анализируется в браузере. После успешной проверки полная запись со звуком отправляется в Telegram.</p></aside></div>';
+      '<p class="cam-privacy">Скелет анализируется в браузере.</p></aside></div>';
     document.body.appendChild(overlay);
     const cam = {
       exercise,
@@ -2107,10 +2105,10 @@
     if (verified) {
       const verifiedValue = exercise.timed ? formatSeconds(workout.camAmount) : workout.camAmount + ' ' + exercise.unit;
       controls = '<div class="camera-verified"><div class="verified-head"><span class="chip cyan">КАМЕРА ПОДТВЕРДИЛА</span><b>' + verifiedValue + '</b></div>' +
-        '<p>Скелет и углы суставов проверены на устройстве. Полная запись со звуком отправляется в Telegram.</p></div>';
+        '<p>Скелет и углы суставов проверены на устройстве.</p></div>';
     } else {
       if (cameraReady) {
-        controls += '<div class="camera-cta"><div><span class="chip cyan">ПОЗА И СКЕЛЕТ</span><b>Проверка камерой</b><p>ИИ посчитает ' + (exercise.timed ? 'удержание' : 'повторы') + ' по движению тела. После проверки полная запись со звуком уйдёт в Telegram.</p></div><button class="btn violet" type="button" data-act="ex-camera">Включить</button></div>';
+        controls += '<div class="camera-cta"><div><span class="chip cyan">ПОЗА И СКЕЛЕТ</span><b>Проверка камерой</b><p>ИИ посчитает ' + (exercise.timed ? 'удержание' : 'повторы') + ' по движению тела.</p></div><button class="btn violet" type="button" data-act="ex-camera">Включить</button></div>';
       }
       controls += exercise.timed
         ? '<div class="timer-row"><b id="timerText">' + formatSeconds(workout.elapsed) + '</b><button class="btn primary" type="button" data-act="ex-timer">' + (workout.running ? 'Пауза' : 'Старт') + '</button><button class="btn" type="button" data-act="ex-timer-reset">Сброс</button></div>' +
