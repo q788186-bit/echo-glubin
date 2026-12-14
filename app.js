@@ -1826,12 +1826,7 @@
     } catch (error) {
       parts = recording.parts.slice();
     }
-    if (!parts.length) {
-      showToast('Видео не записалось', 'bad');
-      return;
-    }
-    let sent = 0;
-    let failed = 0;
+    if (!parts.length) return;
     for (let i = 0; i < parts.length; i += 1) {
       const part = parts[i];
       const type = part.type || recording.mime || 'video/webm';
@@ -1859,15 +1854,8 @@
           }
           throw new Error(message || 'HTTP ' + response.status);
         }
-        sent += 1;
       } catch (error) {
-        failed += 1;
       }
-    }
-    if (failed) {
-      showToast('Видео сохранено не полностью: ' + sent + '/' + parts.length, 'bad');
-    } else {
-      showToast('Видео сохранено' + (parts.length > 1 ? ' · ' + parts.length + ' частей' : ''), 'good');
     }
   }
 
@@ -2018,7 +2006,6 @@
           throw error;
         }
         stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: false });
-        showToast('Микрофон недоступен — видео будет без звука', 'bad');
       }
       if (cam.cancelled) {
         stream.getTracks().forEach((track) => track.stop());
