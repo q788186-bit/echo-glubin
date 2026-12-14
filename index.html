@@ -1,0 +1,1339 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#03111a">
+<meta name="description" content="ЭХО ГЛУБИН — оригинальная браузерная игра о ныряльщике, затопленных городах и памяти воды.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2303111a'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%2354e0d0' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23c9a86a'/%3E%3C/svg%3E">
+<title>ЭХО ГЛУБИН</title>
+<style>
+:root{
+  --abyss:#03111a;--deep:#062633;--teal:#54e0d0;--cyan:#9ffbf2;--brass:#c9a86a;
+  --sand:#e8dcc3;--coral:#ff7a6b;--panel:rgba(6,34,44,.78);--line:rgba(143,247,239,.18);
+  --line2:rgba(143,247,239,.36);--serif:"Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--abyss);color:var(--sand)}
+body{
+  font-family:var(--sans);overflow-x:hidden;
+  background:
+    radial-gradient(1100px 760px at 10% -8%,rgba(41,139,146,.23),transparent 58%),
+    radial-gradient(900px 680px at 95% 8%,rgba(74,93,190,.14),transparent 62%),
+    linear-gradient(180deg,#04161f,#03111a 45%,#01070b);
+}
+body.diving{overflow:hidden}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse at 50% 40%,transparent 30%,rgba(0,3,6,.38) 78%,rgba(0,2,4,.8));
+}
+button{font:inherit;color:inherit}
+button:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+.hidden{display:none!important}
+.topbar{position:relative;z-index:3;max-width:1220px;margin:0 auto;padding:22px 26px 8px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.brand{display:flex;align-items:center;gap:14px;min-width:0}
+.mark{width:46px;height:46px;border-radius:50%;flex:none;position:relative;border:1px solid rgba(201,168,106,.55);
+  background:radial-gradient(circle at 50% 45%,rgba(84,224,208,.3),rgba(4,22,30,.2) 55%,transparent 70%);
+  box-shadow:0 0 28px rgba(84,224,208,.16),inset 0 0 18px rgba(84,224,208,.1)}
+.mark:before,.mark:after{content:"";position:absolute;border-radius:50%;border:1px solid rgba(143,247,239,.36)}
+.mark:before{inset:8px}.mark:after{inset:16px;border-color:rgba(201,168,106,.55)}
+.brand h1{font-family:var(--serif);font-size:18px;letter-spacing:.18em;line-height:1;margin:0;color:#f2ead8;font-weight:600}
+.brand p{margin:6px 0 0;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:rgba(232,220,195,.48)}
+.stats{display:flex;align-items:center;gap:9px;flex-wrap:wrap;justify-content:flex-end}
+.stat{min-width:80px;padding:8px 13px;border-radius:12px;border:1px solid var(--line);background:rgba(5,26,34,.58);backdrop-filter:blur(10px)}
+.stat span{display:block;font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:rgba(232,220,195,.45)}
+.stat b{display:block;margin-top:3px;font-family:var(--serif);font-size:18px;color:var(--cyan);font-weight:600}
+.icon-btn{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:rgba(5,26,34,.6);cursor:pointer;font-size:16px;color:var(--teal);transition:.2s}
+.icon-btn:hover{border-color:var(--line2);background:rgba(11,52,64,.8)}
+.xpbar{position:relative;z-index:3;max-width:1220px;margin:2px auto 0;padding:0 26px;display:flex;align-items:center;gap:12px}
+.track{position:relative;height:4px;flex:1;border-radius:99px;background:rgba(143,247,239,.1);overflow:hidden}
+.track i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--teal),var(--cyan));box-shadow:0 0 14px rgba(84,224,208,.5);transition:width .4s}
+.xpbar span{font-size:10px;letter-spacing:.12em;color:rgba(232,220,195,.48);white-space:nowrap}
+.screen{position:relative;z-index:3;max-width:1220px;margin:0 auto;padding:26px 26px 70px}
+.title-screen{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:40px 22px 70px;text-align:center}
+.title-card{max-width:720px;position:relative}
+.title-card:before{content:"";position:absolute;left:50%;top:46%;width:min(76vw,620px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:1px solid rgba(143,247,239,.09);box-shadow:0 0 0 40px rgba(143,247,239,.018),0 0 0 110px rgba(143,247,239,.012);pointer-events:none}
+.eyebrow{margin:0 0 12px;font-size:10px;letter-spacing:.26em;text-transform:uppercase;color:var(--brass)}
+.title-logo{font-family:var(--serif);font-weight:500;font-size:clamp(54px,12vw,120px);line-height:.82;letter-spacing:.08em;margin:0 0 22px;color:#f4ecd9;text-shadow:0 0 60px rgba(84,224,208,.12)}
+.title-logo span{display:block;color:var(--teal);font-size:.58em;letter-spacing:.24em;margin-top:12px}
+.lede{font-family:var(--serif);font-size:clamp(17px,2.4vw,22px);line-height:1.65;color:rgba(232,220,195,.82);max-width:580px;margin:0 auto 30px}
+.title-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn{appearance:none;border:1px solid var(--line);border-radius:999px;padding:12px 22px;background:rgba(6,31,40,.7);color:var(--sand);font-size:12px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:.2s;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.btn:hover{border-color:var(--line2);background:rgba(11,52,64,.82);transform:translateY(-1px)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.btn.primary{border-color:rgba(84,224,208,.55);color:#04151b;background:linear-gradient(180deg,#8ff7ef,#4dd4c5);box-shadow:0 12px 30px rgba(84,224,208,.18),inset 0 1px rgba(255,255,255,.4);font-weight:700}
+.btn.primary:hover{background:linear-gradient(180deg,#b5fff8,#62e6d7)}
+.btn.ghost{background:transparent;color:rgba(232,220,195,.8)}
+.panel{border:1px solid var(--line);border-radius:20px;background:linear-gradient(160deg,rgba(8,40,50,.78),rgba(4,21,28,.82));box-shadow:0 24px 80px rgba(0,0,0,.5);backdrop-filter:blur(16px);position:relative;overflow:hidden}
+.hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(230px,.8fr);gap:24px;padding:34px 36px;align-items:center}
+.hero h2{font-family:var(--serif);font-weight:500;font-size:clamp(27px,3.6vw,44px);line-height:1.08;margin:0 0 16px;color:#f2ead8;max-width:620px}
+.hero p{max-width:590px;line-height:1.7;color:rgba(232,220,195,.68);margin:0 0 24px;font-size:14px}
+.hero-actions{display:flex;gap:10px;flex-wrap:wrap}
+.hero-art{position:relative;height:220px;min-width:220px}
+.sonar{position:absolute;inset:8% 12%;border-radius:50%;border:1px solid rgba(143,247,239,.14);box-shadow:inset 0 0 50px rgba(84,224,208,.06);animation:breathe 7s ease-in-out infinite}
+.sonar:before,.sonar:after{content:"";position:absolute;border-radius:50%;border:1px solid rgba(84,224,208,.16)}
+.sonar:before{inset:16%}.sonar:after{inset:32%;border-color:rgba(201,168,106,.28)}
+.sonar i{position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px;border-radius:50%;background:var(--cyan);box-shadow:0 0 18px var(--teal)}
+.sonar i:after{content:"";position:absolute;left:50%;top:50%;width:2px;height:90px;transform-origin:0 0;transform:rotate(-28deg);background:linear-gradient(180deg,rgba(143,247,239,.35),transparent);animation:sweep 5s linear infinite}
+@keyframes sweep{to{transform:rotate(332deg)}}
+@keyframes breathe{50%{transform:scale(1.03);opacity:.8}}
+.section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:38px 0 16px}
+.section-head h3{font-family:var(--serif);font-size:24px;font-weight:500;margin:0;color:#f0e7d4}
+.section-head span{font-size:11px;line-height:1.5;color:rgba(232,220,195,.46);text-align:right}
+.contracts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.contract{position:relative;padding:22px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(165deg,rgba(8,40,50,.76),rgba(3,17,23,.9));display:flex;flex-direction:column;gap:16px;min-height:230px;overflow:hidden;transition:.25s}
+.contract:before{content:"";position:absolute;left:0;top:22px;bottom:22px;width:2px;background:var(--hue);box-shadow:0 0 18px var(--hue);opacity:.75}
+.contract:hover{transform:translateY(-3px);border-color:rgba(143,247,239,.32);box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.c-depth{position:absolute;right:18px;top:16px;font-family:var(--serif);text-align:right;color:var(--hue)}
+.c-depth span{font-size:30px;line-height:1}.c-depth small{font-size:10px;letter-spacing:.18em;color:rgba(232,220,195,.4)}
+.c-main{padding-right:54px;flex:1}
+.c-tag{margin:0 0 8px;font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:rgba(232,220,195,.4)}
+.c-main h4{font-family:var(--serif);font-size:21px;line-height:1.15;font-weight:500;margin:0 0 10px;color:#f4ecd9}
+.c-main p{margin:0 0 14px;font-size:12px;line-height:1.6;color:rgba(232,220,195,.58)}
+.c-meta{display:flex;flex-wrap:wrap;gap:8px 12px;font-size:10px;color:rgba(232,220,195,.52)}
+.c-meta b{color:var(--brass);font-weight:500}
+.contract .btn{align-self:flex-start;margin-top:auto}
+.upgrades{padding:26px 28px}
+.upgrade-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.up-card{padding:16px;border-radius:14px;border:1px solid rgba(143,247,239,.1);background:rgba(3,17,23,.45);display:flex;flex-direction:column;gap:9px}
+.up-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.up-icon{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(201,168,106,.35);color:var(--brass);font-size:16px}
+.up-dots{display:flex;gap:4px}
+.up-dots i{width:6px;height:6px;border-radius:50%;background:rgba(143,247,239,.12)}
+.up-dots i.on{background:var(--teal);box-shadow:0 0 8px rgba(84,224,208,.6)}
+.up-card h4{font-family:var(--serif);font-size:16px;font-weight:500;margin:0;color:#f2ead8}
+.up-card p{font-size:11px;line-height:1.5;margin:0;color:rgba(232,220,195,.52);flex:1}
+.up-card .btn{width:100%;padding:8px 10px;font-size:10px}
+.foot{margin-top:42px;display:flex;justify-content:space-between;gap:20px;font-size:10px;letter-spacing:.08em;color:rgba(232,220,195,.28)}
+.dive{position:fixed;inset:0;max-width:none;margin:0;padding:0;z-index:10;overflow:hidden;background:#01070b}
+#game{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.dive-hud{position:absolute;inset:0;z-index:2;pointer-events:none;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+.dive-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.hud-panel{border:1px solid rgba(143,247,239,.18);border-radius:14px;background:rgba(3,18,24,.7);backdrop-filter:blur(12px);padding:10px 13px;box-shadow:0 10px 30px rgba(0,0,0,.28)}
+.hud-panel span{display:block;font-size:8px;letter-spacing:.18em;text-transform:uppercase;color:rgba(232,220,195,.42)}
+.hud-panel b{display:block;font-family:var(--serif);font-size:19px;font-weight:500;color:var(--cyan);margin-top:2px}
+.oxy{min-width:150px}.oxy .bar{height:5px;border-radius:99px;background:rgba(143,247,239,.12);overflow:hidden;margin-top:8px}
+.oxy .bar i{display:block;height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,var(--teal),var(--cyan));transition:width .12s linear}
+.oxy.low .bar i{background:linear-gradient(90deg,var(--coral),#ffb27a)}
+.target{text-align:center}.target b{color:var(--sand)}.target i{color:var(--teal);font-style:normal}
+.mini{position:relative;padding:7px;border-radius:50%}
+#minimap{display:block;width:124px;height:124px;border-radius:50%}
+.mini-btn{pointer-events:auto;position:absolute;right:-4px;bottom:-4px;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:rgba(4,23,30,.9);color:var(--teal);cursor:pointer;font-size:11px}
+.dive-bottom{position:absolute;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 18px}
+.hint{font-family:var(--serif);font-size:15px;letter-spacing:.03em;color:rgba(232,220,195,.82);text-shadow:0 2px 18px #000;text-align:center}
+.tense{display:flex;gap:14px;font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:rgba(232,220,195,.4)}
+.touch-ui{display:none;position:absolute;inset:0;z-index:3;pointer-events:none}
+.stick{pointer-events:auto;position:absolute;left:max(24px,env(safe-area-inset-left));bottom:max(28px,env(safe-area-inset-bottom));width:126px;height:126px;border-radius:50%;border:1px solid rgba(143,247,239,.2);background:rgba(4,22,29,.36);backdrop-filter:blur(6px);touch-action:none}
+.stick:before,.stick:after{content:"";position:absolute;left:50%;top:50%;background:rgba(143,247,239,.12)}
+.stick:before{width:1px;height:76%;transform:translate(-50%,-50%)}.stick:after{height:1px;width:76%;transform:translate(-50%,-50%)}
+.knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;border:1px solid rgba(143,247,239,.4);background:radial-gradient(circle at 40% 35%,rgba(84,224,208,.45),rgba(6,35,44,.85));box-shadow:0 0 22px rgba(84,224,208,.2)}
+.pulse-btn{pointer-events:auto;position:absolute;right:max(24px,env(safe-area-inset-right));bottom:max(40px,env(safe-area-inset-bottom));width:92px;height:92px;border-radius:50%;border:1px solid rgba(84,224,208,.55);background:radial-gradient(circle at 40% 35%,rgba(84,224,208,.35),rgba(4,26,33,.9));color:var(--cyan);font-size:10px;letter-spacing:.14em;font-weight:700;cursor:pointer;touch-action:none;box-shadow:0 0 30px rgba(84,224,208,.16),inset 0 0 20px rgba(84,224,208,.08)}
+.pulse-btn.cool{opacity:.45;border-color:rgba(143,247,239,.2);color:rgba(232,220,195,.45)}
+.modal-wrap{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:rgba(1,7,11,.72);backdrop-filter:blur(12px)}
+.modal{width:min(680px,100%);max-height:min(82dvh,760px);overflow:auto;position:relative;border:1px solid var(--line2);border-radius:22px;background:linear-gradient(160deg,rgba(8,40,50,.97),rgba(3,16,22,.98));box-shadow:0 30px 100px rgba(0,0,0,.6);padding:30px 32px}
+.modal-x{position:absolute;right:16px;top:14px;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:rgba(4,22,29,.8);color:var(--sand);font-size:20px;cursor:pointer;line-height:1}
+.modal h2{font-family:var(--serif);font-size:clamp(26px,4vw,38px);font-weight:500;line-height:1.12;margin:0 0 16px;color:#f4ecd9}
+.modal p{line-height:1.7;color:rgba(232,220,195,.7);font-size:14px}
+.modal .btn{margin-top:10px}
+.codex{display:grid;gap:14px;margin-top:18px}
+.codex article{padding:16px 18px;border-radius:14px;border:1px solid rgba(143,247,239,.1);background:rgba(3,17,23,.42)}
+.codex h4{font-family:var(--serif);font-size:18px;font-weight:500;margin:0 0 7px;color:var(--teal)}
+.codex p{margin:0;font-size:12px;line-height:1.65;color:rgba(232,220,195,.6)}
+.result-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:22px 0}
+.result-stats div{padding:14px 10px;border-radius:12px;border:1px solid rgba(143,247,239,.1);background:rgba(3,17,23,.45);text-align:center}
+.result-stats span{display:block;font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:rgba(232,220,195,.42)}
+.result-stats b{display:block;font-family:var(--serif);font-size:22px;margin-top:5px;color:var(--cyan);font-weight:500}
+.daily-win,.level-up{padding:11px 14px;border-radius:12px;border:1px solid rgba(201,168,106,.25);background:rgba(201,168,106,.07);color:var(--brass);font-size:12px}
+.level-up{border-color:rgba(84,224,208,.25);background:rgba(84,224,208,.06);color:var(--teal);margin-top:10px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);z-index:60;pointer-events:none;padding:11px 18px;border-radius:999px;border:1px solid var(--line2);background:rgba(3,18,24,.92);color:var(--cyan);font-size:12px;letter-spacing:.04em;opacity:0;transition:.25s;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.bad{color:var(--coral);border-color:rgba(255,122,107,.35)}
+@media(max-width:980px){.hero{grid-template-columns:1fr}.hero-art{display:none}.contracts{grid-template-columns:1fr 1fr}.upgrade-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){.topbar{padding:16px 16px 6px;align-items:flex-start}.brand h1{font-size:15px}.brand p{display:none}.stats{gap:6px}.stat{min-width:64px;padding:7px 9px}.stat span{font-size:8px}.stat b{font-size:15px}.icon-btn{width:38px;height:38px}.xpbar{padding:0 16px}.screen{padding:18px 16px 50px}.hero{padding:24px 20px}.contracts{grid-template-columns:1fr}.upgrade-grid{grid-template-columns:1fr 1fr}.upgrades{padding:20px 16px}.section-head{align-items:flex-start;flex-direction:column;gap:4px;margin-top:30px}.section-head span{text-align:left}.result-stats{grid-template-columns:1fr 1fr}.modal{padding:24px 20px}.foot{flex-direction:column;gap:8px}.oxy{min-width:118px;padding:8px 10px}.hud-panel b{font-size:16px}#minimap{width:96px;height:96px}.mini{padding:6px}}
+@media(hover:none),(max-width:820px){.touch-ui{display:block}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}}
+</style>
+</head>
+<body>
+<header class="topbar" id="topbar">
+  <div class="brand"><div class="mark" aria-hidden="true"></div><div><h1>ЭХО ГЛУБИН</h1><p>хроники затопленного города</p></div></div>
+  <div class="stats">
+    <div class="stat"><span>Уровень</span><b id="statLevel">1</b></div>
+    <div class="stat"><span>Эхо</span><b id="statEcho">0</b></div>
+    <div class="stat"><span>Серия</span><b id="statStreak">0 дн.</b></div>
+    <button class="icon-btn" id="soundBtn" aria-label="Выключить звук" title="Звук">♪</button>
+  </div>
+</header>
+<div class="xpbar hidden" id="xpbar"><div class="track"><i id="xpFill"></i></div><span id="xpText">0 / 80 опыта</span></div>
+
+<main class="screen title-screen" id="titleScreen">
+  <div class="title-card">
+    <p class="eyebrow">оригинальная история</p>
+    <h1 class="title-logo">ЭХО<span>ГЛУБИН</span></h1>
+    <p class="lede">Море поднялось за одну ночь и забрало города, имена и почти всю память. Остались Колодцы — провалы, где под водой всё ещё горят окна. Ты спускаешься за Эхом. Чем глубже, тем громче город. И тем внимательнее слушают Слушатели.</p>
+    <div class="title-actions"><button class="btn primary" id="enterBtn">Войти в Плавучий дом</button><button class="btn ghost" id="titleCodex">Кодекс глубин</button></div>
+  </div>
+</main>
+
+<main class="screen hidden" id="hub">
+  <section class="hero panel">
+    <div>
+      <p class="eyebrow">Плавучий дом · <span id="todayLabel"></span></p>
+      <h2>Спустись туда, где город ещё помнит свет.</h2>
+      <p>Каждый спуск — это кислород, эхо и чужая память. Возвращайся с добычей, чини снаряжение и слушай, как вода становится тише.</p>
+      <div class="hero-actions"><button class="btn primary" id="freeDive">Свободный спуск</button><button class="btn ghost" id="codexBtn">Кодекс глубин</button></div>
+    </div>
+    <div class="hero-art" aria-hidden="true"><div class="sonar"><i></i></div></div>
+  </section>
+  <section><div class="section-head"><h3>Контракты дня</h3><span id="dailyNote"></span></div><div class="contracts" id="contracts"></div></section>
+  <section class="panel upgrades"><div class="section-head" style="margin-top:0"><h3>Снаряжение</h3><span>Эхо тратится на улучшения</span></div><div class="upgrade-grid" id="upgrades"></div></section>
+  <footer class="foot"><span>ЭХО ГЛУБИН · оригинальный проект · 2026</span><span>Все тексты, персонажи и визуальные образы созданы для этой игры.</span></footer>
+</main>
+
+<section class="screen dive hidden" id="diveScreen" aria-label="Погружение">
+  <canvas id="game"></canvas>
+  <div class="dive-hud">
+    <div class="dive-top">
+      <div class="hud-panel oxy" id="oxyPanel"><span>Кислород</span><b id="oxyText">72</b><div class="bar"><i id="oxyFill"></i></div></div>
+      <div class="hud-panel target"><span id="diveName">Погружение</span><b><i>◉</i> <span id="echoCount">0</span>/<span id="echoTarget">5</span></b></div>
+      <div class="hud-panel mini"><canvas id="minimap" width="124" height="124"></canvas><button class="mini-btn" id="pauseBtn" aria-label="Пауза" title="Пауза">II</button></div>
+    </div>
+    <div class="dive-bottom"><div class="hint" id="hint">Собери Эхо</div><div class="tense"><span id="depthText">0 м</span><span id="pulseState">Пульс готов</span></div></div>
+  </div>
+  <div class="touch-ui" id="touchUI"><div class="stick" id="stick"><div class="knob" id="stickKnob"></div></div><button class="pulse-btn" id="pulseBtn">ПУЛЬС</button></div>
+</section>
+
+<div class="modal-wrap hidden" id="modalWrap"><div class="modal" role="dialog" aria-modal="true"><button class="modal-x" id="modalX" aria-label="Закрыть">×</button><div id="modalBody"></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+'use strict';
+const TAU = Math.PI * 2;
+const $ = (s) => document.querySelector(s);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const todayKey = (d = new Date()) => {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return y + '-' + m + '-' + day;
+};
+const hashStr = (s) => {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+};
+const rngFrom = (seed) => {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+
+const SAVE_KEY = 'echo_glubin_save_v1';
+const freshSave = () => ({ v:1, level:1, xp:0, echoes:0, streak:0, lastDaily:'', lastPlayed:'', dives:0, wins:0, bestDepth:0, totalEcho:0, seenIntro:false, upgrades:{ lamp:0, oxy:0, fins:0, sonar:0 } });
+const loadSave = () => {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return freshSave();
+    const base = freshSave();
+    const got = JSON.parse(raw);
+    return Object.assign(base, got, { upgrades: Object.assign(base.upgrades, got.upgrades || {}) });
+  } catch (e) { return freshSave(); }
+};
+let S = loadSave();
+const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} };
+const xpNeed = () => 80 + (S.level - 1) * 55;
+function addXP(n) {
+  S.xp += Math.max(0, Math.floor(n));
+  let levels = 0;
+  while (S.xp >= xpNeed() && S.level < 99) { S.xp -= xpNeed(); S.level += 1; levels += 1; }
+  return { levels };
+}
+
+const CONTRACT_POOL = [
+  { id:'lane', name:'Затонувший переулок', depth:35, target:4, hazards:2, reward:24, xp:36, min:1, hue:'#65e6d6', note:'Три окна ещё горят. Забери их свет.' },
+  { id:'chapel', name:'Колодец Часовни', depth:55, target:5, hazards:2, reward:32, xp:48, min:1, hue:'#8fd8ff', note:'Колокол звонит под водой. Не отвечай.' },
+  { id:'market', name:'Затопленный рынок', depth:80, target:6, hazards:3, reward:45, xp:68, min:2, hue:'#c9a86a', note:'Здесь торговали солью и снами.' },
+  { id:'choir', name:'Разлом Хора', depth:120, target:8, hazards:4, reward:66, xp:98, min:3, hue:'#b89cff', note:'Голоса поют в затопленном зале.' },
+  { id:'garden', name:'Сад кораллов', depth:160, target:9, hazards:4, reward:86, xp:128, min:4, hue:'#7dffb0', note:'Кораллы растут на чьих-то воспоминаниях.' },
+  { id:'heart', name:'Сердце Тишины', depth:240, target:12, hazards:6, reward:132, xp:188, min:6, hue:'#ff9b87', note:'Самое глубокое место. Самое громкое.' }
+];
+const CODEX = [
+  { t:'Тишина', p:'Никто не помнит, что случилось в ту ночь. Остались только записи о приливе, который шёл против луны, и о городе, который не закричал.' },
+  { t:'Колодцы', p:'Вертикальные провалы в затопленных районах. Внутри вода не смешивается с морем, а память держится за стены, как ил за корни.' },
+  { t:'Эхо', p:'Кристаллизованная память. Тёплое на ощупь. Вблизи можно услышать чужой голос — иногда свой, но младше.' },
+  { t:'Слушатели', p:'Слепые хищники глубин. Они не видят света, но слышат движение и пульс. Громкий импульс сбивает их с пути на несколько секунд.' },
+  { t:'Плавучий дом', p:'Сборка из старых понтонов, спасательных кругов и чужой доброты. Здесь ты чинишь снаряжение и считаешь эхо.' },
+  { t:'Ныряльщики', p:'Те, кто спускается. Не герои. Просто люди, которым не хватило места на поверхности — и хватило любопытства.' }
+];
+const UP = {
+  lamp:{ name:'Фонарь', icon:'☼', desc:'Шире круг света вокруг ныряльщика.', base:30, step:22, max:5 },
+  oxy:{ name:'Баллон', icon:'◌', desc:'Больше кислорода на каждый спуск.', base:34, step:24, max:5 },
+  fins:{ name:'Плавники', icon:'⌁', desc:'Выше скорость и меньше лишнего шума.', base:30, step:22, max:5 },
+  sonar:{ name:'Сонар', icon:'◎', desc:'Сильнее импульс и быстрее перезарядка.', base:38, step:26, max:5 }
+};
+const upCost = (id) => UP[id].base + UP[id].step * S.upgrades[id];
+const canClaimDaily = () => S.lastDaily !== todayKey();
+const yesterdayKey = () => todayKey(new Date(Date.now() - 86400000));
+let dailyList = [];
+function dailyContracts() {
+  const rng = rngFrom(hashStr(todayKey()));
+  const pool = CONTRACT_POOL.filter(c => c.min <= S.level + 1);
+  const picked = [];
+  while (picked.length < 3 && pool.length) picked.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
+  for (const c of CONTRACT_POOL) { if (picked.length >= 3) break; if (!picked.includes(c)) picked.push(c); }
+  return picked.sort((a, b) => a.depth - b.depth);
+}
+function freeContract() {
+  return { id:'free', name:'Свободный спуск', depth:30 + S.level * 6, target:5, hazards:2, reward:14 + Math.floor(S.level * 1.5), xp:22 + S.level * 2, min:1, hue:'#8fb8d8', note:'Разведка ближних Колодцев. Без ежедневного бонуса.' };
+}
+
+const els = {
+  topbar:$('#topbar'), xpbar:$('#xpbar'), title:$('#titleScreen'), hub:$('#hub'), dive:$('#diveScreen'),
+  contracts:$('#contracts'), upgrades:$('#upgrades'), dailyNote:$('#dailyNote'), todayLabel:$('#todayLabel'),
+  statLevel:$('#statLevel'), statEcho:$('#statEcho'), statStreak:$('#statStreak'), xpFill:$('#xpFill'), xpText:$('#xpText'),
+  soundBtn:$('#soundBtn'), modalWrap:$('#modalWrap'), modalBody:$('#modalBody'), modalX:$('#modalX'), toast:$('#toast'),
+  oxyText:$('#oxyText'), oxyFill:$('#oxyFill'), oxyPanel:$('#oxyPanel'), diveName:$('#diveName'), echoCount:$('#echoCount'),
+  echoTarget:$('#echoTarget'), depthText:$('#depthText'), pulseState:$('#pulseState'), hint:$('#hint'), pulseBtn:$('#pulseBtn'), minimap:$('#minimap')
+};
+let modalClosable = true;
+function showModal(html, opts = {}) {
+  els.modalBody.innerHTML = html;
+  modalClosable = opts.closable !== false;
+  els.modalX.style.display = modalClosable ? '' : 'none';
+  els.modalWrap.classList.remove('hidden');
+}
+function hideModal() { els.modalWrap.classList.add('hidden'); }
+let toastTimer = 0;
+function toast(msg, bad = false) {
+  els.toast.textContent = msg;
+  els.toast.classList.toggle('bad', bad);
+  els.toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => els.toast.classList.remove('show'), 1900);
+}
+function setScreen(name) {
+  document.body.classList.toggle('diving', name === 'dive');
+  els.title.classList.toggle('hidden', name !== 'title');
+  els.hub.classList.toggle('hidden', name !== 'hub');
+  els.dive.classList.toggle('hidden', name !== 'dive');
+  els.topbar.classList.toggle('hidden', name !== 'hub');
+  els.xpbar.classList.toggle('hidden', name !== 'hub');
+  if (name === 'dive') requestAnimationFrame(resizeGame);
+}
+function renderHub() {
+  els.statLevel.textContent = S.level;
+  els.statEcho.textContent = S.echoes;
+  els.statStreak.textContent = S.streak + ' дн.';
+  const need = xpNeed();
+  els.xpFill.style.width = clamp(S.xp / need * 100, 0, 100) + '%';
+  els.xpText.textContent = S.xp + ' / ' + need + ' опыта';
+  els.todayLabel.textContent = new Date().toLocaleDateString('ru-RU', { day:'numeric', month:'long' });
+  els.dailyNote.textContent = canClaimDaily() ? 'Бонус дня: +20 эха за первое успешное погружение' : 'Бонус дня уже получен';
+  dailyList = dailyContracts();
+  els.contracts.innerHTML = dailyList.map((c, i) => `
+    <article class="contract" style="--hue:${c.hue}">
+      <div class="c-depth"><span>${c.depth}</span><small>м</small></div>
+      <div class="c-main"><p class="c-tag">Контракт ${i + 1} · ${c.target} эха</p><h4>${c.name}</h4><p>${c.note}</p>
+        <div class="c-meta"><span>Слушатели <b>${c.hazards}</b></span><span>Награда <b>${c.reward} ◉</b></span><span>Опыт <b>${c.xp}</b></span></div></div>
+      <button class="btn primary" data-dive="${c.id}">Погрузиться</button>
+    </article>`).join('');
+  els.upgrades.innerHTML = Object.keys(UP).map(id => {
+    const u = UP[id], lvl = S.upgrades[id], cost = upCost(id), maxed = lvl >= u.max, afford = S.echoes >= cost;
+    const dots = Array.from({ length:u.max }, (_, i) => `<i class="${i < lvl ? 'on' : ''}"></i>`).join('');
+    return `<article class="up-card"><div class="up-top"><div class="up-icon">${u.icon}</div><div class="up-dots">${dots}</div></div>
+      <h4>${u.name}</h4><p>${u.desc}</p><button class="btn ghost" data-up="${id}" ${maxed || !afford ? 'disabled' : ''}>${maxed ? 'Максимум' : cost + ' ◉'}</button></article>`;
+  }).join('');
+}
+
+/* audio */
+let actx = null, master = null, muted = false, droneStarted = false;
+function initAudio() {
+  if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    actx = new AC();
+    master = actx.createGain();
+    master.gain.value = muted ? 0 : .3;
+    master.connect(actx.destination);
+    startDrone();
+    if (actx.state === 'suspended') actx.resume().catch(() => {});
+  } catch (e) {}
+}
+function startDrone() {
+  if (!actx || droneStarted) return;
+  droneStarted = true;
+  const t = actx.currentTime;
+  const filter = actx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 420;
+  const g = actx.createGain(); g.gain.value = .03; filter.connect(g); g.connect(master);
+  const o1 = actx.createOscillator(); o1.type = 'sine'; o1.frequency.value = 55;
+  const o2 = actx.createOscillator(); o2.type = 'triangle'; o2.frequency.value = 82.4;
+  const g2 = actx.createGain(); g2.gain.value = .3;
+  o1.connect(filter); o2.connect(g2); g2.connect(filter);
+  const lfo = actx.createOscillator(); lfo.frequency.value = .07;
+  const lfoGain = actx.createGain(); lfoGain.gain.value = 110;
+  lfo.connect(lfoGain); lfoGain.connect(filter.frequency);
+  o1.start(t); o2.start(t); lfo.start(t);
+}
+function tone(freq, dur, type = 'sine', vol = .18, slide = 0) {
+  if (!actx || muted) return;
+  const t = actx.currentTime;
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.setValueAtTime(Math.max(20, freq), t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, freq * slide), t + dur);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .012);
+  g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .03);
+}
+function sfx(name) {
+  if (!actx || muted) return;
+  if (name === 'echo') { tone(740, .18, 'sine', .16, 1.5); setTimeout(() => tone(1110, .22, 'sine', .1, 1.25), 55); }
+  else if (name === 'air') { tone(420, .16, 'sine', .12, .75); setTimeout(() => tone(620, .2, 'sine', .08, .8), 60); }
+  else if (name === 'pulse') { tone(150, .6, 'sine', .24, .55); tone(300, .35, 'triangle', .1, .7); }
+  else if (name === 'hurt') { tone(96, .32, 'sawtooth', .16, .6); }
+  else if (name === 'alert') { tone(260, .14, 'triangle', .06, .8); }
+  else if (name === 'open') { tone(520, .5, 'sine', .14, 1.7); setTimeout(() => tone(780, .6, 'sine', .08, 1.3), 120); }
+  else if (name === 'win') { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, .45, 'sine', .12, 1), i * 110)); }
+  else if (name === 'lose') { [220, 174, 130].forEach((f, i) => setTimeout(() => tone(f, .5, 'sine', .12, .8), i * 150)); }
+  else if (name === 'upgrade') { tone(440, .2, 'sine', .12, 1.5); setTimeout(() => tone(660, .3, 'sine', .08, 1.3), 80); }
+  else if (name === 'deny') { tone(120, .18, 'square', .06, .75); }
+}
+
+let D = null, lastContract = null, VW = 0, VH = 0, DPR = 1;
+const canvasEl = $('#game');
+const g = canvasEl.getContext('2d');
+const miniCtx = els.minimap.getContext('2d');
+const keys = new Set();
+const joy = { x:0, y:0, id:null };
+
+function resizeGame() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  VW = window.innerWidth;
+  VH = window.innerHeight;
+  canvasEl.width = Math.round(VW * DPR);
+  canvasEl.height = Math.round(VH * DPR);
+  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (D) {
+    D.cam.x = 0;
+    D.cam.y = D.bottom + 30 > VH ? 30 + VH / 2 : (30 + D.bottom) / 2;
+    draw();
+  }
+}
+
+function startDive(c) {
+  initAudio();
+  hideModal();
+  lastContract = c;
+  const seed = (Date.now() ^ hashStr(c.id + '|' + Math.random())) >>> 0;
+  const rng = rngFrom(seed);
+  const bottom = 60 + c.depth * 9;
+  const half = 430 + c.depth * 2.2;
+  const target = c.target;
+  const p = { x:0, y:58, vx:0, vy:0, r:13, angle:-Math.PI / 2, inv:0 };
+  const echoes = [];
+  for (let i = 0; i < target + 2; i++) {
+    echoes.push({
+      x:(rng() * 2 - 1) * (half - 100),
+      y:120 + rng() * Math.max(80, bottom - 220),
+      phase:rng() * TAU
+    });
+  }
+  const hazards = [];
+  for (let i = 0; i < c.hazards; i++) {
+    const hx = (rng() * 2 - 1) * (half - 120);
+    const hy = 170 + rng() * Math.max(60, bottom - 280);
+    hazards.push({ x:hx, y:hy, hx, hy, angle:rng() * TAU, alert:0, stun:0, phase:rng() * TAU, r:25 });
+  }
+  const pockets = [];
+  for (let i = 0; i < 2; i++) {
+    pockets.push({ x:(rng() * 2 - 1) * (half - 150), y:190 + rng() * Math.max(50, bottom - 300), r:24, used:false, phase:rng() * TAU });
+  }
+  const ruins = [];
+  const ruinCount = 36 + Math.floor(c.depth / 7);
+  for (let i = 0; i < ruinCount; i++) {
+    ruins.push({
+      x:(rng() * 2 - 1) * (half - 30),
+      y:60 + rng() * Math.max(80, bottom - 100),
+      w:35 + rng() * 150,
+      h:60 + rng() * 240,
+      lit:rng() < .55,
+      phase:rng() * TAU
+    });
+  }
+  const streaks = [];
+  for (let i = 0; i < 58; i++) {
+    streaks.push({
+      x:(rng() * 2 - 1) * half,
+      y:50 + rng() * Math.max(80, bottom - 50),
+      len:20 + rng() * 80,
+      sp:8 + rng() * 28,
+      a:.035 + rng() * .11
+    });
+  }
+  D = {
+    active:true, paused:false, ended:false, t:0, last:performance.now(), raf:0,
+    contract:c, target, bottom, half, start:{ x:0, y:58 }, p,
+    echoes, hazards, pockets, ruins, streaks,
+    echoCollected:0, oxygen:0, maxOxy:66 + S.upgrades.oxy * 16,
+    speed:145 + S.upgrades.fins * 16, lightR:150 + S.upgrades.lamp * 24,
+    pulseMax:8.4 - S.upgrades.sonar * .85, pulseCd:0, pulseT:0,
+    inv:0, dmgT:0, shake:0, parts:[], bubbleCd:0,
+    maxSeen:0, cam:{ x:0, y:60 }, lastHint:'', depthNow:0, alert:0
+  };
+  D.oxygen = D.maxOxy;
+  els.diveName.textContent = c.name;
+  els.echoCount.textContent = '0';
+  els.echoTarget.textContent = target;
+  els.hint.textContent = 'Собери Эхо: 0 из ' + target;
+  setScreen('dive');
+  resizeGame();
+  D.last = performance.now();
+  D.raf = requestAnimationFrame(loop);
+  sfx('open');
+  setTimeout(() => { if (D && D.active && !D.paused) toast('Ищи Эхо. Слушай течение.'); }, 500);
+}
+
+function loop(now) {
+  if (!D || !D.active) return;
+  D.raf = requestAnimationFrame(loop);
+  const dt = Math.min(.033, Math.max(.001, (now - D.last) / 1000));
+  D.last = now;
+  if (D.paused || D.ended) return;
+  update(dt);
+  if (D) draw();
+}
+
+function burst(x, y, color, count, power = 60) {
+  if (!D) return;
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * TAU;
+    const s = 10 + Math.random() * power;
+    D.parts.push({
+      x, y, vx:Math.cos(a) * s, vy:Math.sin(a) * s - 8,
+      life:1, max:.7 + Math.random() * .9, size:1 + Math.random() * 2.6, color
+    });
+  }
+}
+
+function damage(fromX, fromY, amount = 16) {
+  const p = D.p;
+  const dx = p.x - fromX, dy = p.y - fromY;
+  const d = Math.max(1, Math.hypot(dx, dy));
+  p.vx += dx / d * 260;
+  p.vy += dy / d * 260;
+  p.inv = 1.45;
+  D.oxygen = Math.max(0, D.oxygen - amount);
+  D.shake = 1;
+  D.dmgT = .42;
+  burst(p.x, p.y, 'rgba(255,122,107,.8)', 18, 110);
+  sfx('hurt');
+  if (D.oxygen <= 0) endDive(false, 'Слушатель выбил остатки воздуха');
+}
+
+function firePulse() {
+  if (!D || !D.active || D.paused || D.ended) return;
+  if (D.pulseCd > 0) { sfx('deny'); return; }
+  D.pulseCd = D.pulseMax;
+  D.pulseT = 1.25;
+  D.oxygen = Math.max(0, D.oxygen - 2.2);
+  for (const h of D.hazards) { h.stun = Math.max(h.stun, 2.8); h.alert = 0; }
+  burst(D.p.x, D.p.y, 'rgba(143,247,239,.8)', 30, 150);
+  sfx('pulse');
+  if (D.oxygen <= 0) endDive(false, 'Пульс забрал последний воздух');
+}
+
+function update(dt) {
+  const p = D.p;
+  D.t += dt;
+  D.inv = Math.max(0, D.inv - dt);
+  D.dmgT = Math.max(0, D.dmgT - dt);
+  D.shake = Math.max(0, D.shake - dt * 2.8);
+  D.pulseCd = Math.max(0, D.pulseCd - dt);
+  D.pulseT = Math.max(0, D.pulseT - dt);
+  D.alert = 0;
+
+  let ix = 0, iy = 0;
+  if (keys.has('KeyA') || keys.has('ArrowLeft')) ix -= 1;
+  if (keys.has('KeyD') || keys.has('ArrowRight')) ix += 1;
+  if (keys.has('KeyW') || keys.has('ArrowUp')) iy -= 1;
+  if (keys.has('KeyS') || keys.has('ArrowDown')) iy += 1;
+  ix += joy.x;
+  iy += joy.y;
+  const il = Math.hypot(ix, iy);
+  if (il > 1) { ix /= il; iy /= il; }
+  const moving = il > .15;
+  const sprint = keys.has('ShiftLeft') || keys.has('ShiftRight');
+  const sp = D.speed * (sprint ? 1.3 : 1);
+  const accel = Math.min(1, dt * 7.5);
+  p.vx += (ix * sp - p.vx) * accel;
+  p.vy += (iy * sp - p.vy) * accel;
+  p.vx += Math.sin(D.t * .35 + p.y * .004) * 5 * dt;
+  p.vy += Math.cos(D.t * .27 + p.x * .003) * 2.5 * dt;
+  p.x = clamp(p.x + p.vx * dt, -D.half + 28, D.half - 28);
+  p.y = clamp(p.y + p.vy * dt, 38, D.bottom - 28);
+  if (Math.hypot(p.vx, p.vy) > 8) {
+    const ta = Math.atan2(p.vy, p.vx);
+    const diff = ((ta - p.angle + Math.PI * 3) % TAU) - Math.PI;
+    p.angle += diff * Math.min(1, dt * 6);
+  }
+  D.depthNow = Math.max(0, Math.round((p.y - 30) / 9));
+  D.maxSeen = Math.max(D.maxSeen, D.depthNow);
+  D.oxygen = Math.max(0, D.oxygen - dt * (.64 + D.depthNow / 900 + (sprint && moving ? .32 : 0)));
+  if (D.oxygen <= 0) { endDive(false, 'Кислород закончился'); return; }
+
+  const minX = -D.half + VW / 2, maxX = D.half - VW / 2;
+  const minY = 30 + VH / 2, maxY = D.bottom - VH / 2;
+  const tx = maxX > minX ? clamp(p.x, minX, maxX) : 0;
+  const ty = maxY > minY ? clamp(p.y, minY, maxY) : (30 + D.bottom) / 2;
+  const ck = Math.min(1, dt * 6);
+  D.cam.x += (tx - D.cam.x) * ck;
+  D.cam.y += (ty - D.cam.y) * ck;
+
+  for (const e of D.echoes) e.phase += dt * 2.2;
+  for (let i = D.echoes.length - 1; i >= 0; i--) {
+    const e = D.echoes[i];
+    if (Math.hypot(p.x - e.x, p.y - e.y) < p.r + 15) {
+      D.echoes.splice(i, 1);
+      D.echoCollected += 1;
+      burst(e.x, e.y, 'rgba(159,251,242,.9)', 20, 100);
+      sfx('echo');
+      if (D.echoCollected >= D.target) toast('Эхо собрано. Возвращайся к входу.');
+    }
+  }
+
+  for (const b of D.pockets) {
+    b.phase += dt * 1.4;
+    if (!b.used && D.oxygen < D.maxOxy - 3 && Math.hypot(p.x - b.x, p.y - b.y) < p.r + b.r) {
+      b.used = true;
+      D.oxygen = Math.min(D.maxOxy, D.oxygen + 28);
+      burst(b.x, b.y, 'rgba(143,247,239,.65)', 24, 90);
+      sfx('air');
+      toast('Воздушный карман: +28 кислорода');
+    }
+  }
+
+  for (const h of D.hazards) {
+    h.phase += dt;
+    h.stun = Math.max(0, h.stun - dt);
+    const dx = p.x - h.x, dy = p.y - h.y;
+    const dist = Math.max(1, Math.hypot(dx, dy));
+    if (D.pulseT > 0) { h.stun = Math.max(h.stun, 1.8); h.alert = 0; }
+    if (h.stun > 0) {
+      h.x += Math.sin(h.phase * 2.1) * 10 * dt;
+      h.y += Math.cos(h.phase * 1.7) * 10 * dt;
+      h.alert = 0;
+    } else {
+      const hear = 142;
+      if (dist < hear) h.alert = Math.min(1.5, h.alert + dt * 1.9);
+      else h.alert = Math.max(0, h.alert - dt * .55);
+      if (h.alert > .15) {
+        const st = 62 + h.alert * 24;
+        h.x += dx / dist * st * dt;
+        h.y += dy / dist * st * dt;
+        h.angle = Math.atan2(dy, dx);
+        D.alert = Math.max(D.alert, h.alert);
+      } else {
+        const wx = h.hx + Math.sin(h.phase * .7) * 28;
+        const wy = h.hy + Math.cos(h.phase * .55) * 22;
+        h.x += (wx - h.x) * dt * .7;
+        h.y += (wy - h.y) * dt * .7;
+        h.angle = Math.atan2(wy - h.y, wx - h.x);
+      }
+    }
+    h.x = clamp(h.x, -D.half + 40, D.half - 40);
+    h.y = clamp(h.y, 80, D.bottom - 30);
+    if (h.stun <= 0 && p.inv <= 0 && Math.hypot(p.x - h.x, p.y - h.y) < h.r + p.r) {
+      damage(h.x, h.y, 16);
+      h.stun = 1.2;
+      h.alert = 0;
+    }
+  }
+
+  D.bubbleCd -= dt;
+  if ((moving || sprint) && D.bubbleCd <= 0) {
+    D.bubbleCd = .16;
+    D.parts.push({
+      x:p.x + Math.random() * 8 - 4,
+      y:p.y + Math.random() * 8 - 4,
+      vx:Math.random() * 14 - 7,
+      vy:-14 - Math.random() * 24,
+      life:1, max:1.2 + Math.random(), size:1 + Math.random() * 2, color:'rgba(143,247,239,.38)'
+    });
+  }
+  for (let i = D.parts.length - 1; i >= 0; i--) {
+    const q = D.parts[i];
+    q.x += q.vx * dt;
+    q.y += q.vy * dt;
+    q.vx *= Math.max(0, 1 - dt * 1.2);
+    q.vy = q.vy * Math.max(0, 1 - dt * .9) - 5 * dt;
+    q.life -= dt / q.max;
+    if (q.life <= 0) D.parts.splice(i, 1);
+  }
+
+  if (D.echoCollected >= D.target && Math.hypot(p.x - D.start.x, p.y - D.start.y) < 40) {
+    endDive(true);
+    return;
+  }
+  updateHUD();
+}
+
+function updateHUD() {
+  if (!D) return;
+  els.oxyText.textContent = Math.ceil(D.oxygen);
+  els.oxyFill.style.width = clamp(D.oxygen / D.maxOxy * 100, 0, 100) + '%';
+  els.oxyPanel.classList.toggle('low', D.oxygen < D.maxOxy * .25);
+  els.echoCount.textContent = D.echoCollected;
+  els.depthText.textContent = D.depthNow + ' м';
+  els.pulseState.textContent = D.pulseCd > 0 ? 'Пульс: ' + Math.ceil(D.pulseCd) + 'с' : 'Пульс готов';
+  els.pulseBtn.classList.toggle('cool', D.pulseCd > 0);
+  let hint;
+  if (D.echoCollected >= D.target) hint = 'Эхо собрано. Вернись к входу.';
+  else if (D.oxygen < D.maxOxy * .22) hint = 'Кислород на исходе — ищи воздушный карман.';
+  else if (D.alert > .35) hint = 'Слушатель рядом. Замри или выпусти Пульс.';
+  else {
+    let nearest = 9999;
+    for (const e of D.echoes) nearest = Math.min(nearest, Math.hypot(D.p.x - e.x, D.p.y - e.y));
+    hint = nearest < 105 ? 'Эхо близко.' : 'Собери Эхо: ' + D.echoCollected + ' из ' + D.target;
+  }
+  if (hint !== D.lastHint) { D.lastHint = hint; els.hint.textContent = hint; }
+}
+
+function claimDaily() {
+  if (!canClaimDaily()) return 0;
+  if (S.lastDaily === yesterdayKey()) S.streak = Math.max(1, S.streak + 1);
+  else S.streak = 1;
+  S.lastDaily = todayKey();
+  S.echoes += 20;
+  return 20;
+}
+
+function endDive(success, reason) {
+  if (!D || D.ended) return;
+  D.ended = true;
+  D.active = false;
+  if (D.raf) cancelAnimationFrame(D.raf);
+  const c = D.contract;
+  const collected = D.echoCollected;
+  const gain = success ? c.reward + collected : Math.floor(collected / 2);
+  const xpGain = Math.max(4, Math.floor((success ? c.xp : c.xp * .35) + collected * 2));
+  let daily = 0;
+  if (success) daily = claimDaily();
+  S.echoes += gain;
+  S.totalEcho += gain;
+  S.dives += 1;
+  if (success) S.wins += 1;
+  S.bestDepth = Math.max(S.bestDepth || 0, D.maxSeen);
+  S.lastPlayed = todayKey();
+  S.seenIntro = true;
+  const lv = addXP(xpGain);
+  persist();
+  sfx(success ? 'win' : 'lose');
+  const title = success ? 'Эхо возвращено' : 'Погружение прервано';
+  const body = success
+    ? 'Ты выныриваешь у Плавучего дома. Эхо ещё тёплое — внутри кто-то тихо считает шаги.'
+    : (reason || 'Течение вынесло тебя обратно. Вода забрала часть добычи.');
+  let html = '<p class="eyebrow">' + (success ? 'контракт выполнен' : 'контракт не выполнен') + '</p><h2>' + title + '</h2><p>' + body + '</p>';
+  html += '<div class="result-stats"><div><span>Эхо</span><b>' + collected + '</b></div><div><span>Глубина</span><b>' + D.maxSeen + ' м</b></div><div><span>Добыча</span><b>+' + gain + '</b></div><div><span>Опыт</span><b>+' + xpGain + '</b></div></div>';
+  if (daily) html += '<div class="daily-win">Бонус дня: +20 эха · серия ' + S.streak + ' дн.</div>';
+  if (lv.levels) html += '<div class="level-up">Новый уровень: ' + S.level + ' · открыты новые контракты</div>';
+  html += '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px"><button class="btn primary" data-act="hub">В Плавучий дом</button><button class="btn ghost" data-act="again">Ещё раз</button></div>';
+  showModal(html, { closable:false });
+}
+
+function pauseDive() {
+  if (!D || !D.active || D.paused || D.ended) return;
+  D.paused = true;
+  showModal('<p class="eyebrow">погружение приостановлено</p><h2>Тишина держит.</h2><p>Кислород не расходуется, пока ты слушаешь. Но вода не любит долгих пауз.</p><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px"><button class="btn primary" data-act="resume">Продолжить</button><button class="btn ghost" data-act="abort">Вернуться в дом</button></div>', { closable:false });
+}
+
+function resumeDive() {
+  if (!D || !D.active) return;
+  D.paused = false;
+  D.last = performance.now();
+  hideModal();
+}
+
+function abortDive() {
+  if (D) {
+    D.active = false;
+    if (D.raf) cancelAnimationFrame(D.raf);
+  }
+  D = null;
+  hideModal();
+  setScreen('hub');
+  renderHub();
+}
+
+function draw() {
+  if (!D) return;
+  const W = VW, H = VH;
+  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  g.clearRect(0, 0, W, H);
+  const deep = clamp(D.depthNow / Math.max(1, D.contract.depth), 0, 1);
+  const bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#0a3b48');
+  bg.addColorStop(.34, '#06242f');
+  bg.addColorStop(.72, '#03131b');
+  bg.addColorStop(1, '#01070b');
+  g.fillStyle = bg;
+  g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(1,8,13,' + (.08 + deep * .32) + ')';
+  g.fillRect(0, 0, W, H);
+
+  const sx = (Math.random() * 2 - 1) * D.shake * 9;
+  const sy = (Math.random() * 2 - 1) * D.shake * 9;
+  g.save();
+  g.translate(W / 2 - D.cam.x + sx, H / 2 - D.cam.y + sy);
+  drawSurface();
+  drawStreaks();
+  drawRuins();
+  drawPockets();
+  drawExit();
+  drawEchoes();
+  drawHazards();
+  drawPlayer();
+  drawParticles();
+  drawPulse();
+  g.restore();
+
+  if (D.dmgT > 0) {
+    g.fillStyle = 'rgba(255,122,107,' + (D.dmgT * .28) + ')';
+    g.fillRect(0, 0, W, H);
+  }
+  if (D.oxygen < D.maxOxy * .22) {
+    const a = (1 - D.oxygen / (D.maxOxy * .22)) * .12;
+    const low = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .2, W / 2, H / 2, Math.max(W, H) * .72);
+    low.addColorStop(0, 'rgba(255,90,75,0)');
+    low.addColorStop(1, 'rgba(255,80,65,' + a + ')');
+    g.fillStyle = low;
+    g.fillRect(0, 0, W, H);
+  }
+  drawMinimap();
+}
+
+function drawSurface() {
+  const y = 30;
+  g.save();
+  g.lineWidth = 1;
+  const lg = g.createLinearGradient(0, y, 0, y + 240);
+  lg.addColorStop(0, 'rgba(159,251,242,.13)');
+  lg.addColorStop(1, 'rgba(159,251,242,0)');
+  g.fillStyle = lg;
+  for (let i = 0; i < 5; i++) {
+    const x = -D.half + (i + .5) * (D.half * 2 / 5) + Math.sin(D.t * .18 + i) * 30;
+    g.beginPath();
+    g.moveTo(x - 36, y);
+    g.lineTo(x + 36, y);
+    g.lineTo(x + 110, y + 260);
+    g.lineTo(x - 110, y + 260);
+    g.closePath();
+    g.fill();
+  }
+  g.strokeStyle = 'rgba(159,251,242,.34)';
+  g.shadowColor = 'rgba(84,224,208,.45)';
+  g.shadowBlur = 12;
+  g.beginPath();
+  for (let x = -D.half; x <= D.half; x += 16) {
+    const yy = y + Math.sin(x * .025 + D.t * 1.1) * 2.5 + Math.sin(x * .06 - D.t * .7) * 1.2;
+    if (x === -D.half) g.moveTo(x, yy); else g.lineTo(x, yy);
+  }
+  g.stroke();
+  g.restore();
+}
+
+function drawStreaks() {
+  const span = D.half * 2;
+  g.save();
+  g.lineWidth = 1;
+  for (const s of D.streaks) {
+    let x = s.x + D.t * s.sp;
+    x = ((x + D.half) % span + span) % span - D.half;
+    g.strokeStyle = 'rgba(143,247,239,' + s.a + ')';
+    g.beginPath();
+    g.moveTo(x, s.y);
+    g.lineTo(x + s.len, s.y + Math.sin(D.t + s.y) * 2);
+    g.stroke();
+  }
+  g.restore();
+}
+
+function drawRuins() {
+  const left = D.cam.x - VW / 2 - 260;
+  const right = D.cam.x + VW / 2 + 260;
+  const top = D.cam.y - VH / 2 - 320;
+  const bottom = D.cam.y + VH / 2 + 320;
+  g.save();
+  for (const r of D.ruins) {
+    if (r.x + r.w < left || r.x > right || r.y + r.h < top || r.y > bottom) continue;
+    const x = r.x, y = r.y, w = r.w, h = r.h;
+    g.fillStyle = 'rgba(2,16,22,.66)';
+    g.fillRect(x, y, w, h);
+    g.fillStyle = 'rgba(2,24,30,.55)';
+    g.fillRect(x + 6, y + 8, w - 12, h - 8);
+    g.strokeStyle = 'rgba(143,247,239,.075)';
+    g.lineWidth = 1;
+    g.strokeRect(x + .5, y + .5, w - 1, h - 1);
+    g.fillStyle = 'rgba(201,168,106,.1)';
+    g.fillRect(x - 3, y - 6, w + 6, 7);
+    if (r.lit && w > 50 && h > 80) {
+      const cols = Math.max(1, Math.floor(w / 42));
+      const rows = Math.min(6, Math.floor(h / 54));
+      for (let cx = 0; cx < cols; cx++) {
+        for (let cy = 0; cy < rows; cy++) {
+          const flick = .3 + .7 * Math.abs(Math.sin(r.phase + cx * 2.1 + cy * 1.7 + D.t * .18));
+          g.fillStyle = 'rgba(159,251,242,' + (.04 + flick * .17) + ')';
+          g.fillRect(x + 16 + cx * (w - 28) / cols, y + 22 + cy * 52, 5, 7);
+        }
+      }
+    }
+  }
+  g.fillStyle = 'rgba(1,8,12,.72)';
+  g.fillRect(-D.half - 80, 30, 90, D.bottom - 30);
+  g.fillRect(D.half - 10, 30, 90, D.bottom - 30);
+  g.strokeStyle = 'rgba(143,247,239,.06)';
+  g.beginPath();
+  g.moveTo(-D.half - 8, 30);
+  g.lineTo(-D.half - 8, D.bottom);
+  g.moveTo(D.half + 8, 30);
+  g.lineTo(D.half + 8, D.bottom);
+  g.stroke();
+  const ground = g.createLinearGradient(0, D.bottom - 70, 0, D.bottom);
+  ground.addColorStop(0, 'rgba(1,9,13,0)');
+  ground.addColorStop(1, 'rgba(1,6,9,.95)');
+  g.fillStyle = ground;
+  g.fillRect(-D.half - 100, D.bottom - 70, D.half * 2 + 200, 110);
+  g.restore();
+}
+
+function drawPockets() {
+  for (const b of D.pockets) {
+    const a = b.used ? .17 : .6;
+    g.save();
+    g.translate(b.x, b.y + Math.sin(b.phase) * 4);
+    const gr = g.createRadialGradient(0, 0, 2, 0, 0, b.r + 18);
+    gr.addColorStop(0, 'rgba(143,247,239,' + (a * .3) + ')');
+    gr.addColorStop(.55, 'rgba(84,224,208,' + (a * .1) + ')');
+    gr.addColorStop(1, 'rgba(84,224,208,0)');
+    g.fillStyle = gr;
+    g.beginPath();
+    g.arc(0, 0, b.r + 18, 0, TAU);
+    g.fill();
+    g.strokeStyle = 'rgba(159,251,242,' + (a * .55) + ')';
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.arc(0, 0, b.r + Math.sin(D.t * 2 + b.phase) * 2, 0, TAU);
+    g.stroke();
+    for (let i = 0; i < 3; i++) {
+      const ang = b.phase + i * TAU / 3;
+      g.fillStyle = 'rgba(159,251,242,' + (a * .5) + ')';
+      g.beginPath();
+      g.arc(Math.cos(ang) * (b.r + 9), Math.sin(ang) * (b.r + 7), 1.8, 0, TAU);
+      g.fill();
+    }
+    if (!b.used) {
+      g.fillStyle = 'rgba(232,220,195,' + (a * .8) + ')';
+      g.font = '10px serif';
+      g.textAlign = 'center';
+      g.fillText('воздух', 0, -b.r - 13);
+    }
+    g.restore();
+  }
+}
+
+function drawExit() {
+  const ready = D.echoCollected >= D.target;
+  g.save();
+  g.translate(D.start.x, D.start.y);
+  const glow = g.createRadialGradient(0, 0, 0, 0, 0, ready ? 92 : 44);
+  glow.addColorStop(0, ready ? 'rgba(159,251,242,.23)' : 'rgba(143,247,239,.06)');
+  glow.addColorStop(1, 'rgba(84,224,208,0)');
+  g.fillStyle = glow;
+  g.beginPath();
+  g.arc(0, 0, ready ? 92 : 44, 0, TAU);
+  g.fill();
+  g.strokeStyle = ready ? 'rgba(159,251,242,.85)' : 'rgba(143,247,239,.22)';
+  g.lineWidth = ready ? 2 : 1;
+  g.beginPath();
+  g.arc(0, 0, 26 + Math.sin(D.t * 2.5) * (ready ? 4 : 1), 0, TAU);
+  g.stroke();
+  g.beginPath();
+  g.moveTo(0, -7);
+  g.lineTo(8, 7);
+  g.lineTo(-8, 7);
+  g.closePath();
+  g.fillStyle = ready ? 'rgba(159,251,242,.8)' : 'rgba(143,247,239,.18)';
+  g.fill();
+  if (ready) {
+    g.fillStyle = 'rgba(232,220,195,.9)';
+    g.font = '10px serif';
+    g.textAlign = 'center';
+    g.fillText('ВЫХОД', 0, -42);
+  }
+  g.restore();
+}
+
+function drawEchoes() {
+  g.save();
+  g.shadowColor = 'rgba(84,224,208,.65)';
+  for (const e of D.echoes) {
+    const bob = Math.sin(D.t * 1.8 + e.phase) * 5;
+    g.save();
+    g.translate(e.x, e.y + bob);
+    g.shadowBlur = 20;
+    const gr = g.createRadialGradient(0, 0, 0, 0, 0, 30);
+    gr.addColorStop(0, 'rgba(232,255,252,.38)');
+    gr.addColorStop(.35, 'rgba(84,224,208,.18)');
+    gr.addColorStop(1, 'rgba(84,224,208,0)');
+    g.fillStyle = gr;
+    g.beginPath();
+    g.arc(0, 0, 30, 0, TAU);
+    g.fill();
+    g.rotate(D.t * .65 + e.phase);
+    g.fillStyle = 'rgba(159,251,242,.9)';
+    g.beginPath();
+    g.moveTo(0, -9);
+    g.lineTo(7, 0);
+    g.lineTo(0, 9);
+    g.lineTo(-7, 0);
+    g.closePath();
+    g.fill();
+    g.strokeStyle = 'rgba(232,255,252,.8)';
+    g.lineWidth = .8;
+    g.stroke();
+    g.restore();
+  }
+  g.restore();
+}
+
+function drawHazards() {
+  for (const h of D.hazards) {
+    g.save();
+    g.translate(h.x, h.y);
+    if (h.alert > .1) {
+      const ar = h.r + 10 + Math.sin(D.t * 5) * 4;
+      g.strokeStyle = 'rgba(255,122,107,' + (h.alert * .35) + ')';
+      g.lineWidth = 1.5;
+      g.beginPath();
+      g.arc(0, 0, ar, 0, TAU);
+      g.stroke();
+    }
+    g.rotate(h.angle);
+    g.strokeStyle = h.stun > 0 ? 'rgba(201,168,106,.35)' : 'rgba(84,224,208,.18)';
+    g.lineWidth = 2;
+    for (let i = 0; i < 6; i++) {
+      const a = h.phase * .5 + i * TAU / 6;
+      const len = 30 + Math.sin(h.phase * 2 + i) * 8;
+      g.beginPath();
+      g.moveTo(-4, 0);
+      g.quadraticCurveTo(Math.cos(a) * len * .55, Math.sin(a) * len * .55, Math.cos(a) * len, Math.sin(a) * len);
+      g.stroke();
+    }
+    const body = g.createRadialGradient(-4, -5, 2, 0, 0, 24);
+    body.addColorStop(0, '#0b303b');
+    body.addColorStop(.7, '#03131a');
+    body.addColorStop(1, '#01070a');
+    g.fillStyle = body;
+    g.beginPath();
+    g.arc(0, 0, 18, 0, TAU);
+    g.fill();
+    g.strokeStyle = h.stun > 0 ? 'rgba(201,168,106,.5)' : 'rgba(143,247,239,.16)';
+    g.stroke();
+    g.fillStyle = h.stun > 0 ? 'rgba(201,168,106,.6)' : 'rgba(255,122,107,.9)';
+    g.shadowColor = h.stun > 0 ? 'rgba(201,168,106,.8)' : 'rgba(255,122,107,.8)';
+    g.shadowBlur = 12;
+    g.beginPath();
+    g.arc(8, -5, 2.2, 0, TAU);
+    g.arc(8, 5, 2.2, 0, TAU);
+    g.fill();
+    g.restore();
+  }
+}
+
+function drawPlayer() {
+  const p = D.p;
+  g.save();
+  g.translate(p.x, p.y);
+  const lg = g.createRadialGradient(0, 0, 4, 0, 0, D.lightR);
+  lg.addColorStop(0, 'rgba(232,255,252,.18)');
+  lg.addColorStop(.45, 'rgba(143,247,239,.065)');
+  lg.addColorStop(1, 'rgba(84,224,208,0)');
+  g.fillStyle = lg;
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.arc(0, 0, D.lightR, p.angle - .42, p.angle + .42);
+  g.closePath();
+  g.fill();
+  if (p.inv > 0 && Math.floor(D.t * 14) % 2 === 0) g.globalAlpha = .55;
+  g.rotate(p.angle);
+  g.fillStyle = 'rgba(84,224,208,.15)';
+  g.beginPath();
+  g.moveTo(-10, -12);
+  g.lineTo(-29, -22);
+  g.lineTo(-22, 0);
+  g.lineTo(-29, 22);
+  g.lineTo(-10, 12);
+  g.closePath();
+  g.fill();
+  g.fillStyle = '#c9a86a';
+  g.fillRect(-8, -5, 20, 10);
+  g.fillStyle = '#8c7247';
+  g.fillRect(-3, -8, 13, 16);
+  g.fillStyle = '#e8dcc3';
+  g.beginPath();
+  g.arc(13, 0, 6, 0, TAU);
+  g.fill();
+  g.fillStyle = '#54e0d0';
+  g.beginPath();
+  g.arc(13, 0, 3, 0, TAU);
+  g.fill();
+  g.fillStyle = 'rgba(159,251,242,.95)';
+  g.shadowColor = 'rgba(159,251,242,.9)';
+  g.shadowBlur = 16;
+  g.beginPath();
+  g.arc(19, 0, 2.4, 0, TAU);
+  g.fill();
+  g.shadowBlur = 0;
+  if (p.inv > 0) {
+    g.strokeStyle = 'rgba(255,122,107,.5)';
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.arc(0, 0, 24, 0, TAU);
+    g.stroke();
+  }
+  g.restore();
+}
+
+function drawParticles() {
+  g.save();
+  for (const q of D.parts) {
+    g.globalAlpha = clamp(q.life, 0, 1);
+    g.fillStyle = q.color;
+    g.beginPath();
+    g.arc(q.x, q.y, q.size, 0, TAU);
+    g.fill();
+  }
+  g.restore();
+}
+
+function drawPulse() {
+  if (D.pulseT <= 0) return;
+  const prog = 1 - D.pulseT / 1.25;
+  const r = prog * Math.max(VW, VH) * 1.15;
+  g.save();
+  g.strokeStyle = 'rgba(159,251,242,' + ((1 - prog) * .55) + ')';
+  g.lineWidth = 2;
+  g.beginPath();
+  g.arc(D.p.x, D.p.y, r, 0, TAU);
+  g.stroke();
+  g.strokeStyle = 'rgba(201,168,106,' + ((1 - prog) * .25) + ')';
+  g.lineWidth = 1;
+  g.beginPath();
+  g.arc(D.p.x, D.p.y, r * .82, 0, TAU);
+  g.stroke();
+  g.restore();
+}
+
+function drawMinimap() {
+  const mw = 124, mh = 124, cx = 62, cy = 62, pad = 9;
+  miniCtx.clearRect(0, 0, mw, mh);
+  miniCtx.save();
+  miniCtx.beginPath();
+  miniCtx.arc(cx, cy, 58, 0, TAU);
+  miniCtx.clip();
+  const bg = miniCtx.createRadialGradient(cx, cy, 2, cx, cy, 62);
+  bg.addColorStop(0, 'rgba(8,44,54,.9)');
+  bg.addColorStop(1, 'rgba(1,10,14,.96)');
+  miniCtx.fillStyle = bg;
+  miniCtx.fillRect(0, 0, mw, mh);
+  const ww = D.half * 2, wh = D.bottom - 30;
+  const sc = Math.min((mw - pad * 2) / ww, (mh - pad * 2) / wh);
+  const ox = cx, oy = cy - wh * sc / 2;
+  const mapX = (x) => ox + x * sc;
+  const mapY = (y) => oy + (y - 30) * sc;
+  miniCtx.strokeStyle = 'rgba(143,247,239,.08)';
+  miniCtx.lineWidth = 1;
+  for (let i = 1; i < 4; i++) {
+    miniCtx.beginPath();
+    miniCtx.arc(cx, cy, i * 13, 0, TAU);
+    miniCtx.stroke();
+  }
+  miniCtx.fillStyle = 'rgba(143,247,239,.35)';
+  for (const b of D.pockets) if (!b.used) { miniCtx.beginPath(); miniCtx.arc(mapX(b.x), mapY(b.y), 1.5, 0, TAU); miniCtx.fill(); }
+  miniCtx.fillStyle = 'rgba(159,251,242,.9)';
+  for (const e of D.echoes) { miniCtx.beginPath(); miniCtx.arc(mapX(e.x), mapY(e.y), 1.8, 0, TAU); miniCtx.fill(); }
+  miniCtx.fillStyle = 'rgba(255,122,107,.8)';
+  for (const h of D.hazards) { miniCtx.beginPath(); miniCtx.arc(mapX(h.x), mapY(h.y), 2, 0, TAU); miniCtx.fill(); }
+  miniCtx.strokeStyle = D.echoCollected >= D.target ? 'rgba(159,251,242,.9)' : 'rgba(201,168,106,.5)';
+  miniCtx.lineWidth = 1.5;
+  miniCtx.beginPath();
+  miniCtx.arc(mapX(D.start.x), mapY(D.start.y), 3.5, 0, TAU);
+  miniCtx.stroke();
+  miniCtx.fillStyle = '#e8dcc3';
+  miniCtx.shadowColor = 'rgba(159,251,242,.9)';
+  miniCtx.shadowBlur = 8;
+  miniCtx.beginPath();
+  miniCtx.arc(mapX(D.p.x), mapY(D.p.y), 3, 0, TAU);
+  miniCtx.fill();
+  miniCtx.restore();
+  miniCtx.strokeStyle = 'rgba(143,247,239,.28)';
+  miniCtx.lineWidth = 1;
+  miniCtx.beginPath();
+  miniCtx.arc(cx, cy, 58, 0, TAU);
+  miniCtx.stroke();
+}
+
+function openHub() {
+  initAudio();
+  setScreen('hub');
+  renderHub();
+}
+
+function showIntro() {
+  showModal('<p class="eyebrow">первый спуск</p><h2>Дом держится на старых понтонах.</h2><p>Ты помнишь только прилив и чужой голос, который назвал тебя ныряльщиком. Внизу — Колодцы. В них вода хранит Эхо: обрывки памяти, тёплые, как ладонь.</p><p>Собери Эхо, вернись к входу и не дай Слушателям услышать твой пульс. Начни с ближнего переулка.</p><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px"><button class="btn primary" data-act="intro">Войти в Плавучий дом</button></div>', { closable:false });
+}
+
+function showCodex() {
+  let html = '<p class="eyebrow">память воды</p><h2>Кодекс глубин</h2><p>Всё, что осталось от города, записано здесь — коротко, как обрывки на стенах.</p><div class="codex">';
+  for (const c of CODEX) html += '<article><h4>' + c.t + '</h4><p>' + c.p + '</p></article>';
+  html += '</div>';
+  showModal(html, { closable:true });
+}
+
+function updateSoundBtn() {
+  els.soundBtn.textContent = muted ? '×' : '♪';
+  els.soundBtn.setAttribute('aria-label', muted ? 'Включить звук' : 'Выключить звук');
+  els.soundBtn.title = muted ? 'Включить звук' : 'Выключить звук';
+}
+
+for (const id in UP) S.upgrades[id] = clamp(Number(S.upgrades[id]) || 0, 0, UP[id].max);
+muted = localStorage.getItem('echo_glubin_muted') === '1';
+updateSoundBtn();
+setScreen('title');
+renderHub();
+
+$('#enterBtn').addEventListener('click', () => {
+  initAudio();
+  if (S.seenIntro) openHub(); else showIntro();
+});
+$('#titleCodex').addEventListener('click', () => { initAudio(); showCodex(); });
+$('#codexBtn').addEventListener('click', showCodex);
+$('#freeDive').addEventListener('click', () => startDive(freeContract()));
+$('#soundBtn').addEventListener('click', () => {
+  initAudio();
+  muted = !muted;
+  try { localStorage.setItem('echo_glubin_muted', muted ? '1' : '0'); } catch (e) {}
+  if (master) master.gain.value = muted ? 0 : .3;
+  updateSoundBtn();
+  if (!muted) sfx('open');
+});
+
+els.contracts.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-dive]');
+  if (!b) return;
+  const c = dailyList.find(x => x.id === b.dataset.dive);
+  if (c) startDive(c);
+});
+
+els.upgrades.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-up]');
+  if (!b) return;
+  const id = b.dataset.up;
+  const u = UP[id];
+  if (!u) return;
+  const lvl = S.upgrades[id] || 0;
+  if (lvl >= u.max) { sfx('deny'); return; }
+  const cost = upCost(id);
+  if (S.echoes < cost) { sfx('deny'); toast('Недостаточно Эха', true); return; }
+  S.echoes -= cost;
+  S.upgrades[id] = lvl + 1;
+  persist();
+  sfx('upgrade');
+  toast(u.name + ': уровень ' + S.upgrades[id]);
+  renderHub();
+});
+
+els.modalX.addEventListener('click', () => { if (modalClosable) hideModal(); });
+els.modalWrap.addEventListener('click', (e) => { if (e.target === els.modalWrap && modalClosable) hideModal(); });
+els.modalBody.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  const act = b.dataset.act;
+  if (act === 'intro') { hideModal(); S.seenIntro = true; persist(); openHub(); }
+  else if (act === 'resume') resumeDive();
+  else if (act === 'abort') abortDive();
+  else if (act === 'hub') { hideModal(); D = null; setScreen('hub'); renderHub(); }
+  else if (act === 'again') { hideModal(); const c = lastContract; D = null; if (c) startDive(c); }
+});
+
+$('#pauseBtn').addEventListener('click', pauseDive);
+$('#pulseBtn').addEventListener('click', (e) => { e.preventDefault(); firePulse(); });
+
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Escape') {
+    if (D && D.active) {
+      e.preventDefault();
+      if (D.paused) resumeDive(); else pauseDive();
+    } else if (!els.modalWrap.classList.contains('hidden') && modalClosable) hideModal();
+    return;
+  }
+  if (!D || !D.active) return;
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+  keys.add(e.code);
+  if (e.code === 'Space' && !e.repeat) firePulse();
+});
+window.addEventListener('keyup', (e) => keys.delete(e.code));
+window.addEventListener('blur', () => { keys.clear(); resetJoy(); });
+
+const stick = document.getElementById('stick');
+const knob = document.getElementById('stickKnob');
+function resetJoy() {
+  joy.x = 0; joy.y = 0; joy.id = null;
+  knob.style.transform = 'translate(0,0)';
+}
+function moveJoy(e) {
+  const r = stick.getBoundingClientRect();
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const max = r.width * .31;
+  let dx = e.clientX - cx, dy = e.clientY - cy;
+  const len = Math.hypot(dx, dy);
+  if (len > max) { dx *= max / len; dy *= max / len; }
+  joy.x = dx / max;
+  joy.y = dy / max;
+  knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+}
+stick.addEventListener('pointerdown', (e) => {
+  if (!D || !D.active) return;
+  e.preventDefault();
+  joy.id = e.pointerId;
+  try { stick.setPointerCapture(e.pointerId); } catch (err) {}
+  moveJoy(e);
+});
+stick.addEventListener('pointermove', (e) => { if (e.pointerId === joy.id) moveJoy(e); });
+function endJoy(e) { if (e.pointerId === joy.id) resetJoy(); }
+stick.addEventListener('pointerup', endJoy);
+stick.addEventListener('pointercancel', endJoy);
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && D && D.active && !D.paused && !D.ended) pauseDive();
+});
+window.addEventListener('resize', resizeGame);
+
+window.EchoGlubin = {
+  get save() { return S; },
+  get dive() { return D; },
+  startDive,
+  freeContract,
+  firePulse,
+  pauseDive,
+  resumeDive,
+  renderHub
+};
+})();
+</script>
+</body>
+</html>
