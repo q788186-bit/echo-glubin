@@ -3,6 +3,7 @@
 
   const SAVE_KEY = 'sistema_rosta_save_v1';
   const PASS_STEP = 160;
+  const MAX_LEVEL = 100;
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -25,7 +26,18 @@
     { min: 15, name: 'ОПЕРАТОР' },
     { min: 25, name: 'АРХИТЕКТОР' },
     { min: 40, name: 'ХРАНИТЕЛЬ' },
-    { min: 60, name: 'ЗА ПРЕДЕЛОМ' }
+    { min: 60, name: 'ЗА ПРЕДЕЛОМ' },
+    { min: 80, name: 'ЛЕГЕНДА' },
+    { min: 100, name: 'АБСОЛЮТ' }
+  ];
+
+  const FLAME_MILESTONES = [
+    { count: 3, label: 'Искра', rewards: { sp: 1 } },
+    { count: 7, label: 'Ровное пламя', rewards: { maxEnergy: 1 } },
+    { count: 14, label: 'Пламенный', rewards: { sp: 1, title: 'Пламенный' } },
+    { count: 30, label: 'Костёр', rewards: { maxHp: 10, sp: 2 } },
+    { count: 60, label: 'Вечный огонь', rewards: { maxEnergy: 2, title: 'Вечный огонь' } },
+    { count: 100, label: 'Сверхновая', rewards: { maxHp: 20, sp: 5, title: 'Сверхновая' } }
   ];
 
   const EXERCISES = [
@@ -203,7 +215,7 @@
     }
   };
 
-  const BOSSES = [
+  const BASE_BOSSES = [
     {
       id: 'inertia',
       name: 'Страж Инерции',
@@ -302,6 +314,84 @@
     }
   ];
 
+  const MAX_BOSSES = 60;
+  const BOSS_PREFIXES = ['Пепельный', 'Ледяной', 'Ржавый', 'Багровый', 'Хромой', 'Тихий', 'Медный', 'Слепой', 'Полый', 'Штормовой', 'Кристальный', 'Зеркальный', 'Проклятый', 'Кибернетический'];
+  const BOSS_ROLES = ['Страж', 'Пожиратель', 'Разлом', 'Хранитель'];
+  const BOSS_SYMBOLS = ['◈', '◇', '⌁', '◌', '⬡', '☷', '⟁', '⌖', '⌬', '◬', '✶', '⟡', '◉', '⌘'];
+  const BOSS_TAILS = [
+    'Проверяет, выдерживает ли система ежедневный ритм.',
+    'Атакует сомнением и украденной мотивацией.',
+    'Появляется там, где заканчивается дисциплина.',
+    'Испытывает знания на прочность и скорость.',
+    'Следит за трещинами в привычках и внимании.',
+    'Считает ошибки топливом и не прощает небрежности.'
+  ];
+
+  const EXTRA_BOSS_QUESTIONS = [
+    { q: 'Что выведет typeof []?', options: ['array', 'object', 'list', 'undefined'], answer: 1, why: 'Массив в JavaScript имеет тип object.' },
+    { q: 'Какой метод добавляет элемент в конец массива?', options: ['pop', 'push', 'shift', 'join'], answer: 1, why: 'push добавляет элемент в конец массива.' },
+    { q: 'Что выведет Number("5") + 1?', options: ['51', '6', 'NaN', 'Ошибка'], answer: 1, why: 'Number("5") превращает строку в число 5.' },
+    { q: 'Можно ли менять свойства объекта, объявленного через const?', options: ['Нельзя менять свойства', 'Можно менять свойства объекта', 'Нельзя читать свойства', 'Можно менять только имя'], answer: 1, why: 'const запрещает переприсваивание имени, но свойства объекта менять можно.' },
+    { q: 'Что вернёт len("код") в Python?', options: ['2', '3', '4', 'Ошибка'], answer: 1, why: 'В строке три символа: к, о, д.' },
+    { q: 'Какой метод добавляет элемент в список Python?', options: ['push()', 'append()', 'add()', 'insertEnd()'], answer: 1, why: 'Для списков используется append().' },
+    { q: 'Какой тег лучше использовать для навигационного блока?', options: ['<div>', '<nav>', '<section>', '<menu>'], answer: 1, why: '<nav> семантически обозначает навигацию.' },
+    { q: 'Зачем нужен атрибут alt у изображения?', options: ['Задаёт размер', 'Описывает изображение для доступности', 'Меняет цвет', 'Загружает файл'], answer: 1, why: 'alt помогает скринридерам и показывается, если картинка не загрузилась.' },
+    { q: 'Какое CSS-свойство распределяет элементы по главной оси flex?', options: ['align-items', 'justify-content', 'gap', 'display'], answer: 1, why: 'justify-content управляет расположением по главной оси.' },
+    { q: 'Какое свойство задаёт цвет текста?', options: ['background', 'color', 'font', 'fill'], answer: 1, why: 'Цвет текста задаёт свойство color.' },
+    { q: 'Что делает COUNT(*) в SQL?', options: ['Считает сумму', 'Считает количество строк', 'Считает среднее', 'Находит максимум'], answer: 1, why: 'COUNT(*) возвращает количество строк в выборке.' },
+    { q: 'Что делает JOIN в SQL?', options: ['Объединяет таблицы', 'Удаляет строки', 'Сортирует результат', 'Создаёт индекс'], answer: 0, why: 'JOIN соединяет строки связанных таблиц.' },
+    { q: 'Что означает английское consistency?', options: ['регулярность', 'случайность', 'скорость', 'усталость'], answer: 0, why: 'Consistency — последовательность и регулярность.' },
+    { q: 'Что означает английское reward?', options: ['награда', 'наказание', 'запись', 'правило'], answer: 0, why: 'Reward — награда.' },
+    { q: 'Что означает испанское esfuerzo?', options: ['усилие', 'отдых', 'ошибка', 'шум'], answer: 0, why: 'Esfuerzo — усилие.' },
+    { q: 'Что означает испанское meta?', options: ['цель', 'мера', 'метод', 'место'], answer: 0, why: 'Meta — цель.' },
+    { q: 'Продолжи последовательность: 2, 4, 8, 16, ...', options: ['24', '30', '32', '36'], answer: 2, why: 'Каждое число удваивается: 16 × 2 = 32.' },
+    { q: 'Что лучше сделать после пропущенного дня привычки?', options: ['Бросить привычку', 'Продолжить на следующий день', 'Удвоить всю нагрузку', 'Ждать мотивации'], answer: 1, why: 'Один пропуск не отменяет систему. Важно вернуться в ритм.' },
+    { q: 'Что такое прогрессивная перегрузка?', options: ['Резко увеличить нагрузку', 'Постепенно повышать нагрузку', 'Никогда не менять нагрузку', 'Только отдыхать'], answer: 1, why: 'Нагрузку повышают постепенно, чтобы тело успевало адаптироваться.' },
+    { q: 'Что выведет typeof null?', options: ['null', 'object', 'undefined', 'number'], answer: 1, why: 'Историческая особенность JavaScript: typeof null равен "object".' }
+  ];
+
+  const BOSS_QUESTION_BANK = BASE_BOSSES
+    .reduce((questions, boss) => questions.concat(boss.questions), [])
+    .concat(EXTRA_BOSS_QUESTIONS);
+
+  function buildBossList() {
+    const list = BASE_BOSSES.map((boss) => ({
+      ...boss,
+      questions: boss.questions.map((question) => ({ ...question, options: question.options.slice() }))
+    }));
+    const generated = MAX_BOSSES - list.length;
+    for (let n = 0; n < generated; n += 1) {
+      const index = list.length;
+      const prefix = BOSS_PREFIXES[n % BOSS_PREFIXES.length];
+      const role = BOSS_ROLES[Math.floor(n / BOSS_PREFIXES.length) % BOSS_ROLES.length];
+      const questions = [];
+      const seed = hashStr('boss-v3-' + index);
+      for (let q = 0; q < 4; q += 1) {
+        let pick = (seed + q * 13) % BOSS_QUESTION_BANK.length;
+        let guard = 0;
+        while (questions.some((item) => item.q === BOSS_QUESTION_BANK[pick].q) && guard < BOSS_QUESTION_BANK.length) {
+          pick = (pick + 1) % BOSS_QUESTION_BANK.length;
+          guard += 1;
+        }
+        questions.push(BOSS_QUESTION_BANK[pick]);
+      }
+      list.push({
+        id: 'boss-' + index,
+        name: prefix + ' ' + role,
+        sym: BOSS_SYMBOLS[index % BOSS_SYMBOLS.length],
+        level: Math.min(MAX_LEVEL, 18 + Math.round(n * (82 / (generated - 1)))),
+        hp: 470 + n * 37,
+        atk: 32 + Math.round(n * 0.59),
+        xp: 760 + n * 112,
+        desc: 'Страж ' + (index + 1) + '-го сектора. ' + BOSS_TAILS[n % BOSS_TAILS.length],
+        questions
+      });
+    }
+    return list;
+  }
+
+  const BOSSES = buildBossList();
+
   const PASS_TIERS = [
     { tier: 1, reward: '+2 энергии', type: 'energy', value: 2 },
     { tier: 2, reward: '+1 очко навыка', type: 'sp', value: 1 },
@@ -337,7 +427,11 @@
     { id: 'streak_7', name: 'Семь дней', sym: '✦', check: (s) => s.maxStreak >= 7 },
     { id: 'words_10', name: 'Десять слов', sym: 'Я', check: (s) => s.stats.words >= 10 },
     { id: 'habits_day', name: 'Чистый день', sym: '✓', check: (s) => s.habits.length > 0 && s.daily.habitIds.length >= s.habits.length },
-    { id: 'level_10', name: 'Уровень 10', sym: '◆', check: (s) => s.level >= 10 }
+    { id: 'level_10', name: 'Уровень 10', sym: '◆', check: (s) => s.level >= 10 },
+    { id: 'level_100', name: 'Уровень 100', sym: '✵', check: (s) => s.level >= MAX_LEVEL },
+    { id: 'flame_7', name: 'Семь огней', sym: '✹', check: (s) => Boolean(s.flame) && s.flame.count >= 7 },
+    { id: 'flame_30', name: 'Тридцать огней', sym: '✷', check: (s) => Boolean(s.flame) && s.flame.count >= 30 },
+    { id: 'flame_100', name: 'Сто огней', sym: '✺', check: (s) => Boolean(s.flame) && s.flame.count >= 100 }
   ];
 
   const RAID_BOSSES = [
@@ -464,6 +558,7 @@
       streak: 0,
       maxStreak: 0,
       lastActive: null,
+      flame: { count: 0, lastClaim: null, milestones: [] },
       daily: defaultDaily(),
       habits: defaultHabits(),
       wordsKnown: [],
@@ -487,6 +582,7 @@
         ...saved,
         attrs: { ...base.attrs, ...(saved.attrs || {}) },
         stats: { ...base.stats, ...(saved.stats || {}) },
+        flame: { ...base.flame, ...(saved.flame || {}) },
         daily: { ...base.daily, ...(saved.daily || {}) },
         raid: { ...base.raid, ...(saved.raid || {}) },
         settings: { ...base.settings, ...(saved.settings || {}) },
@@ -558,6 +654,84 @@
     state.maxStreak = Math.max(state.maxStreak || 0, state.streak);
   }
 
+  function ensureFlame() {
+    if (!state.flame || typeof state.flame !== 'object') {
+      state.flame = { count: 0, lastClaim: null, milestones: [] };
+    }
+    state.flame.count = Math.max(0, Math.floor(Number(state.flame.count) || 0));
+    if (!state.flame.lastClaim) state.flame.lastClaim = null;
+    if (!Array.isArray(state.flame.milestones)) state.flame.milestones = [];
+  }
+
+  function flameClaimedToday() {
+    ensureFlame();
+    return state.flame.lastClaim === todayKey();
+  }
+
+  function flameNextMilestone() {
+    ensureFlame();
+    return FLAME_MILESTONES.find((milestone) => !state.flame.milestones.includes(milestone.count)) || null;
+  }
+
+  function flameRewardText(rewards) {
+    const parts = [];
+    if (rewards.sp) parts.push('+' + rewards.sp + ' очк. навыков');
+    if (rewards.maxEnergy) parts.push('+' + rewards.maxEnergy + ' к макс. энергии');
+    if (rewards.maxHp) parts.push('+' + rewards.maxHp + ' к макс. HP');
+    if (rewards.title) parts.push('титул «' + rewards.title + '»');
+    return parts.join(', ');
+  }
+
+  function applyFlameMilestone(milestone) {
+    const rewards = milestone.rewards || {};
+    if (rewards.sp) state.sp += rewards.sp;
+    if (rewards.maxHp) {
+      state.maxHp += rewards.maxHp;
+      state.hp = Math.min(state.maxHp, state.hp + rewards.maxHp);
+    }
+    if (rewards.maxEnergy) {
+      state.maxEnergy += rewards.maxEnergy;
+      state.energy = state.maxEnergy;
+    }
+    if (rewards.title) {
+      if (!state.titles.includes(rewards.title)) state.titles.push(rewards.title);
+      state.title = rewards.title;
+    }
+    state.flame.milestones.push(milestone.count);
+    const label = flameRewardText(rewards);
+    addLog('Огонёк ' + milestone.count + ': бонус — ' + label + '.');
+    return label;
+  }
+
+  function claimFlame() {
+    ensureDaily();
+    ensureFlame();
+    if (state.flame.lastClaim === todayKey()) {
+      showToast('Огонёк за сегодня уже получен');
+      return;
+    }
+    if (!getDailyQuestProgress().some((quest) => quest.done)) {
+      showToast('Сначала выполни хотя бы одну задачу дня', 'bad');
+      return;
+    }
+    state.flame.count += 1;
+    state.flame.lastClaim = todayKey();
+    touchDay();
+    const bonuses = [];
+    FLAME_MILESTONES.forEach((milestone) => {
+      if (state.flame.count >= milestone.count && !state.flame.milestones.includes(milestone.count)) {
+        const label = applyFlameMilestone(milestone);
+        if (label) bonuses.push('Огонёк ' + milestone.count + ': ' + label);
+      }
+    });
+    addLog('Огонёк дня получен. Всего огоньков: ' + state.flame.count + '.');
+    checkAchievements();
+    saveState();
+    refresh();
+    if (bonuses.length) showToast('Огонёк +1. Бонус: ' + bonuses.join(' · '), 'good');
+    else showToast('Огонёк +1 · всего ' + state.flame.count, 'good');
+  }
+
   function ensureRaid() {
     const week = weekKey();
     if (state.raid.week !== week || !state.raid.maxHp) {
@@ -583,22 +757,25 @@
 
   function gainXp(amount, reason, options = {}) {
     if (!amount || amount < 0) return;
-    state.xp += amount;
     state.passXp = (state.passXp || 0) + amount;
     let levelUps = 0;
-    while (state.xp >= xpNeeded(state.level)) {
-      state.xp -= xpNeeded(state.level);
-      state.level += 1;
-      state.maxHp += 6;
-      state.hp = state.maxHp;
-      if (state.level % 2 === 0) state.maxEnergy += 1;
-      state.energy = state.maxEnergy;
-      state.sp += 1;
-      levelUps += 1;
+    if (state.level < MAX_LEVEL) {
+      state.xp += amount;
+      while (state.level < MAX_LEVEL && state.xp >= xpNeeded(state.level)) {
+        state.xp -= xpNeeded(state.level);
+        state.level += 1;
+        state.maxHp += 6;
+        state.hp = state.maxHp;
+        if (state.level % 2 === 0) state.maxEnergy += 1;
+        state.energy = state.maxEnergy;
+        state.sp += 1;
+        levelUps += 1;
+      }
     }
+    if (state.level >= MAX_LEVEL) state.xp = 0;
     if (levelUps > 0) {
       addLog('Достигнут уровень ' + state.level + '. Система усилила носителя.');
-      showToast('Новый уровень: ' + state.level, 'good');
+      showToast(state.level >= MAX_LEVEL ? 'МАКСИМАЛЬНЫЙ УРОВЕНЬ: 100' : 'Новый уровень: ' + state.level, 'good');
     }
     if (!options.quiet) showToast('+' + amount + ' XP · ' + reason);
     if (!options.noAchievements) checkAchievements();
@@ -689,8 +866,10 @@
   }
 
   function renderHeader() {
+    ensureFlame();
+    const maxed = state.level >= MAX_LEVEL;
     const need = xpNeeded(state.level);
-    const xpPct = clamp((state.xp / need) * 100, 0, 100);
+    const xpPct = maxed ? 100 : clamp((state.xp / need) * 100, 0, 100);
     const hpPct = clamp((state.hp / state.maxHp) * 100, 0, 100);
     const energyPct = clamp((state.energy / state.maxEnergy) * 100, 0, 100);
     const letter = (state.name || 'О').trim().charAt(0).toUpperCase() || 'О';
@@ -700,13 +879,15 @@
     $('#playerName').textContent = state.name || 'Оператор';
     $('#playerTitle').textContent = state.title || 'Без титула';
     $('#playerRank').textContent = rankFor(state.level);
-    $('#xpText').textContent = Math.floor(state.xp) + ' / ' + need;
+    $('#xpText').textContent = maxed ? 'МАКС · 100' : Math.floor(state.xp) + ' / ' + need;
     $('#xpFill').style.width = xpPct + '%';
     $('#hpText').textContent = Math.ceil(state.hp) + ' / ' + state.maxHp;
     $('#hpBar').firstElementChild.style.width = hpPct + '%';
     $('#energyText').textContent = state.energy + ' / ' + state.maxEnergy;
     $('#energyBar').firstElementChild.style.width = energyPct + '%';
     $('#streakText').textContent = state.streak + ' дн.';
+    const flameText = $('#flameText');
+    if (flameText) flameText.textContent = String(state.flame.count);
   }
 
   function renderView(view) {
@@ -750,9 +931,29 @@
   function renderHub() {
     ensureDaily();
     ensureRaid();
+    ensureFlame();
     const need = xpNeeded(state.level);
+    const xpGoalText = state.level >= MAX_LEVEL ? 'МАКС. УРОВЕНЬ' : 'до ' + need + ' XP';
     const quests = getDailyQuestProgress();
     const doneQuests = quests.filter((quest) => quest.done).length;
+    const dailyQuestDone = quests.some((quest) => quest.done);
+    const flame = state.flame;
+    const flameDoneToday = flameClaimedToday();
+    const flameNext = flameNextMilestone();
+    const flamePct = flameNext ? clamp((flame.count / flameNext.count) * 100, 0, 100) : 100;
+    const flameNotice = flameDoneToday
+      ? 'Огонёк дня уже в системе'
+      : dailyQuestDone
+        ? 'Задача дня выполнена. Забери огонёк'
+        : 'Выполни задачу дня и зажги огонёк';
+    const flameSteps = FLAME_MILESTONES.map((milestone) => {
+      const reached = flame.count >= milestone.count;
+      const next = flameNext && flameNext.count === milestone.count;
+      return '<span class="flame-step ' + (reached ? 'reached' : '') + ' ' + (next ? 'next' : '') + '" title="' + esc(flameRewardText(milestone.rewards)) + '"><b>' + milestone.count + '</b><small>' + milestone.label + '</small></span>';
+    }).join('');
+    const flameButton = flameDoneToday
+      ? '<button class="btn" type="button" disabled>Огонёк получен</button>'
+      : '<button class="btn primary" type="button" data-act="flame-claim" ' + (dailyQuestDone ? '' : 'disabled') + '>' + (dailyQuestDone ? 'Забрать огонёк +1' : 'Сначала задача дня') + '</button>';
     const boss = currentBoss();
     const defeatedCount = BOSSES.filter((item) => bossDefeated(item.id)).length;
     const achievements = ACHIEVEMENTS.map((achievement) => {
@@ -786,7 +987,16 @@
       '<div class="hero-actions"><button class="btn primary" type="button" data-view="train">Начать тренировку</button><button class="btn violet" type="button" data-view="learn">Открыть знания</button></div></div>' +
       '<div class="hero-orbit"><div class="orbit a"></div><div class="orbit b"></div><div class="orbit c"><span class="core"></span><span class="sweep"></span><span class="tag"><b>' + state.level + '</b><span>УРОВЕНЬ</span></span></div></div>' +
       '</section>' +
-      '<div class="grid-2"><section class="panel"><div class="panel-head"><h3>Задачи дня</h3><span>' + doneQuests + ' / 4 · до ' + need + ' XP</span></div><div class="quests">' + questHtml + '</div></section>' +
+      '<section class="panel flame-panel">' +
+      '<div class="flame-orb"><i>✹</i><b>' + flame.count + '</b></div>' +
+      '<div class="flame-copy"><p class="kicker">ОГОНЁК ДНЯ</p><h3>' + flameNotice + '</h3>' +
+      '<p>Огонёк начисляется раз в день за любую выполненную задачу. На 3, 7, 14, 30, 60 и 100 огоньках система выдаёт бонусы.</p>' +
+      '<div class="meter-label"><span>ДО СЛЕДУЮЩЕГО БОНУСА</span><span>' + (flameNext ? flame.count + ' / ' + flameNext.count : 'ВСЕ БОНУСЫ ОТКРЫТЫ') + '</span></div>' +
+      '<div class="meter flame"><i style="width:' + flamePct + '%"></i></div>' +
+      '<div class="flame-steps">' + flameSteps + '</div></div>' +
+      '<div class="flame-action">' + flameButton + '<p>Серия входов: ' + state.streak + ' дн.<br>Максимум огоньков: 100</p></div>' +
+      '</section>' +
+      '<div class="grid-2"><section class="panel"><div class="panel-head"><h3>Задачи дня</h3><span>' + doneQuests + ' / 4 · ' + xpGoalText + '</span></div><div class="quests">' + questHtml + '</div></section>' +
       '<section class="panel"><div class="panel-head"><h3>Характеристики</h3><span>' + state.sp + ' ОЧК. НАВЫКОВ</span></div><div class="attrs">' + Object.keys(ATTRS).map(attrRow).join('') + '</div></section></div>' +
       '<div class="grid-2"><section class="panel boss-teaser"><div class="teaser-top"><div><p class="kicker">БЛИЖАЙШИЙ СТРАЖ</p><h3>' + esc(boss.name) + '</h3></div><span class="teaser-sym">' + boss.sym + '</span></div>' +
       '<p>' + esc(bossText) + '</p><div class="teaser-meta"><span>УР. ' + boss.level + '</span><span>HP ' + boss.hp + '</span><span>+' + boss.xp + ' XP</span></div>' +
@@ -865,7 +1075,7 @@
     }).join('');
     $('#view-learn').innerHTML = '<div class="page-head"><div><p class="kicker">МОДУЛЬ КОДА</p><h2>Знания</h2><p>JavaScript проверяется реальными тестами в изолированном worker. Python, HTML, CSS и SQL проверяются по ключевым конструкциям.</p></div>' +
       '<div class="head-meta"><span class="chip amber">РЕШЕНО СЕГОДНЯ ' + solved + '</span><span class="chip cyan">КОД ' + state.attrs.code + '</span></div></div>' + tabs +
-      '<div class="summary-strip"><div class="summary-card"><span>ВСЕГО ЗАДАЧ</span><b>' + state.stats.challenges + '</b></div><div class="summary-card"><span>ДО УРОВНЯ</span><b>' + (xpNeeded(state.level) - Math.floor(state.xp)) + ' XP</b></div><div class="summary-card"><span>ПРОПУСК</span><b>' + formatNumber(state.passXp) + '</b></div><div class="summary-card"><span>ЯЗЫК</span><b>' + state.attrs.lang + '</b></div></div>' +
+      '<div class="summary-strip"><div class="summary-card"><span>ВСЕГО ЗАДАЧ</span><b>' + state.stats.challenges + '</b></div><div class="summary-card"><span>ДО УРОВНЯ</span><b>' + (state.level >= MAX_LEVEL ? 'МАКС' : (xpNeeded(state.level) - Math.floor(state.xp)) + ' XP') + '</b></div><div class="summary-card"><span>ПРОПУСК</span><b>' + formatNumber(state.passXp) + '</b></div><div class="summary-card"><span>ЯЗЫК</span><b>' + state.attrs.lang + '</b></div></div>' +
       '<div class="challenge-grid">' + cards + '</div><div class="note">Задачи можно повторять в разные дни. Прогресс сохраняется локально в браузере.</div>';
   }
 
@@ -882,7 +1092,7 @@
     }).join('');
     $('#view-boss').innerHTML = '<div class="page-head"><div><p class="kicker">ПРОТОКОЛ ИСПЫТАНИЙ</p><h2>Стражи</h2><p>Каждый страж проверяет код, язык и логику. Правильный ответ наносит урон, ошибка открывает контратаку.</p></div>' +
       '<div class="head-meta"><span class="chip cyan">ПОВЕРЖЕНО ' + defeated + ' / ' + BOSSES.length + '</span><span class="chip amber">HP ' + Math.ceil(state.hp) + ' / ' + state.maxHp + '</span></div></div>' +
-      '<div class="summary-strip"><div class="summary-card"><span>СТРАЖЕЙ ПОВЕРЖЕНО</span><b>' + defeated + '</b></div><div class="summary-card"><span>СЛЕДУЮЩИЙ</span><b>' + esc(next.name.split(' ').slice(-1)[0]) + '</b></div><div class="summary-card"><span>УРОВЕНЬ</span><b>' + state.level + '</b></div><div class="summary-card"><span>СИЛА / КОД</span><b>' + state.attrs.str + ' / ' + state.attrs.code + '</b></div></div>' +
+      '<div class="summary-strip"><div class="summary-card"><span>СТРАЖЕЙ ПОВЕРЖЕНО</span><b>' + defeated + '</b></div><div class="summary-card"><span>СЛЕДУЮЩИЙ</span><b>' + esc(next.name.split(' ').slice(-1)[0]) + '</b></div><div class="summary-card"><span>УРОВЕНЬ</span><b>' + state.level + ' / ' + MAX_LEVEL + '</b></div><div class="summary-card"><span>СИЛА / КОД</span><b>' + state.attrs.str + ' / ' + state.attrs.code + '</b></div></div>' +
       '<div class="boss-grid">' + cards + '</div><div class="note">Бой стоит 3 энергии. Победа даёт опыт, очки характеристик и запись в журнал. Проигрыш не отнимает прогресс, но HP останется низким.</div>';
   }
 
@@ -942,8 +1152,8 @@
       const got = state.achievements.includes(achievement.id);
       return '<span class="ach ' + (got ? 'got' : '') + '"><i>' + achievement.sym + '</i>' + esc(achievement.name) + '</span>';
     }).join('');
-    $('#view-pass').innerHTML = '<div class="page-head"><div><p class="kicker">СИСТЕМНЫЙ ПРОПУСК</p><h2>Пропуск роста</h2><p>Опыт за все действия наполняет пропуск. Каждый уровень открывает награды: энергию, HP, очки навыков и титулы.</p></div>' +
-      '<div class="head-meta"><span class="chip amber">' + formatNumber(state.passXp) + ' XP</span><span class="chip cyan">УРОВЕНЬ ' + state.level + '</span></div></div>' +
+    $('#view-pass').innerHTML = '<div class="page-head"><div><p class="kicker">СИСТЕМНЫЙ ПРОПУСК</p><h2>Пропуск роста</h2><p>Опыт за все действия наполняет пропуск. Прокачка идёт до 100 уровня, а каждый тир открывает энергию, HP, очки навыков и титулы.</p></div>' +
+      '<div class="head-meta"><span class="chip amber">' + formatNumber(state.passXp) + ' XP</span><span class="chip cyan">УРОВЕНЬ ' + state.level + ' / ' + MAX_LEVEL + '</span></div></div>' +
       '<section class="panel panel-pad pass-progress"><div class="meter-label"><span>ПРОГРЕСС ПРОПУСКА</span><span>' + progress + ' / ' + PASS_STEP + ' · ТИР ' + Math.min(currentTier, 20) + '</span></div><div class="meter"><i style="width:' + clamp((progress / PASS_STEP) * 100, 0, 100) + '%"></i></div><div class="meter-label" style="margin-top:12px"><span>ВСЕГО XP</span><span>' + formatNumber(state.passXp) + '</span></div></section>' +
       '<div class="pass-grid">' + tiers + '</div>' +
       '<div class="grid-2" style="margin-top:18px"><section class="panel"><div class="panel-head"><h3>Титулы</h3><span>' + state.titles.length + ' ОТКРЫТО</span></div><div class="panel-body"><div class="titles-list">' + titles + '</div><div class="note">Выбери титул, который отображается рядом с именем.</div></div></section>' +
@@ -1709,6 +1919,7 @@
           ...saved,
           attrs: { ...base.attrs, ...(saved.attrs || {}) },
           stats: { ...base.stats, ...(saved.stats || {}) },
+          flame: { ...base.flame, ...(saved.flame || {}) },
           daily: { ...base.daily, ...(saved.daily || {}) },
           raid: { ...base.raid, ...(saved.raid || {}) },
           settings: { ...base.settings, ...(saved.settings || {}) },
@@ -1719,6 +1930,9 @@
           passClaimed: Array.isArray(saved.passClaimed) ? saved.passClaimed : [],
           log: Array.isArray(saved.log) ? saved.log : []
         };
+        ensureFlame();
+        state.level = clamp(Math.floor(Number(state.level) || 1), 1, MAX_LEVEL);
+        if (state.level >= MAX_LEVEL) state.xp = 0;
         ensureDaily();
         ensureRaid();
         closeModal();
@@ -1762,6 +1976,7 @@
     if (action === 'save-settings') saveSettings();
     if (action === 'export-save') exportSave();
     if (action === 'reset-save') resetSave();
+    if (action === 'flame-claim') claimFlame();
     if (action === 'add-attr') addAttr(element.dataset.attr);
     if (action === 'train-cat') {
       ui.trainCat = element.dataset.cat || 'all';
@@ -1853,6 +2068,9 @@
   }
 
   function init() {
+    ensureFlame();
+    state.level = clamp(Math.floor(Number(state.level) || 1), 1, MAX_LEVEL);
+    if (state.level >= MAX_LEVEL) state.xp = 0;
     ensureDaily();
     ensureRaid();
     checkAchievements();
