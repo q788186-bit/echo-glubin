@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://echo-glubin.onrender.com/sitemap.xml
