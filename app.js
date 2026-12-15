@@ -4828,9 +4828,9 @@
     ]).then(([THREE, GLTF, SK]) => {
       fighter3d.THREE = THREE;
       fighter3d.GLTFLoader = GLTF.GLTFLoader;
-      fighter3d.SkeletonUtils = SK.SkeletonUtils;
+      fighter3d.SkeletonUtils = SK;
       fighter3d.loading = null;
-      return { THREE, GLTFLoader: GLTF.GLTFLoader, SkeletonUtils: SK.SkeletonUtils };
+      return { THREE, GLTFLoader: GLTF.GLTFLoader, SkeletonUtils: SK };
     }).catch((err) => { fighter3d.loading = null; throw err; });
     return fighter3d.loading;
   }
