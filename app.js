@@ -2364,11 +2364,12 @@
       '<section class="panel"><div class="panel-head"><h3>Достижения</h3><span>' + state.achievements.length + ' / ' + ACHIEVEMENTS.length + '</span></div><div class="achievements">' + achievements + '</div></section></div>';
   }
 
-  function openModal(html) {
+  function openModal(html, opts) {
     const root = $('#modalRoot');
     $('#modalBody').innerHTML = html;
     root.classList.remove('hidden');
     document.body.classList.add('modal-open');
+    if (opts && opts.noFocus) return;
     const first = root.querySelector('input, textarea, button');
     if (first) window.setTimeout(() => first.focus(), 50);
   }
@@ -3811,7 +3812,7 @@
     openModal('<div class="battle"><div class="battle-top"><div class="battle-boss"><span class="battle-sym">' + battle.boss.sym + '</span><div><h3>' + esc(battle.boss.name) + '<small>УР. ' + battle.boss.level + ' · АТК ' + battle.boss.atk + '</small></h3></div></div>' +
       '<div class="battle-bars"><div><div class="battle-bar-label"><span>HP СТРАЖА</span><span>' + Math.max(0,Math.ceil(battle.bossHp)) + ' / ' + battle.bossMaxHp + '</span></div><div class="battle-bar"><i style="width:' + bossPct + '%"></i></div></div>' +
       '<div><div class="battle-bar-label"><span>ТВОЙ HP</span><span>' + Math.max(0,Math.ceil(battle.playerHp)) + ' / ' + battle.playerMaxHp + '</span></div><div class="battle-bar player"><i style="width:' + playerPct + '%"></i></div></div></div></div>' +
-      viewBtns + arena + controls + '<ul class="battle-log">' + log + '</ul></div>');
+      viewBtns + arena + controls + '<ul class="battle-log">' + log + '</ul></div>', { noFocus: true });
   }
 
   function battleLog(b, msg) {
