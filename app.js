@@ -1741,7 +1741,9 @@
     battle: null,
     workout: null,
     camera: null,
-    shopTab: 'boosts'
+    shopTab: 'boosts',
+    fighterPreview: { id: state.fighterId || 'ronin', rotY: -28, rotX: -10, dragging: false, px: 0, py: 0 },
+    battleView: 'third'
   };
   let toastTimer = 0;
   let checkingAchievements = false;
@@ -3771,6 +3773,14 @@
       }
       return '<button class="' + cls + '" type="button" data-act="battle-answer" data-index="' + index + '" ' + (battle.answered ? 'disabled' : '') + '>' + esc(option) + '</button>';
     }).join('');
+    const f = activeFighter();
+    const view = ui.battleView === 'first' ? 'first' : 'third';
+    const bossModel = fighterModelSvg({id:'boss'+battle.boss.id,name:battle.boss.name,color:'#ff6b81',icon:battle.boss.sym}, {size: view==='first'?170:150, rotY: view==='first'?0:-12, rotX:-6});
+    const heroModel = fighterModelSvg(f, {size: view==='first'?120:150, rotY: view==='first'?8:22, rotX:-4});
+    const arena = view === 'first'
+      ? '<div class="battle-arena first"><div class="arena-fp"><div class="fp-hud"><span class="chip red">ВИД: 1-Е ЛИЦО</span><span class="chip">' + esc(f.name) + '</span></div><div class="fp-weapon" style="--glow:' + f.color + '"></div><div class="fp-boss">' + bossModel + '<div class="arena-name red">' + esc(battle.boss.name) + '</div></div></div></div>'
+      : '<div class="battle-arena third"><div class="arena-side hero"><div class="arena-name" style="color:' + f.color + '">' + esc(f.name) + '</div>' + heroModel + '</div><div class="arena-vs">VS</div><div class="arena-side boss"><div class="arena-name red">' + esc(battle.boss.name) + '</div>' + bossModel + '</div></div>';
+    const viewBtns = '<div class="view-switch"><button class="tab ' + (view==='third'?'active':'') + '" type="button" data-act="battle-view" data-view="third">3-е лицо</button><button class="tab ' + (view==='first'?'active':'') + '" type="button" data-act="battle-view" data-view="first">1-е лицо</button></div>';
     const questionBlock = battle.over
       ? '<div class="battle-result ' + (battle.win ? '' : 'lose') + '"><h3>' + (battle.win ? 'СТРАЖ ПОВЕРЖЕН' : 'БОЙ ПРОИГРАН') + '</h3><p>' + (battle.win ? 'Ты выдержал испытание. Награда зачислена: +' + battle.boss.xp + ' XP, +2 очка навыков, +1 сила и +1 код.' : 'Страж отбросил тебя, но прогресс сохранён. Восстанови HP и попробуй снова.') + '</p><button class="btn primary" type="button" data-act="close-modal">Закрыть</button></div>'
       : '<div class="question-box"><div class="q-label">ВОПРОС ' + (battle.questionIndex + 1) + ' · ' + battle.boss.name.toUpperCase() + '</div><h4>' + esc(question.q) + '</h4><div class="options">' + options + '</div></div>' +
@@ -3780,7 +3790,7 @@
     openModal('<div class="battle"><div class="battle-top"><div class="battle-boss"><span class="battle-sym">' + battle.boss.sym + '</span><div><h3>' + esc(battle.boss.name) + '<small>УР. ' + battle.boss.level + ' · АТК ' + battle.boss.atk + '</small></h3></div></div>' +
       '<div class="battle-bars"><div><div class="battle-bar-label"><span>HP СТРАЖА</span><span>' + battle.bossHp + ' / ' + battle.bossMaxHp + '</span></div><div class="battle-bar"><i style="width:' + bossPct + '%"></i></div></div>' +
       '<div><div class="battle-bar-label"><span>ТВОЙ HP</span><span>' + Math.ceil(battle.playerHp) + ' / ' + battle.playerMaxHp + '</span></div><div class="battle-bar player"><i style="width:' + playerPct + '%"></i></div></div></div></div>' +
-      questionBlock + '<ul class="battle-log">' + log + '</ul></div>');
+      viewBtns + arena + questionBlock + '<ul class="battle-log">' + log + '</ul></div>');
   }
 
   function answerBattle(index) {
@@ -4154,6 +4164,75 @@
     showToast('Новый боец: ' + f.name, 'good');
   }
 
+
+  function fighterModelSvg(f, opts) {
+    opts = opts || {};
+    const size = opts.size || 220;
+    const rotY = (opts.rotY == null ? -28 : opts.rotY);
+    const rotX = (opts.rotX == null ? -10 : opts.rotX);
+    const tilt = clamp(rotX, -25, 25);
+    const turn = clamp(rotY, -45, 45);
+    const dx = turn * 0.8;
+    const dy = tilt * 0.35;
+    const face = turn > -5 ? 1 : 0.75;
+    const glow = f.color || '#58f5cf';
+    const id = 'g' + f.id + Math.floor(Math.random()*100000);
+    const shadow = 92 + dy * 0.3;
+    return '<svg class="fighter-svg" width="' + size + '" height="' + size + '" viewBox="0 0 220 220" aria-label="' + esc(f.name) + '">' +
+      '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="' + glow + '" stop-opacity=".95"/><stop offset="100%" stop-color="#1a2238" stop-opacity=".95"/></linearGradient>' +
+      '<filter id="glow' + id + '"><feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="' + glow + '" flood-opacity=".7"/></filter></defs>' +
+      '<ellipse cx="110" cy="' + shadow + '" rx="58" ry="14" fill="rgba(0,0,0,.35)"/>' +
+      '<g transform="translate(' + dx + ' ' + dy + ')" filter="url(#glow' + id + ')">' +
+      '<path d="M78 60 L142 60 L150 96 L110 118 L70 96 Z" fill="url(#' + id + ')" stroke="' + glow + '" stroke-width="1.5"/>' +
+      '<path d="M70 96 L110 118 L150 96 L150 150 L110 170 L70 150 Z" fill="rgba(20,30,52,.92)" stroke="' + glow + '" stroke-width="1.5"/>' +
+      '<path d="M110 118 L150 96 L150 150 L110 170 Z" fill="rgba(0,0,0,.18)"/>' +
+      '<path d="M92 60 L110 46 L128 60 Z" fill="' + glow + '" fill-opacity=".28" stroke="' + glow + '" stroke-width="1"/>' +
+      '<circle cx="' + (98 + dx*0.15) + '" cy="82" r="5" fill="#0b1020"/><circle cx="' + (122 + dx*0.15) + '" cy="82" r="5" fill="#0b1020"/>' +
+      '<circle cx="' + (99 + dx*0.15) + '" cy="81" r="2" fill="' + glow + '"/><circle cx="' + (123 + dx*0.15) + '" cy="81" r="2" fill="' + glow + '"/>' +
+      '<rect x="96" y="96" width="28" height="5" rx="2" fill="' + glow + '" fill-opacity=".6"/>' +
+      '<path d="M70 102 L48 132 L62 140 L82 118 Z" fill="rgba(25,38,62,.95)" stroke="' + glow + '" stroke-width="1"/>' +
+      '<path d="M150 102 L172 132 L158 140 L138 118 Z" fill="rgba(16,26,44,.95)" stroke="' + glow + '" stroke-width="1"/>' +
+      '<path d="M88 150 L104 150 L100 194 L80 194 Z" fill="rgba(25,38,62,.95)" stroke="' + glow + '" stroke-width="1"/>' +
+      '<path d="M116 150 L132 150 L140 194 L120 194 Z" fill="rgba(16,26,44,.95)" stroke="' + glow + '" stroke-width="1"/>' +
+      '<rect x="' + (74 - dx*0.1) + '" y="190" width="30" height="8" rx="3" fill="' + glow + '" fill-opacity=".5"/>' +
+      '<rect x="' + (116 - dx*0.1) + '" y="190" width="30" height="8" rx="3" fill="' + glow + '" fill-opacity=".35"/>' +
+      '<path d="M110 126 L' + (110 + turn*0.7) + ' 156" stroke="' + glow + '" stroke-width="1" opacity=".6"/>' +
+      (face > 0.9 ? '<path d="M154 72 L168 58 L170 74 Z" fill="' + glow + '" fill-opacity=".8"/>' : '') +
+      '</g><text x="110" y="214" text-anchor="middle" font-size="10" fill="rgba(255,255,255,.45)" font-family="monospace">DRAG TO ROTATE</text></svg>';
+  }
+
+  function renderFighter() {
+    const f = FIGHTERS.find((x) => x.id === (ui.fighterPreview && ui.fighterPreview.id)) || activeFighter();
+    ui.fighterPreview = ui.fighterPreview || { id: f.id, rotY: -28, rotX: -10, dragging: false, px: 0, py: 0 };
+    ui.fighterPreview.id = f.id;
+    const owned = state.ownedFighters.includes(f.id);
+    const selected = state.fighterId === f.id;
+    const list = FIGHTERS.map((x) => {
+      const o = state.ownedFighters.includes(x.id);
+      const sel = state.fighterId === x.id;
+      return '<button class="fighter-pick ' + (x.id===f.id?'active':'') + ' ' + (o?'':'locked') + '" type="button" data-act="preview-fighter" data-id="' + x.id + '">' +
+        '<span class="fighter-pick-icon" style="color:' + x.color + '">' + x.icon + '</span>' +
+        '<span class="fighter-pick-name">' + esc(x.name) + '</span>' +
+        '<span class="fighter-pick-tag">' + (sel?'В БОЮ':(o?'ОТКРЫТ':x.price+'💰')) + '</span></button>';
+    }).join('');
+    const canBuy = (state.coins || 0) >= f.price;
+    const action = selected
+      ? '<button class="btn" type="button" disabled>Уже выбран</button>'
+      : owned
+        ? '<button class="btn primary" type="button" data-act="select-fighter" data-id="' + f.id + '">Выбрать бойца</button>'
+        : '<button class="btn primary" type="button" data-act="buy-fighter" data-id="' + f.id + '" ' + (canBuy ? '' : 'disabled') + '>' + (canBuy ? 'Купить за ' + f.price + ' 💰' : 'Нужно ' + f.price + ' 💰') + '</button>';
+    $('#view-fighter').innerHTML = '<div class="page-head"><div><p class="kicker">АНГАР БОЙЦОВ</p><h2>Боец</h2><p>Выбери бойца, покрути 3D-модель, прочитай историю. В бою можно переключать вид от 1-го/3-го лица.</p></div>' +
+      '<div class="head-meta"><span class="chip amber">МОНЕТЫ ' + (state.coins || 0) + '</span><span class="chip cyan">' + esc(activeFighter().name) + '</span></div></div>' +
+      '<section class="fighter-hangar"><div class="fighter-list">' + list + '</div>' +
+      '<div class="fighter-stage"><div class="stage-top"><span class="chip">3D-ПРОСМОТР</span><span class="chip cyan">' + esc(f.bonus.label) + '</span></div>' +
+      '<div class="model-wrap" id="fighterModel" data-rot-y="' + ui.fighterPreview.rotY + '" data-rot-x="' + ui.fighterPreview.rotX + '">' + fighterModelSvg(f, { size: 280, rotY: ui.fighterPreview.rotY, rotX: ui.fighterPreview.rotX }) + '</div>' +
+      '<div class="model-controls"><button class="btn small" type="button" data-act="rotate-fighter" data-dy="-15">◀</button><span class="muted-note">потяни мышью / кнопки</span><button class="btn small" type="button" data-act="rotate-fighter" data-dy="15">▶</button></div></div>' +
+      '<div class="fighter-hero-body"><p class="kicker">ПРОФИЛЬ</p><h3 style="margin:6px 0 8px;font-size:34px;color:' + f.color + '">' + esc(f.name) + '</h3>' +
+      '<p class="lead">Бонус: ' + esc(f.bonus.label) + '</p>' +
+      '<div class="story-block good"><b>Хорошая история</b><p>' + esc(f.storyGood) + '</p></div>' +
+      '<div class="story-block bad"><b>Плохая история</b><p>' + esc(f.storyBad) + '</p></div>' +
+      '<div class="hero-actions">' + action + '<button class="btn" type="button" data-view="shop">В магазин</button></div></div></section>';
+  }
   function renderShop() {
     const boosts = SHOP_ITEMS.filter((i) => i.type === 'boost' || i.type === 'energy' || i.type === 'heal' || i.type === 'title');
     const cards = boosts.map((item) => {
@@ -4180,17 +4259,7 @@
       '<section class="panel" style="margin-top:18px"><div class="panel-head"><h3>Бойцы / скины</h3><span>' + state.ownedFighters.length + ' / ' + FIGHTERS.length + '</span></div><div class="fighter-grid">' + fighterCards + '</div></section>';
   }
 
-  function renderFighter() {
-    const f = activeFighter();
-    $('#view-fighter').innerHTML = '<div class="page-head"><div><p class="kicker">ПРОФИЛЬ БОЙЦА</p><h2>Твой боец</h2><p>У каждого бойца свой скин, бонус и история. Можно выбрать любого открытого.</p></div>' +
-      '<div class="head-meta"><span class="chip amber">МОНЕТЫ ' + (state.coins || 0) + '</span><span class="chip cyan">' + esc(f.name) + '</span></div></div>' +
-      '<section class="fighter-hero"><div class="fighter-skin big" style="background:' + f.skin + '"><span class="fighter-icon" style="color:' + f.color + '">' + f.icon + '</span></div>' +
-      '<div class="fighter-hero-body"><p class="kicker">АКТИВНЫЙ БОЕЦ</p><h3 style="margin:6px 0 8px;font-size:34px">' + esc(f.name) + '</h3>' +
-      '<p class="lead">Бонус: ' + esc(f.bonus.label) + '</p>' +
-      '<div class="story-block good"><b>Хорошая история</b><p>' + esc(f.storyGood) + '</p></div>' +
-      '<div class="story-block bad"><b>Плохая история</b><p>' + esc(f.storyBad) + '</p></div>' +
-      '<div class="hero-actions"><button class="btn primary" type="button" data-view="shop">Открыть магазин</button></div></div></section>';
-  }
+
   function handleAction(action, element) {
     if (action === 'settings') openSettings();
     if (action === 'close-modal') closeModal();
@@ -4284,6 +4353,25 @@
     if (action === 'buy-item') buyItem(element.dataset.id);
     if (action === 'buy-fighter') buyFighter(element.dataset.id);
     if (action === 'select-fighter') selectFighter(element.dataset.id);
+    if (action === 'preview-fighter') {
+      const id = element.dataset.id;
+      if (FIGHTERS.some((f) => f.id === id)) {
+        ui.fighterPreview = ui.fighterPreview || { id, rotY: -28, rotX: -10, dragging: false, px: 0, py: 0 };
+        ui.fighterPreview.id = id;
+        renderFighter();
+      }
+    }
+    if (action === 'rotate-fighter') {
+      ui.fighterPreview = ui.fighterPreview || { id: state.fighterId || 'ronin', rotY: -28, rotX: -10, dragging: false, px: 0, py: 0 };
+      ui.fighterPreview.rotY = clamp((ui.fighterPreview.rotY || 0) + Number(element.dataset.dy || 0), -60, 60);
+      ui.fighterPreview.rotX = clamp((ui.fighterPreview.rotX || 0) + Number(element.dataset.dx || 0), -25, 25);
+      renderFighter();
+    }
+    if (action === 'battle-view') {
+      ui.battleView = element.dataset.view === 'first' ? 'first' : 'third';
+      if (ui.battle) renderBattleModal();
+      saveState();
+    }
     if (action === 'reveal-word') {
       ui.langReveal = !ui.langReveal;
       renderView('learn');
@@ -4304,6 +4392,32 @@
   }
 
   function bindEvents() {
+    document.addEventListener('pointerdown', (event) => {
+      const wrap = event.target.closest('#fighterModel');
+      if (!wrap) return;
+      ui.fighterPreview = ui.fighterPreview || { id: state.fighterId || 'ronin', rotY: -28, rotX: -10, dragging: false, px: 0, py: 0 };
+      ui.fighterPreview.dragging = true;
+      ui.fighterPreview.px = event.clientX;
+      ui.fighterPreview.py = event.clientY;
+      wrap.setPointerCapture && wrap.setPointerCapture(event.pointerId);
+    });
+    document.addEventListener('pointermove', (event) => {
+      const fp = ui.fighterPreview;
+      if (!fp || !fp.dragging) return;
+      const dx = event.clientX - fp.px;
+      const dy = event.clientY - fp.py;
+      fp.px = event.clientX; fp.py = event.clientY;
+      fp.rotY = clamp((fp.rotY || 0) + dx * 0.35, -60, 60);
+      fp.rotX = clamp((fp.rotX || 0) + dy * 0.25, -25, 25);
+      const wrap = $('#fighterModel');
+      if (wrap) {
+        const fighter = FIGHTERS.find((x) => x.id === fp.id) || activeFighter();
+        wrap.innerHTML = fighterModelSvg(fighter, { size: 280, rotY: fp.rotY, rotX: fp.rotX });
+      }
+    });
+    const stopDrag = () => { if (ui.fighterPreview) ui.fighterPreview.dragging = false; };
+    document.addEventListener('pointerup', stopDrag);
+    document.addEventListener('pointercancel', stopDrag);
     document.addEventListener('click', (event) => {
       const viewButton = event.target.closest('[data-view]');
       if (viewButton) {
