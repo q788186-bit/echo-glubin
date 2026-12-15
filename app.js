@@ -4686,7 +4686,60 @@
       try { setTimeout(() => { try { fighter3d.snapshots[f.id] = renderer.domElement.toDataURL('image/png'); } catch(e) {} }, 300); } catch(e) {}
     }).catch((err) => {
       console.error('3D model load failed', err);
-      container.innerHTML = '<div class="model-loading bad">3D-модель не загрузилась. Проверь интернет/CDN и обнови страницу.</div>';
+      mountFallbackFighter3D(container, f);
+    });
+  }
+
+  function mountFallbackFighter3D(container, f) {
+    const mountId = fighter3d.mountId;
+    loadThree().then(({ THREE }) => {
+      if (!container.isConnected || mountId !== fighter3d.mountId) return;
+      container.innerHTML = '';
+      const width = container.clientWidth || 420;
+      const height = container.clientHeight || 360;
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(width, height);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      container.appendChild(renderer.domElement);
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
+      scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+      const key = new THREE.DirectionalLight(0xffffff, 1.1); key.position.set(3,5,4); scene.add(key);
+      const rim = new THREE.DirectionalLight(new THREE.Color(f.color || '#58f5cf'), 1.2); rim.position.set(-4,3,-3); scene.add(rim);
+      const floor = new THREE.Mesh(new THREE.CircleGeometry(1.3,48), new THREE.MeshStandardMaterial({ color:0x0f1626, roughness:0.9 }));
+      floor.rotation.x = -Math.PI/2; floor.position.y = 0; scene.add(floor);
+      const ring = new THREE.Mesh(new THREE.RingGeometry(1.15,1.24,64), new THREE.MeshBasicMaterial({ color:new THREE.Color(f.color || '#58f5cf'), transparent:true, opacity:.65, side:THREE.DoubleSide }));
+      ring.rotation.x = -Math.PI/2; ring.position.y = 0.01; scene.add(ring);
+      const model = makeHumanoid(THREE, f);
+      model.position.y = 0; scene.add(model);
+      const st = { yaw: Math.PI*0.85, pitch:0.12, dist:3.8, dragging:false, px:0, py:0, targetY:1.15 };
+      const applyCam = () => {
+        const pitch = clamp(st.pitch, -0.35, 1.1);
+        const y = st.targetY + Math.sin(pitch)*st.dist*0.35;
+        const r = Math.cos(pitch)*st.dist;
+        camera.position.set(Math.sin(st.yaw)*r, y, Math.cos(st.yaw)*r);
+        camera.lookAt(0, st.targetY, 0);
+      };
+      applyCam();
+      const dom = renderer.domElement;
+      dom.style.touchAction = 'none';
+      dom.addEventListener('pointerdown',(e)=>{ st.dragging=true; st.px=e.clientX; st.py=e.clientY; dom.setPointerCapture && dom.setPointerCapture(e.pointerId); });
+      dom.addEventListener('pointermove',(e)=>{ if(!st.dragging) return; st.yaw -= (e.clientX-st.px)*0.01; st.px=e.clientX; st.pitch=clamp(st.pitch+(e.clientY-st.py)*0.008,-0.35,1.1); st.py=e.clientY; applyCam(); });
+      const up=()=>{ st.dragging=false; }; dom.addEventListener('pointerup',up); dom.addEventListener('pointerleave',up);
+      dom.addEventListener('wheel',(e)=>{ e.preventDefault(); st.dist=clamp(st.dist+(e.deltaY>0?0.2:-0.2),2.2,6.5); applyCam(); },{passive:false});
+      const clock = new THREE.Clock();
+      const tick=()=>{
+        if (!fighter3d.viewer || fighter3d.viewer.renderer !== renderer) return;
+        ring.material.opacity = .45 + (Math.sin(clock.elapsedTime*2.2)+1)*.15;
+        renderer.render(scene,camera);
+        fighter3d.viewer.raf = requestAnimationFrame(tick);
+      };
+      fighter3d.viewer = { renderer, scene, camera, model, ring, raf:0, ro:null, st, applyCam, mixer:null };
+      tick();
+      try { setTimeout(()=>{ try { fighter3d.snapshots[f.id] = renderer.domElement.toDataURL('image/png'); } catch(e) {} }, 300); } catch(e) {}
+    }).catch(() => {
+      container.innerHTML = '<div class="model-loading bad">3D не загрузился. Проверь доступ к CDN и обнови страницу.</div>';
     });
   }
 
