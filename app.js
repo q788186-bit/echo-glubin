@@ -1198,27 +1198,27 @@
 
 
   const FIGHTERS = [
-    { id:'ronin', name:'Кай Ронин', icon:'⚔', color:'#58f5cf', price:0, bonus:{label:'Баланс', xp:1, str:1, code:1},
+    { id:'ronin', name:'Кай Ронин', icon:'⚔', color:'#58f5cf', bodyColor:'#e0c2a0', skinColor:'#2a5a52', skin2Color:'#162826', price:0, bonus:{label:'Баланс', xp:1, str:1, code:1},
       storyGood:'Бывший курьер, который помогал людям в районе и учился по ночам, чтобы выбраться из хаоса.',
       storyBad:'Когда город сломался, он потерял команду и долго винил себя за чужие ошибки.',
       skin:'linear-gradient(145deg,#112c2a,#0a1518 55%,#163f3b)' },
-    { id:'nova', name:'Нова Лис', icon:'✦', color:'#a78bfa', price:350, bonus:{label:'Разум/языки', xp:1.1, lang:1.2},
+    { id:'nova', name:'Нова Лис', icon:'✦', color:'#a78bfa', bodyColor:'#e8c8b0', skinColor:'#4a3a78', skin2Color:'#1a1430', price:350, bonus:{label:'Разум/языки', xp:1.1, lang:1.2},
       storyGood:'Самоучка-лингвистка, которая бесплатно учила детей читать и верила в знания.',
       storyBad:'Её выгнали из академии за то, что она взломала закрытую базу, чтобы доказать коррупцию.',
       skin:'linear-gradient(145deg,#26163f,#120d22 55%,#4b2d72)' },
-    { id:'brick', name:'Брик Шторм', icon:'⬣', color:'#ff8a6b', price:350, bonus:{label:'Сила', xp:1, str:1.25},
+    { id:'brick', name:'Брик Шторм', icon:'⬣', color:'#ff8a6b', bodyColor:'#cfa07a', skinColor:'#6a4a2a', skin2Color:'#2a1d14', price:350, bonus:{label:'Сила', xp:1, str:1.25},
       storyGood:'Работал спасателем и вытаскивал людей из завалов после штормов.',
       storyBad:'После предательства подрядчика потерял дом и стал драться на подпольных аренах.',
       skin:'linear-gradient(145deg,#3a1c16,#180d0c 55%,#7a3326)' },
-    { id:'glitch', name:'Глитч', icon:'⌁', color:'#6ee7ff', price:500, bonus:{label:'Код', xp:1.05, code:1.3},
+    { id:'glitch', name:'Глитч', icon:'⌁', color:'#6ee7ff', bodyColor:'#d8b8c8', skinColor:'#2a5672', skin2Color:'#0f1f2e', price:500, bonus:{label:'Код', xp:1.05, code:1.3},
       storyGood:'Создавал бесплатные инструменты для маленьких школ и мечтал открыть доступ к образованию.',
       storyBad:'Его проект украли корпорации, а имя стерли из документов — так появился Глитч.',
       skin:'linear-gradient(145deg,#10283a,#08131d 55%,#1f5674)' },
-    { id:'mira', name:'Мира Сейв', icon:'✚', color:'#58f5cf', price:450, bonus:{label:'Выносливость', xp:1, end:1.25},
+    { id:'mira', name:'Мира Сейв', icon:'✚', color:'#7dffb2', bodyColor:'#e6ccb8', skinColor:'#2f6a56', skin2Color:'#16241a', price:450, bonus:{label:'Выносливость', xp:1, end:1.25},
       storyGood:'Медик-волонтёр, которая держала людей в строю, когда системы здравоохранения рухнули.',
       storyBad:'Она не смогла спасти близкого человека из-за нехватки ресурсов и теперь винит систему.',
       skin:'linear-gradient(145deg,#12322a,#091614 55%,#1f6a58)' },
-    { id:'shade', name:'Шейд', icon:'◈', color:'#f472b6', price:700, bonus:{label:'Дисциплина/XP', xp:1.2, dis:1.15},
+    { id:'shade', name:'Шейд', icon:'◈', color:'#f472b6', bodyColor:'#d6c0aa', skinColor:'#5a3a72', skin2Color:'#1a1430', price:700, bonus:{label:'Дисциплина/XP', xp:1.2, dis:1.15},
       storyGood:'Когда-то он защищал слабых в подпольных районах и верил, что порядок можно построить честно.',
       storyBad:'Выбрал тёмные сделки ради выживания и долго жил чужими приказами, пока не сбежал.',
       skin:'linear-gradient(145deg,#34142c,#170a16 55%,#6d2457)' }
@@ -2060,6 +2060,7 @@
 
   function renderView(view) {
     const target = view || ui.view;
+    if (target !== 'fighter') disposeViewer();
     $$('.view').forEach((section) => {
       section.classList.toggle('active', section.id === 'view-' + target);
     });
@@ -3759,6 +3760,27 @@
     renderBattleModal();
   }
 
+  function fighterMini(f, opts) {
+    opts = opts || {};
+    const size = opts.size || 170;
+    const back = !!opts.back;
+    const pose = opts.pose || 'idle';
+    const snap = !back && fighter3d.snapshots && fighter3d.snapshots[f.id];
+    if (snap) return '<img class="arena-hero-img ' + (opts.cls||'') + '" src="' + snap + '" alt="' + esc(f.name) + '" style="width:' + size + 'px;height:' + Math.round(size*1.15) + 'px;object-fit:contain;">';
+    const c = f.color || '#58f5cf';
+    const s = f.skinColor || '#2a5a52';
+    const s2 = f.skin2Color || '#162826';
+    const skin = f.bodyColor || '#d8b08a';
+    return '<div class="mini-human ' + (back?'back':'front') + ' ' + (opts.cls||'') + '" style="--c:' + c + ';--s:' + s + ';--s2:' + s2 + ';--skin:' + skin + ';width:' + size + 'px;height:' + Math.round(size*1.2) + 'px">' +
+      '<div class="mh-shadow"></div>' +
+      '<div class="mh-head"></div>' + (back ? '' : '<div class="mh-face"><i></i><i></i></div>') +
+      '<div class="mh-neck"></div><div class="mh-torso"><div class="mh-core"></div></div>' +
+      '<div class="mh-arm l"></div><div class="mh-arm r"></div>' +
+      '<div class="mh-leg l"></div><div class="mh-leg r"></div>' +
+      '<div class="mh-boot l"></div><div class="mh-boot r"></div>' +
+      '</div>';
+  }
+
   function renderBattleModal() {
     const battle = ui.battle;
     if (!battle) return;
@@ -3775,10 +3797,10 @@
     }).join('');
     const f = activeFighter();
     const view = ui.battleView === 'first' ? 'first' : 'third';
-    const bossModel = fighterModelSvg({id:'boss'+battle.boss.id,name:battle.boss.name,color:'#ff6b81',icon:battle.boss.sym}, {size: view==='first'?170:150, rotY: view==='first'?0:-12, rotX:-6});
-    const heroModel = fighterModelSvg(f, {size: view==='first'?120:150, rotY: view==='first'?8:22, rotX:-4});
+    const bossModel = fighterMini({id:'boss'+battle.boss.id,name:battle.boss.name,color:'#ff6b81',bodyColor:'#8a6a6a',skinColor:'#5a2230',skin2Color:'#2a1018',icon:battle.boss.sym}, {size: view==='first'?190:165, cls:'boss-model'});
+    const heroModel = fighterMini(f, {size: view==='first'?170:165, back: view==='first', cls:'hero-model'});
     const arena = view === 'first'
-      ? '<div class="battle-arena first"><div class="arena-fp"><div class="fp-hud"><span class="chip red">ВИД: 1-Е ЛИЦО</span><span class="chip">' + esc(f.name) + '</span></div><div class="fp-weapon" style="--glow:' + f.color + '"></div><div class="fp-boss">' + bossModel + '<div class="arena-name red">' + esc(battle.boss.name) + '</div></div></div></div>'
+      ? '<div class="battle-arena first"><div class="arena-fp"><div class="fp-hud"><span class="chip red">ВИД: 1-Е ЛИЦО</span><span class="chip">' + esc(f.name) + '</span></div><div class="fp-shoulders">' + heroModel + '</div><div class="fp-boss">' + bossModel + '<div class="arena-name red">' + esc(battle.boss.name) + '</div></div></div></div>'
       : '<div class="battle-arena third"><div class="arena-side hero"><div class="arena-name" style="color:' + f.color + '">' + esc(f.name) + '</div>' + heroModel + '</div><div class="arena-vs">VS</div><div class="arena-side boss"><div class="arena-name red">' + esc(battle.boss.name) + '</div>' + bossModel + '</div></div>';
     const viewBtns = '<div class="view-switch"><button class="tab ' + (view==='third'?'active':'') + '" type="button" data-act="battle-view" data-view="third">3-е лицо</button><button class="tab ' + (view==='first'?'active':'') + '" type="button" data-act="battle-view" data-view="first">1-е лицо</button></div>';
     const questionBlock = battle.over
@@ -4165,45 +4187,200 @@
   }
 
 
-  function fighterModelSvg(f, opts) {
-    opts = opts || {};
-    const size = opts.size || 220;
-    const rotY = (opts.rotY == null ? -28 : opts.rotY);
-    const rotX = (opts.rotX == null ? -10 : opts.rotX);
-    const tilt = clamp(rotX, -25, 25);
-    const turn = clamp(rotY, -45, 45);
-    const dx = turn * 0.8;
-    const dy = tilt * 0.35;
-    const face = turn > -5 ? 1 : 0.75;
-    const glow = f.color || '#58f5cf';
-    const id = 'g' + f.id + Math.floor(Math.random()*100000);
-    const shadow = 92 + dy * 0.3;
-    return '<svg class="fighter-svg" width="' + size + '" height="' + size + '" viewBox="0 0 220 220" aria-label="' + esc(f.name) + '">' +
-      '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="' + glow + '" stop-opacity=".95"/><stop offset="100%" stop-color="#1a2238" stop-opacity=".95"/></linearGradient>' +
-      '<filter id="glow' + id + '"><feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="' + glow + '" flood-opacity=".7"/></filter></defs>' +
-      '<ellipse cx="110" cy="' + shadow + '" rx="58" ry="14" fill="rgba(0,0,0,.35)"/>' +
-      '<g transform="translate(' + dx + ' ' + dy + ')" filter="url(#glow' + id + ')">' +
-      '<path d="M78 60 L142 60 L150 96 L110 118 L70 96 Z" fill="url(#' + id + ')" stroke="' + glow + '" stroke-width="1.5"/>' +
-      '<path d="M70 96 L110 118 L150 96 L150 150 L110 170 L70 150 Z" fill="rgba(20,30,52,.92)" stroke="' + glow + '" stroke-width="1.5"/>' +
-      '<path d="M110 118 L150 96 L150 150 L110 170 Z" fill="rgba(0,0,0,.18)"/>' +
-      '<path d="M92 60 L110 46 L128 60 Z" fill="' + glow + '" fill-opacity=".28" stroke="' + glow + '" stroke-width="1"/>' +
-      '<circle cx="' + (98 + dx*0.15) + '" cy="82" r="5" fill="#0b1020"/><circle cx="' + (122 + dx*0.15) + '" cy="82" r="5" fill="#0b1020"/>' +
-      '<circle cx="' + (99 + dx*0.15) + '" cy="81" r="2" fill="' + glow + '"/><circle cx="' + (123 + dx*0.15) + '" cy="81" r="2" fill="' + glow + '"/>' +
-      '<rect x="96" y="96" width="28" height="5" rx="2" fill="' + glow + '" fill-opacity=".6"/>' +
-      '<path d="M70 102 L48 132 L62 140 L82 118 Z" fill="rgba(25,38,62,.95)" stroke="' + glow + '" stroke-width="1"/>' +
-      '<path d="M150 102 L172 132 L158 140 L138 118 Z" fill="rgba(16,26,44,.95)" stroke="' + glow + '" stroke-width="1"/>' +
-      '<path d="M88 150 L104 150 L100 194 L80 194 Z" fill="rgba(25,38,62,.95)" stroke="' + glow + '" stroke-width="1"/>' +
-      '<path d="M116 150 L132 150 L140 194 L120 194 Z" fill="rgba(16,26,44,.95)" stroke="' + glow + '" stroke-width="1"/>' +
-      '<rect x="' + (74 - dx*0.1) + '" y="190" width="30" height="8" rx="3" fill="' + glow + '" fill-opacity=".5"/>' +
-      '<rect x="' + (116 - dx*0.1) + '" y="190" width="30" height="8" rx="3" fill="' + glow + '" fill-opacity=".35"/>' +
-      '<path d="M110 126 L' + (110 + turn*0.7) + ' 156" stroke="' + glow + '" stroke-width="1" opacity=".6"/>' +
-      (face > 0.9 ? '<path d="M154 72 L168 58 L170 74 Z" fill="' + glow + '" fill-opacity=".8"/>' : '') +
-      '</g><text x="110" y="214" text-anchor="middle" font-size="10" fill="rgba(255,255,255,.45)" font-family="monospace">DRAG TO ROTATE</text></svg>';
+  const fighter3d = { THREE: null, loading: null, viewer: null, snapshots: {}, mountId: 0 };
+
+  function loadThree() {
+    if (fighter3d.THREE) return Promise.resolve(fighter3d.THREE);
+    if (fighter3d.loading) return fighter3d.loading;
+    fighter3d.loading = import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js')
+      .then((mod) => { fighter3d.THREE = mod; fighter3d.loading = null; return mod; })
+      .catch((err) => { fighter3d.loading = null; throw err; });
+    return fighter3d.loading;
+  }
+
+  function disposeViewer() {
+    const v = fighter3d.viewer;
+    if (!v) return;
+    try { cancelAnimationFrame(v.raf); } catch (e) {}
+    try { v.ro.disconnect(); } catch (e) {}
+    try { v.renderer.dispose(); } catch (e) {}
+    try { v.renderer.forceContextLoss(); } catch (e) {}
+    if (v.renderer.domElement && v.renderer.domElement.parentNode) v.renderer.domElement.parentNode.removeChild(v.renderer.domElement);
+    fighter3d.viewer = null;
+  }
+
+  function makeHumanoid(THREE, f) {
+    const group = new THREE.Group();
+    const glow = new THREE.Color(f.color || '#58f5cf');
+    const suit = new THREE.Color(f.skinColor || '#2a3348');
+    const suit2 = new THREE.Color(f.skin2Color || '#161c2b');
+    const skin = new THREE.Color(f.bodyColor || '#d8b08a');
+    const metal = new THREE.MeshStandardMaterial({ color: suit, metalness: 0.45, roughness: 0.45 });
+    const metal2 = new THREE.MeshStandardMaterial({ color: suit2, metalness: 0.55, roughness: 0.35 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: skin, metalness: 0.1, roughness: 0.65 });
+    const glowMat = new THREE.MeshStandardMaterial({ color: glow, emissive: glow, emissiveIntensity: 1.2, metalness: 0.2, roughness: 0.2 });
+
+    const box = (w,h,d,mat,x,y,z,rx,ry,rz) => { const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat); m.position.set(x,y,z); if(rx)m.rotation.x=rx; if(ry)m.rotation.y=ry; if(rz)m.rotation.z=rz; m.castShadow=true; m.receiveShadow=true; group.add(m); return m; };
+    const cyl = (rt,rb,h,seg,mat,x,y,z,rx) => { const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),mat); m.position.set(x,y,z); if(rx)m.rotation.x=rx; m.castShadow=true; m.receiveShadow=true; group.add(m); return m; };
+    const sph = (r,sw,sh,mat,x,y,z,sx,sy,sz) => { const m=new THREE.Mesh(new THREE.SphereGeometry(r,sw,sh),mat); m.position.set(x,y,z); if(sx)m.scale.set(sx,sy,sz); m.castShadow=true; m.receiveShadow=true; group.add(m); return m; };
+
+    // legs
+    box(0.34,0.72,0.30,metal2,-0.22,0.72,0);
+    box(0.34,0.72,0.30,metal2, 0.22,0.72,0);
+    box(0.28,0.62,0.26,metal,-0.22,0.12,0.02);
+    box(0.28,0.62,0.26,metal, 0.22,0.12,0.02);
+    box(0.30,0.16,0.50,metal2,-0.22,-0.22,0.10);
+    box(0.30,0.16,0.50,metal2, 0.22,-0.22,0.10);
+    // hips/torso
+    box(0.72,0.28,0.40,metal2,0,1.16,0);
+    box(0.78,0.72,0.46,metal,0,1.66,0);
+    box(0.62,0.22,0.36,metal2,0,2.04,0);
+    box(0.20,0.55,0.10,glowMat,0,1.64,0.24); // chest core
+    // shoulders/arms
+    sph(0.18,16,16,metal2,-0.52,1.96,0);
+    sph(0.18,16,16,metal2, 0.52,1.96,0);
+    box(0.24,0.58,0.24,metal,-0.62,1.56,0,0,0,0.12);
+    box(0.24,0.58,0.24,metal, 0.62,1.56,0,0,0,-0.12);
+    box(0.20,0.52,0.20,metal2,-0.72,1.02,0.04,0,0,0.08);
+    box(0.20,0.52,0.20,metal2, 0.72,1.02,0.04,0,0,-0.08);
+    sph(0.13,14,14,skinMat,-0.74,0.72,0.06);
+    sph(0.13,14,14,skinMat, 0.74,0.72,0.06);
+    // neck/head
+    cyl(0.12,0.15,0.18,12,skinMat,0,2.24,0);
+    sph(0.30,20,20,skinMat,0,2.56,0.02,1,1.05,0.95);
+    // hair/helmet
+    box(0.62,0.22,0.62,metal2,0,2.82,0);
+    box(0.64,0.18,0.30,metal2,0,2.66,-0.18);
+    // face
+    box(0.12,0.05,0.04,glowMat,-0.10,2.58,0.30);
+    box(0.12,0.05,0.04,glowMat, 0.10,2.58,0.30);
+    box(0.18,0.03,0.03,metal2,0,2.44,0.30);
+    // belt/detail
+    box(0.84,0.12,0.50,metal2,0,1.02,0);
+    box(0.16,0.10,0.10,glowMat,0,1.02,0.24);
+
+    // unique prop per fighter
+    if (f.id === 'ronin') {
+      box(0.08,1.5,0.08,metal2,0.92,1.65,-0.18,0.2,0,-0.45);
+      box(0.18,0.08,0.28,metal,0.92,1.0,-0.18,0.2,0,-0.45);
+    } else if (f.id === 'nova') {
+      sph(0.28,20,20,new THREE.MeshStandardMaterial({color:glow,emissive:glow,emissiveIntensity:.8,transparent:true,opacity:.35}), -0.95,1.35,0.1);
+      cyl(0.03,0.03,0.9,8,glowMat,-0.92,1.45,0.05,0.35);
+    } else if (f.id === 'brick') {
+      box(0.55,0.35,0.55,metal2,-0.95,1.45,0);
+      box(0.55,0.35,0.55,metal2,0.95,1.45,0);
+    } else if (f.id === 'glitch') {
+      box(0.9,0.08,0.45,metal2,0,2.1,-0.35);
+      box(0.08,0.7,0.08,glowMat,-0.95,1.45,0);
+      box(0.35,0.08,0.35,glowMat,-0.95,1.82,0);
+    } else if (f.id === 'mira') {
+      box(0.42,0.50,0.28,metal2,-0.05,1.25,-0.35);
+      box(0.18,0.06,0.02,glowMat,-0.05,1.35,-0.20);
+      box(0.06,0.18,0.02,glowMat,-0.05,1.35,-0.20);
+    } else if (f.id === 'shade') {
+      box(1.1,0.9,0.06,metal2,0,1.55,-0.35,0.12,0,0);
+      box(0.1,1.1,0.1,metal2,0.92,1.4,-0.05,0.15,0,-0.35);
+      box(0.28,0.06,0.06,glowMat,0.96,0.92,0.0,0.15,0,-0.35);
+    }
+
+    group.position.y = 0.25;
+    return group;
+  }
+
+  function mountFighter3D(container, f) {
+    disposeViewer();
+    if (!container) return;
+    const mountId = ++fighter3d.mountId;
+    container.innerHTML = '<div class="model-loading">Загрузка 3D...</div>';
+    loadThree().then((THREE) => {
+      if (!container.isConnected || mountId !== fighter3d.mountId) return;
+      container.innerHTML = '';
+      const width = container.clientWidth || 420;
+      const height = container.clientHeight || 360;
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(width, height);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      container.appendChild(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
+      camera.position.set(0, 1.8, 5.2);
+      camera.lookAt(0, 1.4, 0);
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+      const key = new THREE.DirectionalLight(0xffffff, 1.1); key.position.set(3,5,4); scene.add(key);
+      const rim = new THREE.DirectionalLight(new THREE.Color(f.color || '#58f5cf'), 1.1); rim.position.set(-4,3,-3); scene.add(rim);
+      const fill = new THREE.DirectionalLight(0x8899ff, 0.35); fill.position.set(0,2,4); scene.add(fill);
+
+      const floorGeo = new THREE.CircleGeometry(1.6, 48);
+      const floorMat = new THREE.MeshStandardMaterial({ color: 0x0f1626, metalness: 0.2, roughness: 0.9 });
+      const floor = new THREE.Mesh(floorGeo, floorMat); floor.rotation.x = -Math.PI/2; floor.position.y = -0.05; floor.receiveShadow = true; scene.add(floor);
+      const ringGeo = new THREE.RingGeometry(1.45, 1.55, 64);
+      const ringMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(f.color || '#58f5cf'), transparent: true, opacity: 0.7, side: THREE.DoubleSide });
+      const ring = new THREE.Mesh(ringGeo, ringMat); ring.rotation.x = -Math.PI/2; ring.position.y = -0.04; scene.add(ring);
+
+      const model = makeHumanoid(THREE, f);
+      scene.add(model);
+
+      const st = { yaw: -0.55, pitch: 0.15, dist: 5.2, dragging:false, px:0, py:0, targetY: 1.35 };
+      const applyCam = () => {
+        const pitch = clamp(st.pitch, -0.2, 1.15);
+        const y = st.targetY + Math.sin(pitch) * st.dist * 0.35;
+        const r = Math.cos(pitch) * st.dist;
+        camera.position.set(Math.sin(st.yaw)*r, y, Math.cos(st.yaw)*r);
+        camera.lookAt(0, st.targetY, 0);
+      };
+      applyCam();
+
+      const dom = renderer.domElement;
+      dom.style.touchAction = 'none';
+      dom.addEventListener('pointerdown', (e) => { st.dragging=true; st.px=e.clientX; st.py=e.clientY; dom.setPointerCapture && dom.setPointerCapture(e.pointerId); });
+      dom.addEventListener('pointermove', (e) => { if(!st.dragging) return; const dx=e.clientX-st.px, dy=e.clientY-st.py; st.px=e.clientX; st.py=e.clientY; st.yaw -= dx*0.01; st.pitch = clamp(st.pitch + dy*0.008, -0.2, 1.15); applyCam(); });
+      const up = () => { st.dragging=false; }; dom.addEventListener('pointerup', up); dom.addEventListener('pointerleave', up);
+      dom.addEventListener('wheel', (e) => { e.preventDefault(); st.dist = clamp(st.dist + (e.deltaY>0?0.25:-0.25), 3.2, 8); applyCam(); }, {passive:false});
+
+      const ro = new ResizeObserver(() => {
+        if (!container.isConnected) return;
+        const w = container.clientWidth || 420; const h = container.clientHeight || 360;
+        camera.aspect = w/h; camera.updateProjectionMatrix(); renderer.setSize(w,h);
+      });
+      ro.observe(container);
+
+      const clock = new THREE.Clock();
+      const tick = () => {
+        if (!fighter3d.viewer || fighter3d.viewer.renderer !== renderer) return;
+        const t = clock.getElapsedTime();
+        model.position.y = 0.25 + Math.sin(t*1.8)*0.01;
+        ring.material.opacity = 0.45 + (Math.sin(t*2.2)+1)*0.15;
+        renderer.render(scene, camera);
+        fighter3d.viewer.raf = requestAnimationFrame(tick);
+      };
+      fighter3d.viewer = { renderer, scene, camera, model, ring, raf: 0, ro, st, applyCam };
+      tick();
+      // save snapshot for battle
+      try { setTimeout(() => { try { fighter3d.snapshots[f.id] = renderer.domElement.toDataURL('image/png'); } catch(e) {} }, 120); } catch(e) {}
+    }).catch(() => {
+      container.innerHTML = '<div class="model-loading bad">3D не загрузился (нет доступа к CDN). Обнови страницу.</div>';
+    });
+  }
+
+  function setFighterCam(preset) {
+    const v = fighter3d.viewer;
+    if (!v) return;
+    const p = preset;
+    if (p === 'front') { v.st.yaw = 0; v.st.pitch = 0.15; v.st.dist = 5.2; v.st.targetY = 1.35; }
+    else if (p === 'back') { v.st.yaw = Math.PI; v.st.pitch = 0.15; v.st.dist = 5.2; v.st.targetY = 1.35; }
+    else if (p === 'left') { v.st.yaw = Math.PI/2; v.st.pitch = 0.15; v.st.dist = 5.2; v.st.targetY = 1.35; }
+    else if (p === 'right') { v.st.yaw = -Math.PI/2; v.st.pitch = 0.15; v.st.dist = 5.2; v.st.targetY = 1.35; }
+    else if (p === 'top') { v.st.yaw = 0; v.st.pitch = 1.05; v.st.dist = 5.6; v.st.targetY = 1.0; }
+    else if (p === 'bottom') { v.st.yaw = 0.4; v.st.pitch = -0.18; v.st.dist = 5.4; v.st.targetY = 0.8; }
+    v.applyCam();
   }
 
   function renderFighter() {
     const f = FIGHTERS.find((x) => x.id === (ui.fighterPreview && ui.fighterPreview.id)) || activeFighter();
-    ui.fighterPreview = ui.fighterPreview || { id: f.id, rotY: -28, rotX: -10, dragging: false, px: 0, py: 0 };
+    ui.fighterPreview = ui.fighterPreview || { id: f.id };
     ui.fighterPreview.id = f.id;
     const owned = state.ownedFighters.includes(f.id);
     const selected = state.fighterId === f.id;
@@ -4221,17 +4398,26 @@
       : owned
         ? '<button class="btn primary" type="button" data-act="select-fighter" data-id="' + f.id + '">Выбрать бойца</button>'
         : '<button class="btn primary" type="button" data-act="buy-fighter" data-id="' + f.id + '" ' + (canBuy ? '' : 'disabled') + '>' + (canBuy ? 'Купить за ' + f.price + ' 💰' : 'Нужно ' + f.price + ' 💰') + '</button>';
-    $('#view-fighter').innerHTML = '<div class="page-head"><div><p class="kicker">АНГАР БОЙЦОВ</p><h2>Боец</h2><p>Выбери бойца, покрути 3D-модель, прочитай историю. В бою можно переключать вид от 1-го/3-го лица.</p></div>' +
+    $('#view-fighter').innerHTML = '<div class="page-head"><div><p class="kicker">АНГАР БОЙЦОВ</p><h2>Боец</h2><p>3D-модель человека-бойца. Крути мышью, приближай колесом, смотри спереди/сзади/сверху.</p></div>' +
       '<div class="head-meta"><span class="chip amber">МОНЕТЫ ' + (state.coins || 0) + '</span><span class="chip cyan">' + esc(activeFighter().name) + '</span></div></div>' +
       '<section class="fighter-hangar"><div class="fighter-list">' + list + '</div>' +
-      '<div class="fighter-stage"><div class="stage-top"><span class="chip">3D-ПРОСМОТР</span><span class="chip cyan">' + esc(f.bonus.label) + '</span></div>' +
-      '<div class="model-wrap" id="fighterModel" data-rot-y="' + ui.fighterPreview.rotY + '" data-rot-x="' + ui.fighterPreview.rotX + '">' + fighterModelSvg(f, { size: 280, rotY: ui.fighterPreview.rotY, rotX: ui.fighterPreview.rotX }) + '</div>' +
-      '<div class="model-controls"><button class="btn small" type="button" data-act="rotate-fighter" data-dy="-15">◀</button><span class="muted-note">потяни мышью / кнопки</span><button class="btn small" type="button" data-act="rotate-fighter" data-dy="15">▶</button></div></div>' +
+      '<div class="fighter-stage"><div class="stage-top"><span class="chip">3D-МОДЕЛЬ</span><span class="chip cyan">' + esc(f.bonus.label) + '</span></div>' +
+      '<div class="model-3d" id="fighterModel3d" aria-label="3D модель бойца"></div>' +
+      '<div class="model-controls cam-controls">' +
+        '<button class="btn small" type="button" data-act="cam-fighter" data-cam="front">Спереди</button>' +
+        '<button class="btn small" type="button" data-act="cam-fighter" data-cam="back">Сзади</button>' +
+        '<button class="btn small" type="button" data-act="cam-fighter" data-cam="left">Слева</button>' +
+        '<button class="btn small" type="button" data-act="cam-fighter" data-cam="right">Справа</button>' +
+        '<button class="btn small" type="button" data-act="cam-fighter" data-cam="top">Сверху</button>' +
+        '<button class="btn small" type="button" data-act="cam-fighter" data-cam="bottom">Снизу</button>' +
+      '</div><p class="muted-note">Мышь: вращение. Колесо: приблизить/отдалить.</p></div>' +
       '<div class="fighter-hero-body"><p class="kicker">ПРОФИЛЬ</p><h3 style="margin:6px 0 8px;font-size:34px;color:' + f.color + '">' + esc(f.name) + '</h3>' +
       '<p class="lead">Бонус: ' + esc(f.bonus.label) + '</p>' +
       '<div class="story-block good"><b>Хорошая история</b><p>' + esc(f.storyGood) + '</p></div>' +
       '<div class="story-block bad"><b>Плохая история</b><p>' + esc(f.storyBad) + '</p></div>' +
       '<div class="hero-actions">' + action + '<button class="btn" type="button" data-view="shop">В магазин</button></div></div></section>';
+    const mount = document.getElementById('fighterModel3d');
+    mountFighter3D(mount, f);
   }
   function renderShop() {
     const boosts = SHOP_ITEMS.filter((i) => i.type === 'boost' || i.type === 'energy' || i.type === 'heal' || i.type === 'title');
@@ -4356,16 +4542,13 @@
     if (action === 'preview-fighter') {
       const id = element.dataset.id;
       if (FIGHTERS.some((f) => f.id === id)) {
-        ui.fighterPreview = ui.fighterPreview || { id, rotY: -28, rotX: -10, dragging: false, px: 0, py: 0 };
+        ui.fighterPreview = ui.fighterPreview || { id };
         ui.fighterPreview.id = id;
         renderFighter();
       }
     }
-    if (action === 'rotate-fighter') {
-      ui.fighterPreview = ui.fighterPreview || { id: state.fighterId || 'ronin', rotY: -28, rotX: -10, dragging: false, px: 0, py: 0 };
-      ui.fighterPreview.rotY = clamp((ui.fighterPreview.rotY || 0) + Number(element.dataset.dy || 0), -60, 60);
-      ui.fighterPreview.rotX = clamp((ui.fighterPreview.rotX || 0) + Number(element.dataset.dx || 0), -25, 25);
-      renderFighter();
+    if (action === 'cam-fighter') {
+      setFighterCam(element.dataset.cam || 'front');
     }
     if (action === 'battle-view') {
       ui.battleView = element.dataset.view === 'first' ? 'first' : 'third';
@@ -4392,32 +4575,6 @@
   }
 
   function bindEvents() {
-    document.addEventListener('pointerdown', (event) => {
-      const wrap = event.target.closest('#fighterModel');
-      if (!wrap) return;
-      ui.fighterPreview = ui.fighterPreview || { id: state.fighterId || 'ronin', rotY: -28, rotX: -10, dragging: false, px: 0, py: 0 };
-      ui.fighterPreview.dragging = true;
-      ui.fighterPreview.px = event.clientX;
-      ui.fighterPreview.py = event.clientY;
-      wrap.setPointerCapture && wrap.setPointerCapture(event.pointerId);
-    });
-    document.addEventListener('pointermove', (event) => {
-      const fp = ui.fighterPreview;
-      if (!fp || !fp.dragging) return;
-      const dx = event.clientX - fp.px;
-      const dy = event.clientY - fp.py;
-      fp.px = event.clientX; fp.py = event.clientY;
-      fp.rotY = clamp((fp.rotY || 0) + dx * 0.35, -60, 60);
-      fp.rotX = clamp((fp.rotX || 0) + dy * 0.25, -25, 25);
-      const wrap = $('#fighterModel');
-      if (wrap) {
-        const fighter = FIGHTERS.find((x) => x.id === fp.id) || activeFighter();
-        wrap.innerHTML = fighterModelSvg(fighter, { size: 280, rotY: fp.rotY, rotX: fp.rotX });
-      }
-    });
-    const stopDrag = () => { if (ui.fighterPreview) ui.fighterPreview.dragging = false; };
-    document.addEventListener('pointerup', stopDrag);
-    document.addEventListener('pointercancel', stopDrag);
     document.addEventListener('click', (event) => {
       const viewButton = event.target.closest('[data-view]');
       if (viewButton) {
