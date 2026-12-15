@@ -3971,14 +3971,33 @@
     refresh();
   }
 
+  function isValidHabitName(name) {
+    const clean = String(name || '').trim();
+    if (clean.length < 3 || clean.length > 60) return { ok:false, reason:'Название: 3–60 символов' };
+    if (!/[\p{L}\p{N}]/u.test(clean)) return { ok:false, reason:'Нужны буквы или цифры' };
+    const letters = (clean.match(/[\p{L}]/gu) || []).length;
+    if (letters < 2) return { ok:false, reason:'Слишком коротко/непонятно. Напиши нормальную привычку' };
+    if (/^(.)\1{2,}$/u.test(clean)) return { ok:false, reason:'Так нельзя: повтор одного символа' };
+    if (/^[\p{P}\p{S}\s]+$/u.test(clean)) return { ok:false, reason:'Так нельзя: только символы' };
+    if (/([^\s])\1{4,}/u.test(clean)) return { ok:false, reason:'Слишком много повторов' };
+    const words = clean.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    if (!words.length) return { ok:false, reason:'Напиши словами (например: Читать 10 минут)' };
+    const bad = new Set(['тест','test','...', '....', '---', 'хз', 'лол', 'asdf', 'qwerty', '123', '000']);
+    if (bad.has(clean.toLowerCase())) return { ok:false, reason:'Слишком бессмысленно. Напиши реальную привычку' };
+    const uniq = new Set(words);
+    if (words.length >= 3 && uniq.size === 1) return { ok:false, reason:'Повтор одного слова не считается' };
+    return { ok:true, clean };
+  }
+
   function addHabit(name) {
-    const clean = String(name || '').trim().slice(0, 60);
-    if (!clean) {
-      showToast('Введи название привычки', 'bad');
+    const check = isValidHabitName(name);
+    if (!check.ok) {
+      showToast(check.reason, 'bad');
       return;
     }
+    const clean = check.clean;
     if (state.habits.some((habit) => habit.name.toLowerCase() === clean.toLowerCase())) {
-      showToast('Такая привычка уже есть');
+      showToast('Такая привычка уже есть', 'bad');
       return;
     }
     const symbols = ['◇', '✓', '→', '✦', '◈', '◒'];
@@ -3989,6 +4008,7 @@
       days: []
     });
     addLog('Добавлена привычка «' + clean + '».');
+    showToast('Привычка добавлена');
     saveState();
     refresh();
   }
@@ -4215,74 +4235,129 @@
     const suit = new THREE.Color(f.skinColor || '#2a3348');
     const suit2 = new THREE.Color(f.skin2Color || '#161c2b');
     const skin = new THREE.Color(f.bodyColor || '#d8b08a');
-    const metal = new THREE.MeshStandardMaterial({ color: suit, metalness: 0.45, roughness: 0.45 });
-    const metal2 = new THREE.MeshStandardMaterial({ color: suit2, metalness: 0.55, roughness: 0.35 });
-    const skinMat = new THREE.MeshStandardMaterial({ color: skin, metalness: 0.1, roughness: 0.65 });
-    const glowMat = new THREE.MeshStandardMaterial({ color: glow, emissive: glow, emissiveIntensity: 1.2, metalness: 0.2, roughness: 0.2 });
+    const hair = new THREE.Color(f.hairColor || '#2a1e18');
+    const matSuit = new THREE.MeshPhysicalMaterial({ color: suit, metalness: 0.25, roughness: 0.55, clearcoat: 0.15 });
+    const matSuit2 = new THREE.MeshPhysicalMaterial({ color: suit2, metalness: 0.35, roughness: 0.45, clearcoat: 0.1 });
+    const matSkin = new THREE.MeshPhysicalMaterial({ color: skin, metalness: 0.05, roughness: 0.6, clearcoat: 0.05 });
+    const matHair = new THREE.MeshStandardMaterial({ color: hair, metalness: 0.1, roughness: 0.85 });
+    const matGlow = new THREE.MeshStandardMaterial({ color: glow, emissive: glow, emissiveIntensity: 1.6, metalness: 0.2, roughness: 0.25 });
+    const matDark = new THREE.MeshStandardMaterial({ color: 0x111722, metalness: 0.5, roughness: 0.35 });
+    const matEye = new THREE.MeshStandardMaterial({ color: 0xf4f7ff, metalness: 0.1, roughness: 0.2 });
+    const matPupil = new THREE.MeshStandardMaterial({ color: 0x1a2230, metalness: 0.1, roughness: 0.3 });
 
-    const box = (w,h,d,mat,x,y,z,rx,ry,rz) => { const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat); m.position.set(x,y,z); if(rx)m.rotation.x=rx; if(ry)m.rotation.y=ry; if(rz)m.rotation.z=rz; m.castShadow=true; m.receiveShadow=true; group.add(m); return m; };
-    const cyl = (rt,rb,h,seg,mat,x,y,z,rx) => { const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),mat); m.position.set(x,y,z); if(rx)m.rotation.x=rx; m.castShadow=true; m.receiveShadow=true; group.add(m); return m; };
-    const sph = (r,sw,sh,mat,x,y,z,sx,sy,sz) => { const m=new THREE.Mesh(new THREE.SphereGeometry(r,sw,sh),mat); m.position.set(x,y,z); if(sx)m.scale.set(sx,sy,sz); m.castShadow=true; m.receiveShadow=true; group.add(m); return m; };
+    const add = (geo, mat, x,y,z, rx,ry,rz, sx,sy,sz) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x,y,z);
+      if (rx) m.rotation.x = rx; if (ry) m.rotation.y = ry; if (rz) m.rotation.z = rz;
+      if (sx) m.scale.set(sx, sy==null?sx:sy, sz==null?sx:sz);
+      m.castShadow = true; m.receiveShadow = true; group.add(m); return m;
+    };
+    const cap = (r,len,mat,x,y,z,rx,ry,rz,sx,sy,sz) => add(new THREE.CapsuleGeometry(r,len,8,16), mat,x,y,z,rx,ry,rz,sx,sy,sz);
+    const sph = (r,mat,x,y,z,sx,sy,sz) => add(new THREE.SphereGeometry(r,20,16), mat,x,y,z,0,0,0,sx,sy,sz);
+    const box = (w,h,d,mat,x,y,z,rx,ry,rz) => add(new THREE.BoxGeometry(w,h,d), mat,x,y,z,rx,ry,rz);
 
-    // legs
-    box(0.34,0.72,0.30,metal2,-0.22,0.72,0);
-    box(0.34,0.72,0.30,metal2, 0.22,0.72,0);
-    box(0.28,0.62,0.26,metal,-0.22,0.12,0.02);
-    box(0.28,0.62,0.26,metal, 0.22,0.12,0.02);
-    box(0.30,0.16,0.50,metal2,-0.22,-0.22,0.10);
-    box(0.30,0.16,0.50,metal2, 0.22,-0.22,0.10);
-    // hips/torso
-    box(0.72,0.28,0.40,metal2,0,1.16,0);
-    box(0.78,0.72,0.46,metal,0,1.66,0);
-    box(0.62,0.22,0.36,metal2,0,2.04,0);
-    box(0.20,0.55,0.10,glowMat,0,1.64,0.24); // chest core
-    // shoulders/arms
-    sph(0.18,16,16,metal2,-0.52,1.96,0);
-    sph(0.18,16,16,metal2, 0.52,1.96,0);
-    box(0.24,0.58,0.24,metal,-0.62,1.56,0,0,0,0.12);
-    box(0.24,0.58,0.24,metal, 0.62,1.56,0,0,0,-0.12);
-    box(0.20,0.52,0.20,metal2,-0.72,1.02,0.04,0,0,0.08);
-    box(0.20,0.52,0.20,metal2, 0.72,1.02,0.04,0,0,-0.08);
-    sph(0.13,14,14,skinMat,-0.74,0.72,0.06);
-    sph(0.13,14,14,skinMat, 0.74,0.72,0.06);
-    // neck/head
-    cyl(0.12,0.15,0.18,12,skinMat,0,2.24,0);
-    sph(0.30,20,20,skinMat,0,2.56,0.02,1,1.05,0.95);
+    // Torso
+    cap(0.28,0.42,matSuit, 0,1.62,0); // upper torso
+    cap(0.24,0.24,matSuit2,0,1.20,0); // lower torso
+    sph(0.30,matSuit2,0,1.05,0,1.15,0.75,1); // hips
+    box(0.62,0.10,0.34,matDark,0,1.02,0); // belt
+    box(0.10,0.08,0.06,matGlow,0,1.02,0.18); // belt buckle
+
+    // Chest/shoulder armor detail
+    sph(0.20,matSuit,-0.34,1.88,0,1,0.8,1);
+    sph(0.20,matSuit, 0.34,1.88,0,1,0.8,1);
+    box(0.18,0.42,0.06,matGlow,0,1.62,0.25,0,0,0); // chest core
+    box(0.10,0.28,0.03,matSuit2,0,1.62,0.29);
+
+    // Neck + head
+    cap(0.10,0.10,matSkin,0,2.10,0);
+    const head = sph(0.27,matSkin,0,2.45,0.02,1,1.05,0.95);
+    // jaw
+    sph(0.18,matSkin,0,2.28,0.08,1.05,0.6,1);
     // hair/helmet
-    box(0.62,0.22,0.62,metal2,0,2.82,0);
-    box(0.64,0.18,0.30,metal2,0,2.66,-0.18);
-    // face
-    box(0.12,0.05,0.04,glowMat,-0.10,2.58,0.30);
-    box(0.12,0.05,0.04,glowMat, 0.10,2.58,0.30);
-    box(0.18,0.03,0.03,metal2,0,2.44,0.30);
-    // belt/detail
-    box(0.84,0.12,0.50,metal2,0,1.02,0);
-    box(0.16,0.10,0.10,glowMat,0,1.02,0.24);
+    sph(0.285,matHair,0,2.52,-0.01,1,0.85,1);
+    box(0.56,0.10,0.56,matSuit2,0,2.72,0);
+    box(0.58,0.08,0.22,matSuit2,0,2.62,-0.18);
+    // ears
+    sph(0.05,matSkin,-0.27,2.42,0.02,0.5,1,0.8);
+    sph(0.05,matSkin, 0.27,2.42,0.02,0.5,1,0.8);
+    // eyes
+    sph(0.045,matEye,-0.10,2.48,0.24,1,0.7,0.5);
+    sph(0.045,matEye, 0.10,2.48,0.24,1,0.7,0.5);
+    sph(0.022,matPupil,-0.10,2.47,0.27);
+    sph(0.022,matPupil, 0.10,2.47,0.27);
+    sph(0.015,new THREE.MeshStandardMaterial({color:glow,emissive:glow,emissiveIntensity:1.2}),-0.10,2.50,0.255,1,0.35,0.4);
+    sph(0.015,new THREE.MeshStandardMaterial({color:glow,emissive:glow,emissiveIntensity:1.2}), 0.10,2.50,0.255,1,0.35,0.4);
+    // brows/nose/mouth
+    box(0.10,0.02,0.03,matHair,-0.10,2.56,0.24,-0.1,0,0.1);
+    box(0.10,0.02,0.03,matHair, 0.10,2.56,0.24,-0.1,0,-0.1);
+    box(0.05,0.09,0.06,matSkin,0,2.40,0.24,0.2,0,0);
+    box(0.12,0.015,0.03,new THREE.MeshStandardMaterial({color:0x7a4f45,roughness:.8}),0,2.30,0.25);
 
-    // unique prop per fighter
+    // Arms
+    const arm = (side) => {
+      const s = side; // -1 left, 1 right
+      cap(0.11,0.36,matSuit, s*0.52,1.70,0, 0,0,s*0.18);
+      sph(0.10,matSuit2, s*0.62,1.42,0);
+      cap(0.095,0.34,matSuit2, s*0.70,1.16,0.03, 0,0,s*0.08);
+      sph(0.09,matSkin, s*0.74,0.90,0.06);
+      // hand
+      box(0.10,0.14,0.08,matSkin, s*0.76,0.78,0.08,0,0,s*0.05);
+      // glove/brace
+      box(0.14,0.10,0.14,matDark, s*0.70,1.30,0.03,0,0,s*0.08);
+    };
+    arm(-1); arm(1);
+
+    // Legs
+    const leg = (side) => {
+      const s = side;
+      cap(0.14,0.42,matSuit2, s*0.20,0.72,0);
+      sph(0.11,matSuit, s*0.20,0.42,0.02);
+      cap(0.12,0.40,matSuit, s*0.20,0.14,0.03);
+      // boot
+      box(0.20,0.16,0.34,matDark, s*0.20,-0.14,0.08);
+      box(0.22,0.05,0.38,matSuit2, s*0.20,-0.20,0.10);
+    };
+    leg(-1); leg(1);
+
+    // Backpack/gear
+    box(0.36,0.44,0.18,matDark,0,1.58,-0.28);
+    box(0.28,0.10,0.08,matSuit2,0,1.80,-0.34);
+
+    // Unique prop per fighter
     if (f.id === 'ronin') {
-      box(0.08,1.5,0.08,metal2,0.92,1.65,-0.18,0.2,0,-0.45);
-      box(0.18,0.08,0.28,metal,0.92,1.0,-0.18,0.2,0,-0.45);
+      // katana on back
+      box(0.05,1.45,0.05,matDark,0.42,1.55,-0.22,0.18,0,-0.35);
+      box(0.14,0.06,0.16,matSuit,0.34,0.90,-0.15,0.18,0,-0.35);
+      box(0.06,0.55,0.02,new THREE.MeshStandardMaterial({color:0xcfd8e6,metalness:.8,roughness:.2}),0.52,1.92,-0.30,0.18,0,-0.35);
     } else if (f.id === 'nova') {
-      sph(0.28,20,20,new THREE.MeshStandardMaterial({color:glow,emissive:glow,emissiveIntensity:.8,transparent:true,opacity:.35}), -0.95,1.35,0.1);
-      cyl(0.03,0.03,0.9,8,glowMat,-0.92,1.45,0.05,0.35);
+      sph(0.22, new THREE.MeshPhysicalMaterial({color:glow,emissive:glow,emissiveIntensity:1.0,transparent:true,opacity:.35,roughness:.1,metalness:.1}), -0.86,1.30,0.20);
+      cap(0.03,0.65,matGlow,-0.84,1.28,0.10,0.35,0,0.1);
+      box(0.18,0.18,0.06,matDark,-0.78,0.86,0.12);
     } else if (f.id === 'brick') {
-      box(0.55,0.35,0.55,metal2,-0.95,1.45,0);
-      box(0.55,0.35,0.55,metal2,0.95,1.45,0);
+      box(0.50,0.32,0.52,matDark,-0.92,1.55,0);
+      box(0.50,0.32,0.52,matDark, 0.92,1.55,0);
+      box(0.54,0.08,0.56,matSuit2,-0.92,1.74,0);
+      box(0.54,0.08,0.56,matSuit2, 0.92,1.74,0);
     } else if (f.id === 'glitch') {
-      box(0.9,0.08,0.45,metal2,0,2.1,-0.35);
-      box(0.08,0.7,0.08,glowMat,-0.95,1.45,0);
-      box(0.35,0.08,0.35,glowMat,-0.95,1.82,0);
+      box(0.80,0.06,0.36,matSuit2,0,2.05,-0.35);
+      box(0.06,0.62,0.06,matGlow,-0.90,1.42,0.05,0,0,0.05);
+      box(0.30,0.06,0.30,matGlow,-0.90,1.76,0.05);
+      box(0.10,0.10,0.10,matGlow,0.34,1.35,0.24);
     } else if (f.id === 'mira') {
-      box(0.42,0.50,0.28,metal2,-0.05,1.25,-0.35);
-      box(0.18,0.06,0.02,glowMat,-0.05,1.35,-0.20);
-      box(0.06,0.18,0.02,glowMat,-0.05,1.35,-0.20);
+      box(0.36,0.46,0.24,matDark,-0.05,1.22,-0.36);
+      box(0.16,0.04,0.02,matGlow,-0.05,1.30,-0.23);
+      box(0.04,0.16,0.02,matGlow,-0.05,1.30,-0.23);
+      cap(0.03,0.25,matGlow,0.78,1.05,0.15,0.2,0,-0.2);
     } else if (f.id === 'shade') {
-      box(1.1,0.9,0.06,metal2,0,1.55,-0.35,0.12,0,0);
-      box(0.1,1.1,0.1,metal2,0.92,1.4,-0.05,0.15,0,-0.35);
-      box(0.28,0.06,0.06,glowMat,0.96,0.92,0.0,0.15,0,-0.35);
+      // cloak
+      box(1.0,1.0,0.08,matSuit2,0,1.45,-0.34,0.12,0,0);
+      box(0.08,0.95,0.08,matDark,0.90,1.35,-0.02,0.15,0,-0.28);
+      box(0.26,0.05,0.05,matGlow,0.94,0.92,0.05,0.15,0,-0.28);
+      sph(0.32,matSuit2,0,2.52,-0.04,1.05,0.9,1.05);
     }
 
+    group.traverse((obj) => { if (obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; } });
     group.position.y = 0.25;
     return group;
   }
