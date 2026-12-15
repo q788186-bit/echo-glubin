@@ -1198,27 +1198,27 @@
 
 
   const FIGHTERS = [
-    { id:'ronin', name:'Кай Ронин', icon:'⚔', color:'#58f5cf', bodyColor:'#e0c2a0', skinColor:'#2a5a52', skin2Color:'#162826', price:0, bonus:{label:'Баланс', xp:1, str:1, code:1},
+    { id:'ronin', name:'Кай Ронин', icon:'⚔', color:'#58f5cf', modelUrl:'https://threejs.org/examples/models/gltf/Soldier.glb', modelName:'Штурмовик', bodyColor:'#e0c2a0', skinColor:'#2a5a52', skin2Color:'#162826', price:0, bonus:{label:'Баланс', xp:1, str:1, code:1},
       storyGood:'Бывший курьер, который помогал людям в районе и учился по ночам, чтобы выбраться из хаоса.',
       storyBad:'Когда город сломался, он потерял команду и долго винил себя за чужие ошибки.',
       skin:'linear-gradient(145deg,#112c2a,#0a1518 55%,#163f3b)' },
-    { id:'nova', name:'Нова Лис', icon:'✦', color:'#a78bfa', bodyColor:'#e8c8b0', skinColor:'#4a3a78', skin2Color:'#1a1430', price:350, bonus:{label:'Разум/языки', xp:1.1, lang:1.2},
+    { id:'nova', name:'Нова Лис', icon:'✦', color:'#a78bfa', modelUrl:'https://threejs.org/examples/models/gltf/Michelle.glb', modelName:'Разведчица', bodyColor:'#e8c8b0', skinColor:'#4a3a78', skin2Color:'#1a1430', price:350, bonus:{label:'Разум/языки', xp:1.1, lang:1.2},
       storyGood:'Самоучка-лингвистка, которая бесплатно учила детей читать и верила в знания.',
       storyBad:'Её выгнали из академии за то, что она взломала закрытую базу, чтобы доказать коррупцию.',
       skin:'linear-gradient(145deg,#26163f,#120d22 55%,#4b2d72)' },
-    { id:'brick', name:'Брик Шторм', icon:'⬣', color:'#ff8a6b', bodyColor:'#cfa07a', skinColor:'#6a4a2a', skin2Color:'#2a1d14', price:350, bonus:{label:'Сила', xp:1, str:1.25},
+    { id:'brick', name:'Брик Шторм', icon:'⬣', color:'#ff8a6b', modelUrl:'https://threejs.org/examples/models/gltf/Xbot.glb', modelName:'Тяжёлый экзоскелет', bodyColor:'#cfa07a', skinColor:'#6a4a2a', skin2Color:'#2a1d14', price:350, bonus:{label:'Сила', xp:1, str:1.25},
       storyGood:'Работал спасателем и вытаскивал людей из завалов после штормов.',
       storyBad:'После предательства подрядчика потерял дом и стал драться на подпольных аренах.',
       skin:'linear-gradient(145deg,#3a1c16,#180d0c 55%,#7a3326)' },
-    { id:'glitch', name:'Глитч', icon:'⌁', color:'#6ee7ff', bodyColor:'#d8b8c8', skinColor:'#2a5672', skin2Color:'#0f1f2e', price:500, bonus:{label:'Код', xp:1.05, code:1.3},
+    { id:'glitch', name:'Глитч', icon:'⌁', color:'#6ee7ff', modelUrl:'https://threejs.org/examples/models/gltf/RobotExpressive/RobotExpressive.glb', modelName:'Боевой дрон', bodyColor:'#d8b8c8', skinColor:'#2a5672', skin2Color:'#0f1f2e', price:500, bonus:{label:'Код', xp:1.05, code:1.3},
       storyGood:'Создавал бесплатные инструменты для маленьких школ и мечтал открыть доступ к образованию.',
       storyBad:'Его проект украли корпорации, а имя стерли из документов — так появился Глитч.',
       skin:'linear-gradient(145deg,#10283a,#08131d 55%,#1f5674)' },
-    { id:'mira', name:'Мира Сейв', icon:'✚', color:'#7dffb2', bodyColor:'#e6ccb8', skinColor:'#2f6a56', skin2Color:'#16241a', price:450, bonus:{label:'Выносливость', xp:1, end:1.25},
+    { id:'mira', name:'Мира Сейв', icon:'✚', color:'#7dffb2', modelUrl:'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/master/2.0/CesiumMan/glTF-Binary/CesiumMan.glb', modelName:'Медскафандр', bodyColor:'#e6ccb8', skinColor:'#2f6a56', skin2Color:'#16241a', price:450, bonus:{label:'Выносливость', xp:1, end:1.25},
       storyGood:'Медик-волонтёр, которая держала людей в строю, когда системы здравоохранения рухнули.',
       storyBad:'Она не смогла спасти близкого человека из-за нехватки ресурсов и теперь винит систему.',
       skin:'linear-gradient(145deg,#12322a,#091614 55%,#1f6a58)' },
-    { id:'shade', name:'Шейд', icon:'◈', color:'#f472b6', bodyColor:'#d6c0aa', skinColor:'#5a3a72', skin2Color:'#1a1430', price:700, bonus:{label:'Дисциплина/XP', xp:1.2, dis:1.15},
+    { id:'shade', name:'Шейд', icon:'◈', color:'#f472b6', modelUrl:'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/master/2.0/RiggedFigure/glTF-Binary/RiggedFigure.glb', modelName:'Теневый манекен', bodyColor:'#d6c0aa', skinColor:'#5a3a72', skin2Color:'#1a1430', price:700, bonus:{label:'Дисциплина/XP', xp:1.2, dis:1.15},
       storyGood:'Когда-то он защищал слабых в подпольных районах и верил, что порядок можно построить честно.',
       storyBad:'Выбрал тёмные сделки ради выживания и долго жил чужими приказами, пока не сбежал.',
       skin:'linear-gradient(145deg,#34142c,#170a16 55%,#6d2457)' }
@@ -4120,7 +4120,7 @@
     const actions = {};
     if (mixer) {
       const pick = (re, fallback) => gltf.animations.find((a) => re.test(a.name)) || (fallback != null ? gltf.animations[fallback] : null);
-      const clips = { idle: pick(/idle|stand/i, 0), run: pick(/run|walk|move/i, 1), attack: pick(/attack|shoot|punch|fire/i, null) };
+      const clips = { idle: pick(/idle|stand/i, 0), run: pick(/run|walk|dance|move/i, null), attack: pick(/attack|shoot|punch|fire/i, null) };
       Object.keys(clips).forEach((k) => { if (clips[k]) actions[k] = mixer.clipAction(clips[k]); });
       if (actions.run) actions.run.timeScale = 0.78;
       if (actions.idle) actions.idle.play();
@@ -4145,9 +4145,13 @@
     const canvas = document.getElementById('battle3dCanvas');
     if (!canvas) return;
     const wrap = canvas.parentElement;
-    Promise.all([loadThree(), loadFighterModel(MODEL_URL)]).then(([libs, playerGltf]) => {
-      return loadFighterModel(BOSS_MODEL_URL).catch(() => playerGltf).then((bossGltf) => ({ libs, playerGltf, bossGltf }));
-    }).then(({ libs, playerGltf, bossGltf }) => {
+    const playerUrl = activeFighter().modelUrl || MODEL_URL;
+    const bossUrl = bossModelUrl(b.boss);
+    Promise.all([
+      loadThree(),
+      loadFighterModel(playerUrl),
+      loadFighterModel(bossUrl).catch(() => loadFighterModel(MODEL_URL))
+    ]).then(([libs, playerGltf, bossGltf]) => {
       if (!ui.battle || ui.battle !== b || b.over || !canvas.isConnected) return;
       const { THREE } = libs;
       const w = Math.max(320, wrap.clientWidth || 900);
@@ -4827,6 +4831,13 @@
   const fighter3d = { THREE: null, GLTFLoader: null, SkeletonUtils: null, loading: null, modelLoading: {}, models: {}, model: null, viewer: null, snapshots: {}, mountId: 0 };
   const MODEL_URL = 'https://threejs.org/examples/models/gltf/Soldier.glb';
   const BOSS_MODEL_URL = 'https://threejs.org/examples/models/gltf/Xbot.glb';
+  const ROBOT_MODEL_URL = 'https://threejs.org/examples/models/gltf/RobotExpressive/RobotExpressive.glb';
+  const BOSS_MODELS = [BOSS_MODEL_URL, ROBOT_MODEL_URL, MODEL_URL];
+
+  function bossModelUrl(boss) {
+    const idx = BOSSES.indexOf(boss);
+    return BOSS_MODELS[(idx < 0 ? 0 : idx) % BOSS_MODELS.length];
+  }
 
   function loadThree() {
     if (fighter3d.THREE && fighter3d.GLTFLoader && fighter3d.SkeletonUtils) {
@@ -5057,7 +5068,7 @@
     if (!container) return;
     const mountId = ++fighter3d.mountId;
     container.innerHTML = '<div class="model-loading">Загрузка 3D-модели...</div>';
-    Promise.all([loadThree(), loadFighterModel()]).then(([libs, gltf]) => {
+    Promise.all([loadThree(), loadFighterModel(f.modelUrl || MODEL_URL)]).then(([libs, gltf]) => {
       const { THREE, SkeletonUtils } = libs;
       if (!container.isConnected || mountId !== fighter3d.mountId) return;
       container.innerHTML = '';
@@ -5219,7 +5230,7 @@
       : owned
         ? '<button class="btn primary" type="button" data-act="select-fighter" data-id="' + f.id + '">Выбрать бойца</button>'
         : '<button class="btn primary" type="button" data-act="buy-fighter" data-id="' + f.id + '" ' + (canBuy ? '' : 'disabled') + '>' + (canBuy ? 'Купить за ' + f.price + ' 💰' : 'Нужно ' + f.price + ' 💰') + '</button>';
-    $('#view-fighter').innerHTML = '<div class="page-head"><div><p class="kicker">АНГАР БОЙЦОВ</p><h2>Боец</h2><p>3D-модель человека-бойца. Крути мышью, приближай колесом, смотри спереди/сзади/сверху.</p></div>' +
+    $('#view-fighter').innerHTML = '<div class="page-head"><div><p class="kicker">АНГАР БОЙЦОВ</p><h2>Боец</h2><p>У каждого бойца своя 3D-модель и силуэт: штурмовик, разведчица, экзоскелет, дрон, медскафандр и теневая фигура. Крути мышью и смотри со всех сторон.</p></div>' +
       '<div class="head-meta"><span class="chip amber">МОНЕТЫ ' + (state.coins || 0) + '</span><span class="chip cyan">' + esc(activeFighter().name) + '</span></div></div>' +
       '<section class="fighter-hangar"><div class="fighter-list">' + list + '</div>' +
       '<div class="fighter-stage"><div class="stage-top"><span class="chip">3D-МОДЕЛЬ</span><span class="chip cyan">' + esc(f.bonus.label) + '</span></div>' +
@@ -5233,7 +5244,7 @@
         '<button class="btn small" type="button" data-act="cam-fighter" data-cam="bottom">Снизу</button>' +
       '</div><p class="muted-note">Мышь: вращение. Колесо: приблизить/отдалить.</p></div>' +
       '<div class="fighter-hero-body"><p class="kicker">ПРОФИЛЬ</p><h3 style="margin:6px 0 8px;font-size:34px;color:' + f.color + '">' + esc(f.name) + '</h3>' +
-      '<p class="lead">Бонус: ' + esc(f.bonus.label) + '</p>' +
+      '<p class="lead">Модель: ' + esc(f.modelName || 'Боец') + ' · Бонус: ' + esc(f.bonus.label) + '</p>' +
       '<div class="story-block good"><b>Хорошая история</b><p>' + esc(f.storyGood) + '</p></div>' +
       '<div class="story-block bad"><b>Плохая история</b><p>' + esc(f.storyBad) + '</p></div>' +
       '<div class="hero-actions">' + action + '<button class="btn" type="button" data-view="shop">В магазин</button></div></div></section>';
