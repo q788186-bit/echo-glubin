@@ -3745,8 +3745,8 @@
       playerMaxHp: state.maxHp,
       over: false, win: false, rewarded: false,
       log: [(firstClear ? 'Бой начался' : 'Повторный бой') + '. WASD — движение, мышь — прицел, ЛКМ/Пробел — стрелять.'],
-      player: { x:-13, z:10, r:0.8, speed: 4 + Math.min(2.4,(state.attrs.end||0)*0.05), ang:0, cd:0 },
-      enemy:  { x:13, z:-10, r:0.9, speed: 2.4 + Math.min(1.8,boss.level*0.025), ang:Math.PI, cd:0.8, strafe:(Math.random()*2-1) },
+      player: { x:-9, z:7, r:0.8, speed: 4 + Math.min(2.4,(state.attrs.end||0)*0.05), ang:0, cd:0 },
+      enemy:  { x:9, z:-7, r:0.9, speed: 2.4 + Math.min(1.8,boss.level*0.025), ang:Math.PI, cd:0.8, strafe:(Math.random()*2-1) },
       shots: [],
       obstacles: [
         {x:-3,z:-2,w:3,d:2,h:2.2},{x:5,z:2,w:3,d:2,h:2.2},
@@ -3835,7 +3835,7 @@
       '<div class="battle-bars"><div><div class="battle-bar-label"><span>ПРОТИВНИК</span><span id="battleBossHp">' + Math.max(0,Math.ceil(battle.bossHp)) + ' / ' + battle.bossMaxHp + '</span></div><div class="battle-bar"><i id="battleBossBar" style="width:' + bossPct + '%"></i></div></div>' +
       '<div><div class="battle-bar-label"><span>ТЫ</span><span id="battlePlayerHp">' + Math.max(0,Math.ceil(battle.playerHp)) + ' / ' + battle.playerMaxHp + '</span></div><div class="battle-bar player"><i id="battlePlayerBar" style="width:' + playerPct + '%"></i></div></div></div></div>' +
       viewBtns +
-      '<div class="battle-canvas-wrap"><canvas id="battle3dCanvas"></canvas><div class="battle-overlay-ui"><span class="chip">WASD</span><span class="chip">ЛКМ — огонь</span><span class="chip red">' + esc(battle.boss.name) + '</span></div></div>' +
+      '<div class="battle-canvas-wrap"><canvas id="battle3dCanvas"></canvas><div class="battle-crosshair"></div><div class="battle-overlay-ui"><span class="chip">WASD</span><span class="chip">ЛКМ — огонь</span><span class="chip red">' + esc(battle.boss.name) + '</span></div></div>' +
       overHtml + '<ul class="battle-log" id="battleLog">' + (battle.log||[]).slice(0,6).map((line) => '<li>' + esc(line) + '</li>').join('') + '</ul></div>', { noFocus: true });
     if (!battle.over) bindBattle3DInputs();
   }
@@ -4106,16 +4106,7 @@
     const { THREE, SkeletonUtils } = libs;
     const root = new THREE.Group();
     const model = SkeletonUtils.clone(gltf.scene);
-    const box = new THREE.Box3().setFromObject(model);
-    const size = new THREE.Vector3(); box.getSize(size);
-    const center = new THREE.Vector3(); box.getCenter(center);
-    const scale = (1.8 * (opts.scale || 1)) / Math.max(size.y || 1, 0.001);
-    model.scale.setScalar(scale);
-    const box2 = new THREE.Box3().setFromObject(model);
-    const center2 = new THREE.Vector3(); box2.getCenter(center2);
-    model.position.x += -center2.x;
-    model.position.z += -center2.z;
-    model.position.y += -box2.min.y;
+    const mixer = prepareAnimatedModel(THREE, model, gltf, 1.8 * (opts.scale || 1));
     tintModel(model, { color: opts.color }, THREE);
     model.traverse((obj) => { if (obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; } });
     root.add(model);
@@ -4126,12 +4117,12 @@
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.02;
     root.add(ring);
-    const mixer = gltf.animations && gltf.animations.length ? new THREE.AnimationMixer(model) : null;
     const actions = {};
     if (mixer) {
       const pick = (re, fallback) => gltf.animations.find((a) => re.test(a.name)) || (fallback != null ? gltf.animations[fallback] : null);
       const clips = { idle: pick(/idle|stand/i, 0), run: pick(/run|walk|move/i, 1), attack: pick(/attack|shoot|punch|fire/i, null) };
       Object.keys(clips).forEach((k) => { if (clips[k]) actions[k] = mixer.clipAction(clips[k]); });
+      if (actions.run) actions.run.timeScale = 0.78;
       if (actions.idle) actions.idle.play();
     }
     let current = 'idle';
@@ -4171,8 +4162,9 @@
       scene.background = new THREE.Color(0x0a1218);
       scene.fog = new THREE.Fog(0x0a1218, 22, 60);
       const camera = new THREE.PerspectiveCamera(58, w / h, 0.1, 200);
-      camera.position.set(b.player.x, 9, b.player.z + 14);
-      camera.lookAt(b.player.x, 1, b.player.z);
+      const dir0 = new THREE.Vector3(b.enemy.x - b.player.x, 0, b.enemy.z - b.player.z).normalize();
+      camera.position.set(b.player.x - dir0.x * 9, 5.8, b.player.z - dir0.z * 9);
+      camera.lookAt(b.player.x + dir0.x * 4, 1.1, b.player.z + dir0.z * 4);
       scene.add(new THREE.HemisphereLight(0x9fc5ff, 0x15251d, 1.1));
       const sun = new THREE.DirectionalLight(0xffffff, 1.7);
       sun.position.set(-12, 22, 9);
@@ -4270,6 +4262,20 @@
     if (!s) return;
     const ndc = { x: b.pointer.x * 2 - 1, y: -(b.pointer.y * 2 - 1) };
     s.raycaster.setFromCamera(ndc, s.camera);
+    const enemyScreen = new s.THREE.Vector3(b.enemy.x, 1, b.enemy.z).project(s.camera);
+    if (enemyScreen.z > -1 && enemyScreen.z < 1 && Math.hypot(enemyScreen.x - ndc.x, enemyScreen.y - ndc.y) < 0.3) {
+      b.aim.x = b.enemy.x;
+      b.aim.z = b.enemy.z;
+      s.aimMarker.position.set(b.aim.x, 0.03, b.aim.z);
+      return;
+    }
+    const enemyHit = s.enemy && s.enemy.root ? s.raycaster.intersectObject(s.enemy.root, true) : [];
+    if (enemyHit.length) {
+      b.aim.x = b.enemy.x;
+      b.aim.z = b.enemy.z;
+      s.aimMarker.position.set(b.aim.x, 0.03, b.aim.z);
+      return;
+    }
     const hit = new s.THREE.Vector3();
     if (s.raycaster.ray.intersectPlane(s.groundPlane, hit)) {
       b.aim.x = clamp(hit.x, -b.bounds.x, b.bounds.x);
@@ -4357,9 +4363,12 @@
   function spawnBattleShot3D(b, from, enemy) {
     const s = b.scene3d;
     if (!s) return;
-    const target = enemy
+    let target = enemy
       ? { x: b.player.x + (Math.random() - 0.5) * 1.1, z: b.player.z + (Math.random() - 0.5) * 1.1 }
       : b.aim;
+    if (!enemy && Math.hypot(target.x - b.enemy.x, target.z - b.enemy.z) < 2.2) {
+      target = { x: b.enemy.x, z: b.enemy.z };
+    }
     const ang = Math.atan2(target.z - from.z, target.x - from.x);
     const speed = enemy ? 11 : 19;
     const dmg = enemy
@@ -4422,11 +4431,12 @@
     ex += (-dz / dist) * e.strafe * 0.7;
     ez += (dx / dist) * e.strafe * 0.7;
     if (Math.random() < 0.006) e.strafe = (Math.random() * 2 - 1);
+    const enemyMoving = Math.abs(ex) + Math.abs(ez) > 0.05;
     moveBattleFighter3D(e, ex * e.speed * dt, ez * e.speed * dt, b);
     e.ang = Math.atan2(p.x - e.x, p.z - e.z);
     s.enemy.root.position.set(e.x, 0, e.z);
     s.enemy.root.rotation.y = e.ang;
-    s.enemy.setAnim(moving || ex || ez ? 'run' : 'idle');
+    s.enemy.setAnim(enemyMoving ? 'run' : 'idle');
     if (e.cd > 0) e.cd -= dt;
     if (e.cd <= 0 && dist < 24) { spawnBattleShot3D(b, e, true); e.cd = Math.max(0.45, 1.15 - b.boss.level * 0.02); }
     s.enemy.mixer && s.enemy.mixer.update(dt);
@@ -4468,14 +4478,16 @@
       if (dead) removeBattleShot3D(b, i);
     }
 
-    const lookAt = new THREE.Vector3(b.player.x, 1.1, b.player.z - 3);
     if (b.cam === 'first') {
       s.camera.position.set(p.x, 1.65, p.z);
       s.camera.lookAt(new THREE.Vector3(b.aim.x, 1.35, b.aim.z));
       s.player.root.visible = false;
     } else {
-      s.camera.position.lerp(new THREE.Vector3(p.x, 9, p.z + 14), 0.09);
-      s.camera.lookAt(lookAt);
+      const dir = new THREE.Vector3(e.x - p.x, 0, e.z - p.z);
+      if (dir.lengthSq() < 0.01) dir.set(0, 0, -1);
+      dir.normalize();
+      s.camera.position.lerp(new THREE.Vector3(p.x - dir.x * 8, 5.8, p.z - dir.z * 8), 0.12);
+      s.camera.lookAt(new THREE.Vector3(p.x + dir.x * 4, 1.1, p.z + dir.z * 4));
       s.player.root.visible = true;
     }
     s.aimMarker.material.opacity = 0.55 + (Math.sin(ts / 180) + 1) * 0.2;
@@ -4851,6 +4863,30 @@
     return fighter3d.modelLoading[url];
   }
 
+  function prepareAnimatedModel(THREE, model, gltf, targetHeight) {
+    const clips = gltf.animations || [];
+    let mixer = null;
+    if (clips.length) {
+      mixer = new THREE.AnimationMixer(model);
+      const idleClip = clips.find((a) => /idle|stand/i.test(a.name)) || clips[0];
+      const action = mixer.clipAction(idleClip);
+      action.play();
+      mixer.update(0.5);
+    }
+    model.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(model, true);
+    const size = box.getSize(new THREE.Vector3());
+    model.scale.setScalar(targetHeight / Math.max(size.y || 1, 0.001));
+    model.updateMatrixWorld(true);
+    const box2 = new THREE.Box3().setFromObject(model, true);
+    const center = box2.getCenter(new THREE.Vector3());
+    model.position.x -= center.x;
+    model.position.z -= center.z;
+    model.position.y -= box2.min.y;
+    model.updateMatrixWorld(true);
+    return mixer;
+  }
+
   function disposeViewer() {
     const v = fighter3d.viewer;
     if (!v) return;
@@ -5051,28 +5087,9 @@
       const ring = new THREE.Mesh(ringGeo, ringMat); ring.rotation.x = -Math.PI/2; ring.position.y = 0.01; scene.add(ring);
 
       const model = SkeletonUtils.clone(gltf.scene);
-      // normalize size/position
-      const box = new THREE.Box3().setFromObject(model);
-      const size = new THREE.Vector3(); box.getSize(size);
-      const center = new THREE.Vector3(); box.getCenter(center);
-      const scale = 1.8 / Math.max(size.y || 1, 0.001);
-      model.scale.setScalar(scale);
-      // recenter after scale
-      const box2 = new THREE.Box3().setFromObject(model);
-      const center2 = new THREE.Vector3(); box2.getCenter(center2);
-      model.position.x += -center2.x;
-      model.position.z += -center2.z;
-      model.position.y += -box2.min.y;
+      const mixer = prepareAnimatedModel(THREE, model, gltf, 1.8);
       tintModel(model, f, THREE);
       scene.add(model);
-
-      let mixer = null;
-      let idleAction = null;
-      if (gltf.animations && gltf.animations.length) {
-        mixer = new THREE.AnimationMixer(model);
-        const idleClip = gltf.animations.find((a) => /idle/i.test(a.name)) || gltf.animations[0];
-        if (idleClip) { idleAction = mixer.clipAction(idleClip); idleAction.play(); }
-      }
 
       const st = { yaw: Math.PI * 0.85, pitch: 0.12, dist: 3.8, dragging:false, px:0, py:0, targetY: 0.95 };
       const applyCam = () => {

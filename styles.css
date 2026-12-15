@@ -660,6 +660,10 @@ label{display:block;margin-bottom:6px;font-family:var(--mono);font-size:8px;lett
 #battle3dCanvas{display:block;width:100%;height:440px;touch-action:none;cursor:crosshair;background:#0a1218}
 .battle-overlay-ui{position:absolute;left:10px;bottom:10px;display:flex;gap:8px;flex-wrap:wrap;z-index:2;pointer-events:none}
 .battle-overlay-ui .chip{background:rgba(0,0,0,.55)}
+.battle-crosshair{position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;z-index:2;pointer-events:none;opacity:.75}
+.battle-crosshair:before,.battle-crosshair:after{content:"";position:absolute;background:#ffe08a;box-shadow:0 0 8px rgba(255,224,138,.7)}
+.battle-crosshair:before{left:50%;top:0;width:2px;height:24px;margin-left:-1px}
+.battle-crosshair:after{top:50%;left:0;height:2px;width:24px;margin-top:-1px}
 .battle-mobile{display:none;gap:8px;margin-top:8px;flex-wrap:wrap}
 .battle-mobile .btn{min-width:70px}
 .battle-tip{font-size:12px;color:#9aa8c7;margin:8px 0}
