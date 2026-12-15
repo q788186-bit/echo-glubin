@@ -1092,40 +1092,150 @@
     return result;
   }, {});
 
+  const LEVEL_LABELS = { beginner: 'Новичок', intermediate: 'Средний', advanced: 'Продвинутый' };
   const DECKS = {
-    en: {
-      code: 'EN',
-      name: 'English',
-      words: [
-        { word: 'growth', translation: 'рост', example: 'Small steps create real growth.' },
-        { word: 'habit', translation: 'привычка', example: 'A habit is stronger than motivation.' },
-        { word: 'strength', translation: 'сила', example: 'Strength begins with consistency.' },
-        { word: 'mind', translation: 'разум', example: 'Train the mind like a muscle.' },
-        { word: 'challenge', translation: 'испытание', example: 'Every challenge leaves a lesson.' },
-        { word: 'progress', translation: 'прогресс', example: 'Progress is measured in days, not hours.' },
-        { word: 'focus', translation: 'концентрация', example: 'Focus on the next small action.' },
-        { word: 'knowledge', translation: 'знание', example: 'Knowledge grows when you use it.' },
-        { word: 'courage', translation: 'смелость', example: 'Courage is action despite fear.' },
-        { word: 'patience', translation: 'терпение', example: 'Patience protects long-term progress.' }
-      ]
-    },
-    es: {
-      code: 'ES',
-      name: 'Español',
-      words: [
-        { word: 'crecimiento', translation: 'рост', example: 'El crecimiento requiere paciencia.' },
-        { word: 'hábito', translation: 'привычка', example: 'Un hábito pequeño cambia el día.' },
-        { word: 'fuerza', translation: 'сила', example: 'La fuerza se construye cada día.' },
-        { word: 'mente', translation: 'разум', example: 'La mente también necesita descanso.' },
-        { word: 'desafío', translation: 'испытание', example: 'Cada desafío enseña algo.' },
-        { word: 'progreso', translation: 'прогресс', example: 'El progreso no siempre es visible.' },
-        { word: 'enfoque', translation: 'концентрация', example: 'El enfoque vence la distracción.' },
-        { word: 'conocimiento', translation: 'знание', example: 'El conocimiento se comparte.' },
-        { word: 'valor', translation: 'смелость', example: 'El valor empieza con un paso.' },
-        { word: 'paciencia', translation: 'терпение', example: 'La paciencia también es disciplina.' }
-      ]
-    }
+    en: { code:'EN', name:'English', words:[
+      {l:'beginner',word:'hello',translation:'привет',example:'Hello, I am ready.'},
+      {l:'beginner',word:'friend',translation:'друг',example:'My friend helps me.'},
+      {l:'beginner',word:'water',translation:'вода',example:'Drink water every day.'},
+      {l:'beginner',word:'food',translation:'еда',example:'Healthy food gives energy.'},
+      {l:'intermediate',word:'growth',translation:'рост',example:'Small steps create real growth.'},
+      {l:'intermediate',word:'habit',translation:'привычка',example:'A habit is stronger than motivation.'},
+      {l:'intermediate',word:'focus',translation:'концентрация',example:'Focus on the next small action.'},
+      {l:'intermediate',word:'courage',translation:'смелость',example:'Courage is action despite fear.'},
+      {l:'advanced',word:'resilience',translation:'устойчивость',example:'Resilience turns failure into fuel.'},
+      {l:'advanced',word:'consistency',translation:'последовательность',example:'Consistency beats intensity over time.'},
+      {l:'advanced',word:'accountability',translation:'ответственность',example:'Accountability makes goals real.'},
+      {l:'advanced',word:'deliberate',translation:'осознанный',example:'Deliberate practice builds mastery.'}
+    ]},
+    es: { code:'ES', name:'Español', words:[
+      {l:'beginner',word:'hola',translation:'привет',example:'Hola, ¿cómo estás?'},
+      {l:'beginner',word:'amigo',translation:'друг',example:'Mi amigo me ayuda.'},
+      {l:'beginner',word:'agua',translation:'вода',example:'Bebo agua cada día.'},
+      {l:'beginner',word:'comida',translation:'еда',example:'La comida sana da energía.'},
+      {l:'intermediate',word:'crecimiento',translation:'рост',example:'El crecimiento requiere paciencia.'},
+      {l:'intermediate',word:'hábito',translation:'привычка',example:'Un hábito pequeño cambia el día.'},
+      {l:'intermediate',word:'fuerza',translation:'сила',example:'La fuerza se construye cada día.'},
+      {l:'intermediate',word:'enfoque',translation:'концентрация',example:'El enfoque vence la distracción.'},
+      {l:'advanced',word:'resiliencia',translation:'устойчивость',example:'La resiliencia convierte el dolor en fuerza.'},
+      {l:'advanced',word:'constancia',translation:'постоянство',example:'La constancia supera al talento.'},
+      {l:'advanced',word:'responsabilidad',translation:'ответственность',example:'La responsabilidad crea libertad.'},
+      {l:'advanced',word:'disciplina',translation:'дисциплина',example:'La disciplina crea resultados.'}
+    ]},
+    de: { code:'DE', name:'Deutsch', words:[
+      {l:'beginner',word:'hallo',translation:'привет',example:'Hallo, ich bin bereit.'},
+      {l:'beginner',word:'Freund',translation:'друг',example:'Mein Freund hilft mir.'},
+      {l:'beginner',word:'Wasser',translation:'вода',example:'Ich trinke jeden Tag Wasser.'},
+      {l:'beginner',word:'Essen',translation:'еда',example:'Gutes Essen gibt Energie.'},
+      {l:'intermediate',word:'Wachstum',translation:'рост',example:'Wachstum braucht Zeit.'},
+      {l:'intermediate',word:'Gewohnheit',translation:'привычка',example:'Eine Gewohnheit formt den Tag.'},
+      {l:'intermediate',word:'Kraft',translation:'сила',example:'Kraft kommt durch Übung.'},
+      {l:'intermediate',word:'Fokus',translation:'фокус',example:'Fokus bringt Ergebnisse.'},
+      {l:'advanced',word:'Belastbarkeit',translation:'устойчивость',example:'Belastbarkeit wächst durch Herausforderungen.'},
+      {l:'advanced',word:'Beständigkeit',translation:'постоянство',example:'Beständigkeit schlägt Talent.'},
+      {l:'advanced',word:'Verantwortung',translation:'ответственность',example:'Verantwortung schafft Freiheit.'},
+      {l:'advanced',word:'Entschlossenheit',translation:'решимость',example:'Entschlossenheit führt zum Ziel.'}
+    ]},
+    fr: { code:'FR', name:'Français', words:[
+      {l:'beginner',word:'bonjour',translation:'привет',example:'Bonjour, je suis prêt.'},
+      {l:'beginner',word:'ami',translation:'друг',example:'Mon ami m’aide.'},
+      {l:'beginner',word:'eau',translation:'вода',example:'Je bois de l’eau chaque jour.'},
+      {l:'beginner',word:'nourriture',translation:'еда',example:'La bonne nourriture donne de l’énergie.'},
+      {l:'intermediate',word:'croissance',translation:'рост',example:'La croissance demande du temps.'},
+      {l:'intermediate',word:'habitude',translation:'привычка',example:'Une habitude change la vie.'},
+      {l:'intermediate',word:'force',translation:'сила',example:'La force vient avec la pratique.'},
+      {l:'intermediate',word:'courage',translation:'смелость',example:'Le courage commence maintenant.'},
+      {l:'advanced',word:'résilience',translation:'устойчивость',example:'La résilience transforme l’échec en force.'},
+      {l:'advanced',word:'constance',translation:'постоянство',example:'La constance bat le talent.'},
+      {l:'advanced',word:'responsabilité',translation:'ответственность',example:'La responsabilité crée la liberté.'},
+      {l:'advanced',word:'détermination',translation:'решимость',example:'La détermination ouvre la voie.'}
+    ]},
+    ja: { code:'JA', name:'日本語', words:[
+      {l:'beginner',word:'こんにちは',translation:'привет',example:'こんにちは、元気ですか。'},
+      {l:'beginner',word:'友達',translation:'друг',example:'友達が助けてくれる。'},
+      {l:'beginner',word:'水',translation:'вода',example:'毎日水を飲む。'},
+      {l:'beginner',word:'食べ物',translation:'еда',example:'良い食べ物は力になる。'},
+      {l:'intermediate',word:'成長',translation:'рост',example:'成長には時間が必要です。'},
+      {l:'intermediate',word:'習慣',translation:'привычка',example:'小さな習慣が力になる。'},
+      {l:'intermediate',word:'集中',translation:'фокус',example:'集中すると結果が出る。'},
+      {l:'intermediate',word:'勇気',translation:'смелость',example:'勇気は一歩から始まる。'},
+      {l:'advanced',word:'回復力',translation:'устойчивость',example:'回復力は困難から生まれる。'},
+      {l:'advanced',word:'継続',translation:'постоянство',example:'継続は才能に勝つ。'},
+      {l:'advanced',word:'責任',translation:'ответственность',example:'責任は自由を作る。'},
+      {l:'advanced',word:'決意',translation:'решимость',example:'決意が道を開く。'}
+    ]},
+    ko: { code:'KO', name:'한국어', words:[
+      {l:'beginner',word:'안녕',translation:'привет',example:'안녕, 잘 지내?'},
+      {l:'beginner',word:'친구',translation:'друг',example:'친구가 나를 도와준다.'},
+      {l:'beginner',word:'물',translation:'вода',example:'매일 물을 마신다.'},
+      {l:'beginner',word:'음식',translation:'еда',example:'좋은 음식은 힘이 된다.'},
+      {l:'intermediate',word:'성장',translation:'рост',example:'성장은 시간이 필요하다.'},
+      {l:'intermediate',word:'습관',translation:'привычка',example:'작은 습관이 큰 변화를 만든다.'},
+      {l:'intermediate',word:'집중',translation:'фокус',example:'집중하면 실력이 는다.'},
+      {l:'intermediate',word:'용기',translation:'смелость',example:'용기는 한 걸음에서 시작된다.'},
+      {l:'advanced',word:'회복력',translation:'устойчивость',example:'회복력은 어려움에서 자란다.'},
+      {l:'advanced',word:'꾸준함',translation:'постоянство',example:'꾸준함은 재능을 이긴다.'},
+      {l:'advanced',word:'책임',translation:'ответственность',example:'책임은 자유를 만든다.'},
+      {l:'advanced',word:'결의',translation:'решимость',example:'결의가 길을 연다.'}
+    ]},
+    pt: { code:'PT', name:'Português', words:[
+      {l:'beginner',word:'olá',translation:'привет',example:'Olá, tudo bem?'},
+      {l:'beginner',word:'amigo',translation:'друг',example:'Meu amigo me ajuda.'},
+      {l:'beginner',word:'água',translation:'вода',example:'Eu bebo água todos os dias.'},
+      {l:'intermediate',word:'crescimento',translation:'рост',example:'O crescimento exige paciência.'},
+      {l:'intermediate',word:'hábito',translation:'привычка',example:'Um hábito pequeno muda o dia.'},
+      {l:'advanced',word:'resiliência',translation:'устойчивость',example:'A resiliência transforma dor em força.'}
+    ]},
+    tr: { code:'TR', name:'Türkçe', words:[
+      {l:'beginner',word:'merhaba',translation:'привет',example:'Merhaba, nasılsın?'},
+      {l:'beginner',word:'arkadaş',translation:'друг',example:'Arkadaşım bana yardım eder.'},
+      {l:'beginner',word:'su',translation:'вода',example:'Her gün su içerim.'},
+      {l:'intermediate',word:'gelişim',translation:'рост',example:'Gelişim sabır ister.'},
+      {l:'intermediate',word:'alışkanlık',translation:'привычка',example:'Küçük bir alışkanlık günü değiştirir.'},
+      {l:'advanced',word:'dayanıklılık',translation:'устойчивость',example:'Dayanıklılık zorluklardan doğar.'}
+    ]}
   };
+
+
+  const FIGHTERS = [
+    { id:'ronin', name:'Кай Ронин', icon:'⚔', color:'#58f5cf', price:0, bonus:{label:'Баланс', xp:1, str:1, code:1},
+      storyGood:'Бывший курьер, который помогал людям в районе и учился по ночам, чтобы выбраться из хаоса.',
+      storyBad:'Когда город сломался, он потерял команду и долго винил себя за чужие ошибки.',
+      skin:'linear-gradient(145deg,#112c2a,#0a1518 55%,#163f3b)' },
+    { id:'nova', name:'Нова Лис', icon:'✦', color:'#a78bfa', price:350, bonus:{label:'Разум/языки', xp:1.1, lang:1.2},
+      storyGood:'Самоучка-лингвистка, которая бесплатно учила детей читать и верила в знания.',
+      storyBad:'Её выгнали из академии за то, что она взломала закрытую базу, чтобы доказать коррупцию.',
+      skin:'linear-gradient(145deg,#26163f,#120d22 55%,#4b2d72)' },
+    { id:'brick', name:'Брик Шторм', icon:'⬣', color:'#ff8a6b', price:350, bonus:{label:'Сила', xp:1, str:1.25},
+      storyGood:'Работал спасателем и вытаскивал людей из завалов после штормов.',
+      storyBad:'После предательства подрядчика потерял дом и стал драться на подпольных аренах.',
+      skin:'linear-gradient(145deg,#3a1c16,#180d0c 55%,#7a3326)' },
+    { id:'glitch', name:'Глитч', icon:'⌁', color:'#6ee7ff', price:500, bonus:{label:'Код', xp:1.05, code:1.3},
+      storyGood:'Создавал бесплатные инструменты для маленьких школ и мечтал открыть доступ к образованию.',
+      storyBad:'Его проект украли корпорации, а имя стерли из документов — так появился Глитч.',
+      skin:'linear-gradient(145deg,#10283a,#08131d 55%,#1f5674)' },
+    { id:'mira', name:'Мира Сейв', icon:'✚', color:'#58f5cf', price:450, bonus:{label:'Выносливость', xp:1, end:1.25},
+      storyGood:'Медик-волонтёр, которая держала людей в строю, когда системы здравоохранения рухнули.',
+      storyBad:'Она не смогла спасти близкого человека из-за нехватки ресурсов и теперь винит систему.',
+      skin:'linear-gradient(145deg,#12322a,#091614 55%,#1f6a58)' },
+    { id:'shade', name:'Шейд', icon:'◈', color:'#f472b6', price:700, bonus:{label:'Дисциплина/XP', xp:1.2, dis:1.15},
+      storyGood:'Когда-то он защищал слабых в подпольных районах и верил, что порядок можно построить честно.',
+      storyBad:'Выбрал тёмные сделки ради выживания и долго жил чужими приказами, пока не сбежал.',
+      skin:'linear-gradient(145deg,#34142c,#170a16 55%,#6d2457)' }
+  ];
+
+  const SHOP_ITEMS = [
+    { id:'xp2_3', name:'x2 XP (3 использования)', desc:'Следующие 3 награды XP удваиваются.', price:120, type:'boost', key:'xp2', amount:3, icon:'⚡' },
+    { id:'xp2_10', name:'x2 XP (10 использований)', desc:'Большой заряд двойного опыта.', price:320, type:'boost', key:'xp2', amount:10, icon:'⚡' },
+    { id:'str2_5', name:'x2 к силе (5 тренировок)', desc:'Удваивает бонус силы за тренировку.', price:150, type:'boost', key:'str2', amount:5, icon:'💪' },
+    { id:'code2_5', name:'x2 к коду (5 задач)', desc:'Удваивает бонус кода/XP от задач.', price:150, type:'boost', key:'code2', amount:5, icon:'⌘' },
+    { id:'energy', name:'Энергетик', desc:'Мгновенно +3 энергии (не выше максимума).', price:80, type:'energy', amount:3, icon:'🔋' },
+    { id:'heal', name:'Ремкомплект', desc:'Мгновенно +25 HP (не выше максимума).', price:90, type:'heal', amount:25, icon:'✚' },
+    { id:'title', name:'Титул "Свой путь"', desc:'Открывает особый титул.', price:200, type:'title', value:'Свой путь', icon:'🏷' }
+  ];
+  function activeFighter() {
+    return FIGHTERS.find((f) => f.id === state.fighterId) || FIGHTERS[0];
+  }
 
   const BASE_BOSSES = [
     {
@@ -1555,9 +1665,15 @@
       energy: 10,
       maxEnergy: 10,
       sp: 0,
+      coins: 0,
+      fighterId: 'ronin',
+      ownedFighters: ['ronin'],
+      boosts: { xp2: 0, str2: 0, code2: 0 },
+      inventory: {},
       attrs: { str: 1, end: 1, mind: 1, code: 1, lang: 1, dis: 1 },
       stats: { workouts: 0, reps: 0, challenges: 0, words: 0, bosses: 0, habits: 0, raids: 0 },
       code: { selectedLang: 'cpp', tier: 'all', page: 0, pageSize: CODE_PAGE_SIZE, solved: {} },
+      learn: { lang: 'en', level: 'beginner' },
       streak: 0,
       maxStreak: 0,
       lastActive: null,
@@ -1580,12 +1696,15 @@
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return base;
       const saved = JSON.parse(raw);
-      return {
+      const merged = {
         ...base,
         ...saved,
         attrs: { ...base.attrs, ...(saved.attrs || {}) },
         stats: { ...base.stats, ...(saved.stats || {}) },
+        boosts: { ...base.boosts, ...(saved.boosts || {}) },
+        inventory: { ...base.inventory, ...(saved.inventory || {}) },
         code: { ...base.code, ...(saved.code || {}), solved: { ...((saved.code || {}).solved || {}) } },
+        learn: { ...base.learn, ...(saved.learn || {}) },
         flame: { ...base.flame, ...(saved.flame || {}) },
         daily: { ...base.daily, ...(saved.daily || {}) },
         raid: { ...base.raid, ...(saved.raid || {}) },
@@ -1597,6 +1716,15 @@
         passClaimed: Array.isArray(saved.passClaimed) ? saved.passClaimed : [],
         log: Array.isArray(saved.log) ? saved.log : []
       };
+      merged.coins = Math.max(0, Math.floor(Number(merged.coins) || 0));
+      if (!DECKS[merged.learn.lang]) merged.learn.lang = 'en';
+      if (!['beginner', 'intermediate', 'advanced'].includes(merged.learn.level)) merged.learn.level = 'beginner';
+      if (!FIGHTERS.find((f) => f.id === merged.fighterId)) merged.fighterId = 'ronin';
+      if (!Array.isArray(merged.ownedFighters) || !merged.ownedFighters.length) merged.ownedFighters = ['ronin'];
+      if (!merged.ownedFighters.includes('ronin')) merged.ownedFighters.unshift('ronin');
+      merged.ownedFighters = merged.ownedFighters.filter((id) => FIGHTERS.some((f) => f.id === id));
+      if (!merged.ownedFighters.includes(merged.fighterId)) merged.ownedFighters.push(merged.fighterId);
+      return merged;
     } catch (error) {
       return base;
     }
@@ -1607,12 +1735,13 @@
     view: 'hub',
     trainCat: 'all',
     learnTab: 'code',
-    deck: 'en',
+    deck: (state.learn && state.learn.lang) || 'en',
     langReveal: false,
     quiz: null,
     battle: null,
     workout: null,
-    camera: null
+    camera: null,
+    shopTab: 'boosts'
   };
   let toastTimer = 0;
   let checkingAchievements = false;
@@ -1762,10 +1891,20 @@
 
   function gainXp(amount, reason, options = {}) {
     if (!amount || amount < 0) return;
-    state.passXp = (state.passXp || 0) + amount;
+    let finalAmount = Math.max(1, Math.round(amount));
+    const fighter = activeFighter();
+    if (fighter && fighter.bonus && fighter.bonus.xp) finalAmount = Math.max(1, Math.round(finalAmount * fighter.bonus.xp));
+    if (!options.noBoost && state.boosts && state.boosts.xp2 > 0) {
+      finalAmount *= 2;
+      state.boosts.xp2 -= 1;
+      addLog('Буст x2 XP сработал. Осталось: ' + state.boosts.xp2 + '.');
+    }
+    const coinsGain = Math.max(1, Math.floor(finalAmount / 10)) + (options.coinBonus || 0);
+    state.coins = (state.coins || 0) + coinsGain;
+    state.passXp = (state.passXp || 0) + finalAmount;
     let levelUps = 0;
     if (state.level < MAX_LEVEL) {
-      state.xp += amount;
+      state.xp += finalAmount;
       while (state.level < MAX_LEVEL && state.xp >= xpNeeded(state.level)) {
         state.xp -= xpNeeded(state.level);
         state.level += 1;
@@ -1782,7 +1921,7 @@
       addLog('Достигнут уровень ' + state.level + '. Система усилила носителя.');
       showToast(state.level >= MAX_LEVEL ? 'МАКСИМАЛЬНЫЙ УРОВЕНЬ: 100' : 'Новый уровень: ' + state.level, 'good');
     }
-    if (!options.quiet) showToast('+' + amount + ' XP · ' + reason);
+    if (!options.quiet) showToast('+' + finalAmount + ' XP · +' + coinsGain + ' мон. · ' + reason);
     if (!options.noAchievements) checkAchievements();
   }
 
@@ -1852,10 +1991,19 @@
     return (state.passXp || 0) >= tier.tier * PASS_STEP;
   }
 
+  function wordsFor(deckKey, level) {
+    const deck = DECKS[deckKey] || DECKS.en;
+    return deck.words.filter((w) => w.l === level);
+  }
+
   function todayWord() {
-    const deck = DECKS[ui.deck];
-    const index = hashStr(todayKey() + ui.deck) % deck.words.length;
-    return deck.words[index];
+    const deckKey = state.learn && DECKS[state.learn.lang] ? state.learn.lang : ui.deck;
+    const level = state.learn && LEVEL_LABELS[state.learn.level] ? state.learn.level : 'beginner';
+    const deck = DECKS[deckKey] || DECKS.en;
+    const pool = wordsFor(deckKey, level);
+    const list = pool.length ? pool : deck.words;
+    const index = hashStr(todayKey() + deckKey + level) % list.length;
+    return list[index];
   }
 
   function ensureCode() {
@@ -1902,6 +2050,10 @@
     $('#streakText').textContent = state.streak + ' дн.';
     const flameText = $('#flameText');
     if (flameText) flameText.textContent = String(state.flame.count);
+    const coinsText = $('#coinsText');
+    if (coinsText) coinsText.textContent = String(state.coins || 0);
+    const fighterName = $('#fighterName');
+    if (fighterName) fighterName.textContent = activeFighter().name;
   }
 
   function renderView(view) {
@@ -1918,6 +2070,8 @@
     if (target === 'boss') renderBoss();
     if (target === 'raid') renderRaid();
     if (target === 'habits') renderHabits();
+    if (target === 'shop') renderShop();
+    if (target === 'fighter') renderFighter();
     if (target === 'pass') renderPass();
   }
 
@@ -1928,7 +2082,7 @@
   }
 
   function switchView(view) {
-    const allowed = ['hub', 'train', 'learn', 'boss', 'raid', 'habits', 'pass'];
+    const allowed = ['hub', 'train', 'learn', 'boss', 'raid', 'habits', 'shop', 'fighter', 'pass'];
     if (!allowed.includes(view)) view = 'hub';
     ui.view = view;
     renderHeader();
@@ -2056,27 +2210,37 @@
 
   function renderLearn() {
     ensureDaily();
+    ensureCode();
     const tabs = '<div class="tabs"><button class="tab ' + (ui.learnTab === 'code' ? 'active' : '') + '" type="button" data-act="learn-tab" data-tab="code">Код и задачи</button><button class="tab ' + (ui.learnTab === 'lang' ? 'active' : '') + '" type="button" data-act="learn-tab" data-tab="lang">Языки</button></div>';
     if (ui.learnTab === 'lang') {
-      const deck = DECKS[ui.deck];
+      const deckKey = state.learn && DECKS[state.learn.lang] ? state.learn.lang : ui.deck;
+      const level = state.learn && LEVEL_LABELS[state.learn.level] ? state.learn.level : 'beginner';
+      ui.deck = deckKey;
+      state.learn.lang = deckKey;
+      state.learn.level = level;
+      const deck = DECKS[deckKey];
       const word = todayWord();
-      const known = state.wordsKnown.includes(ui.deck + ':' + word.word);
-      const deckButtons = Object.keys(DECKS).map((key) => '<button class="deck ' + (ui.deck === key ? 'active' : '') + '" type="button" data-act="deck-select" data-deck="' + key + '">' + DECKS[key].code + ' · ' + DECKS[key].name + '</button>').join('');
-      const vocab = deck.words.map((item) => {
-        const isKnown = state.wordsKnown.includes(ui.deck + ':' + item.word);
-        return '<button class="vocab-item ' + (isKnown ? 'known' : '') + '" type="button" data-act="know-word" data-deck="' + ui.deck + '" data-word="' + esc(item.word) + '"><b>' + esc(item.word) + '</b><span>' + (isKnown ? 'изучено' : 'открыть') + '</span></button>';
+      const known = state.wordsKnown.includes(deckKey + ':' + word.word);
+      const deckButtons = Object.keys(DECKS).map((key) => '<button class="deck ' + (deckKey === key ? 'active' : '') + '" type="button" data-act="deck-select" data-deck="' + key + '">' + DECKS[key].code + ' · ' + DECKS[key].name + '</button>').join('');
+      const levelButtons = Object.keys(LEVEL_LABELS).map((key) => '<button class="tab ' + (level === key ? 'active' : '') + '" type="button" data-act="lang-level" data-level="' + key + '">' + LEVEL_LABELS[key] + '</button>').join('');
+      const pool = wordsFor(deckKey, level);
+      const vocab = pool.map((item) => {
+        const isKnown = state.wordsKnown.includes(deckKey + ':' + item.word);
+        return '<button class="vocab-item ' + (isKnown ? 'known' : '') + '" type="button" data-act="know-word" data-deck="' + deckKey + '" data-word="' + esc(item.word) + '"><b>' + esc(item.word) + '</b><span>' + (isKnown ? 'изучено' : 'открыть') + '</span></button>';
       }).join('');
-      $('#view-learn').innerHTML = '<div class="page-head"><div><p class="kicker">ЯЗЫКОВОЙ МОДУЛЬ</p><h2>Знания</h2><p>Слова и задачи превращаются в реальные навыки. Ежедневное слово меняется каждый день.</p></div>' +
+      $('#view-learn').innerHTML = '<div class="page-head"><div><p class="kicker">ЯЗЫКОВОЙ МОДУЛЬ</p><h2>Знания</h2><p>Выбери язык и уровень: новичок, средний или продвинутый. Слова меняются по дню и уровню.</p></div>' +
         '<div class="head-meta"><span class="chip amber">СЛОВ ИЗУЧЕНО ' + state.stats.words + '</span><span class="chip cyan">ЯЗЫК ' + state.attrs.lang + '</span></div></div>' +
         tabs +
-        '<div class="lang-hero"><section class="lang-card"><div class="deck-list">' + deckButtons + '</div><p class="kicker" style="margin-top:18px">СЛОВО ДНЯ · ' + deck.code + '</p><div class="word">' + esc(word.word) + '</div>' +
+        '<div class="deck-list" style="margin:10px 0 8px">' + deckButtons + '</div>' +
+        '<div class="tabs" style="margin:0 0 14px">' + levelButtons + '</div>' +
+        '<div class="lang-hero"><section class="lang-card"><p class="kicker">СЛОВО ДНЯ · ' + deck.code + ' · ' + LEVEL_LABELS[level] + '</p><div class="word">' + esc(word.word) + '</div>' +
         '<div class="translation">' + (ui.langReveal ? esc(word.translation) : '••••••') + '</div>' +
         '<div class="example">' + (ui.langReveal ? esc(word.example) : 'Открой перевод, произнеси слово вслух и составь свою фразу.') + '</div>' +
         '<div class="hero-actions"><button class="btn" type="button" data-act="reveal-word">' + (ui.langReveal ? 'Скрыть перевод' : 'Показать перевод') + '</button>' +
-        '<button class="btn primary" type="button" data-act="know-word" data-deck="' + ui.deck + '" data-word="' + esc(word.word) + '" ' + (known ? 'disabled' : '') + '>' + (known ? 'Слово изучено' : 'Знаю слово') + '</button>' +
+        '<button class="btn primary" type="button" data-act="know-word" data-deck="' + deckKey + '" data-word="' + esc(word.word) + '" ' + (known ? 'disabled' : '') + '>' + (known ? 'Слово изучено' : 'Знаю слово') + '</button>' +
         '<button class="btn violet" type="button" data-act="quiz-start">Мини-квиз</button></div></section>' +
-        '<section class="panel panel-pad"><div class="panel-head" style="padding:0"><h3>Колода ' + deck.code + '</h3><span>' + deck.words.length + ' СЛОВ</span></div>' +
-        '<div class="vocab">' + vocab + '</div><div class="note">Нажми на слово, чтобы отметить его изученным. За каждое новое слово начисляется опыт.</div></section></div>';
+        '<section class="panel panel-pad"><div class="panel-head" style="padding:0"><h3>Колода ' + deck.code + ' · ' + LEVEL_LABELS[level] + '</h3><span>' + pool.length + ' СЛОВ</span></div>' +
+        '<div class="vocab">' + vocab + '</div><div class="note">За новое слово: XP и +2 монеты. Выбирай любой язык и уровень — прогресс сохраняется.</div></section></div>';
       return;
     }
 
@@ -3245,10 +3409,16 @@
     if (!exercise.timed) state.stats.reps += amount;
     if (!state.daily.exercises.includes(exercise.id)) state.daily.exercises.push(exercise.id);
     state.hp = Math.min(state.maxHp, state.hp + (ratio >= 1 ? 7 : 2));
-    if (ratio >= 1) state.attrs[exercise.stat] += 1;
+    if (ratio >= 1) {
+      let gain = 1;
+      const fighter = activeFighter();
+      if (fighter && fighter.bonus && fighter.bonus[exercise.stat] && fighter.bonus[exercise.stat] > 1) gain = 2;
+      if (exercise.stat === 'str' && state.boosts && state.boosts.str2 > 0) { gain *= 2; state.boosts.str2 -= 1; addLog('Буст x2 силы сработал. Осталось: ' + state.boosts.str2 + '.'); }
+      state.attrs[exercise.stat] += gain;
+    }
     touchDay();
     addLog(exercise.name + ': ' + amount + ' ' + exercise.unit + '. +' + xp + ' XP.' + (workout.camVerified ? ' Проверено камерой.' : ''));
-    gainXp(xp, exercise.name);
+    gainXp(xp, exercise.name, { coinBonus: ratio >= 1 ? 8 : 2 });
     ui.workout = null;
     closeModal();
     refresh();
@@ -3328,13 +3498,17 @@
     if (firstEver) {
       state.code.solved[challenge.id] = true;
       state.stats.challenges += 1;
-      state.attrs.code += 1;
+      let codeGain = 1;
+      const fighter = activeFighter();
+      if (fighter && fighter.bonus && fighter.bonus.code) codeGain = Math.max(codeGain, Math.round(fighter.bonus.code));
+      if (state.boosts && state.boosts.code2 > 0) { codeGain *= 2; state.boosts.code2 -= 1; addLog('Буст x2 кода сработал. Осталось: ' + state.boosts.code2 + '.'); }
+      state.attrs.code += codeGain;
     }
     const firstToday = !challengeDoneToday(challenge.id);
     if (firstToday) {
       state.daily.challenges.push(challenge.id);
       addLog('Задача «' + challenge.title + '» решена. +' + challenge.xp + ' XP.');
-      gainXp(challenge.xp, 'Задача: ' + challenge.title);
+      gainXp(challenge.xp, 'Задача: ' + challenge.title, { coinBonus: 6 });
     } else {
       addLog('Тренировка: «' + challenge.title + '» решена повторно.');
       showToast('Верно. Награда за эту задачу уже получена сегодня.', 'good');
@@ -3414,13 +3588,14 @@
     state.wordsKnown.push(key);
     state.stats.words += 1;
     state.daily.words = (state.daily.words || 0) + 1;
+    state.coins = (state.coins || 0) + 2;
     if (state.stats.words % 5 === 0) {
       state.attrs.lang += 1;
       addLog('Языковой навык вырос до ' + state.attrs.lang + '.');
     }
     if (!options.silent) {
       touchDay();
-      addLog('Изучено слово «' + word + '».');
+      addLog('Изучено слово «' + word + '». +2 монеты.');
       gainXp(12, 'Новое слово');
     }
     return true;
@@ -3929,6 +4104,93 @@
     showToast('Система активирована', 'good');
   }
 
+
+  function buyItem(id) {
+    const item = SHOP_ITEMS.find((x) => x.id === id);
+    if (!item) return;
+    if ((state.coins || 0) < item.price) { showToast('Не хватает монет', 'bad'); return; }
+    state.coins -= item.price;
+    if (item.type === 'boost') {
+      state.boosts[item.key] = (state.boosts[item.key] || 0) + item.amount;
+      addLog('Покупка: ' + item.name + '.');
+      showToast('Куплено: ' + item.name, 'good');
+    } else if (item.type === 'energy') {
+      state.energy = Math.min(state.maxEnergy, state.energy + item.amount);
+      addLog('Использовано: ' + item.name + ' +' + item.amount + ' энергии.');
+      showToast('+' + item.amount + ' энергии', 'good');
+    } else if (item.type === 'heal') {
+      state.hp = Math.min(state.maxHp, state.hp + item.amount);
+      addLog('Использовано: ' + item.name + ' +' + item.amount + ' HP.');
+      showToast('+' + item.amount + ' HP', 'good');
+    } else if (item.type === 'title') {
+      if (!state.titles.includes(item.value)) state.titles.push(item.value);
+      state.title = item.value;
+      addLog('Открыт титул «' + item.value + '».');
+      showToast('Титул открыт', 'good');
+    }
+    saveState(); refresh();
+  }
+
+  function selectFighter(id) {
+    const f = FIGHTERS.find((x) => x.id === id);
+    if (!f) return;
+    if (!state.ownedFighters.includes(id)) { showToast('Сначала купи этого бойца', 'bad'); return; }
+    state.fighterId = id;
+    addLog('Выбран боец: ' + f.name + '.');
+    saveState(); refresh();
+    showToast('Боец выбран: ' + f.name, 'good');
+  }
+
+  function buyFighter(id) {
+    const f = FIGHTERS.find((x) => x.id === id);
+    if (!f) return;
+    if (state.ownedFighters.includes(id)) { selectFighter(id); return; }
+    if ((state.coins || 0) < f.price) { showToast('Не хватает монет', 'bad'); return; }
+    state.coins -= f.price;
+    state.ownedFighters.push(id);
+    state.fighterId = id;
+    addLog('Открыт боец: ' + f.name + '.');
+    saveState(); refresh();
+    showToast('Новый боец: ' + f.name, 'good');
+  }
+
+  function renderShop() {
+    const boosts = SHOP_ITEMS.filter((i) => i.type === 'boost' || i.type === 'energy' || i.type === 'heal' || i.type === 'title');
+    const cards = boosts.map((item) => {
+      const can = (state.coins || 0) >= item.price;
+      const ownedTitle = item.type === 'title' && state.titles.includes(item.value);
+      return '<article class="shop-card"><div class="shop-icon">' + item.icon + '</div><div class="shop-body"><h4>' + esc(item.name) + '</h4><p>' + esc(item.desc) + '</p><div class="shop-meta"><span class="chip amber">💰 ' + item.price + '</span>' + (ownedTitle ? '<span class="chip cyan">ОТКРЫТО</span>' : '') + '</div></div>' +
+        '<button class="btn ' + (can && !ownedTitle ? 'primary' : '') + '" type="button" data-act="buy-item" data-id="' + item.id + '" ' + (!can || ownedTitle ? 'disabled' : '') + '>' + (ownedTitle ? 'Есть' : 'Купить') + '</button></article>';
+    }).join('');
+    const fighterCards = FIGHTERS.map((f) => {
+      const owned = state.ownedFighters.includes(f.id);
+      const selected = state.fighterId === f.id;
+      const can = (state.coins || 0) >= f.price;
+      return '<article class="fighter-card ' + (selected ? 'selected' : '') + '"><div class="fighter-skin" style="background:' + f.skin + '"><span class="fighter-icon" style="color:' + f.color + '">' + f.icon + '</span><span class="fighter-badge">' + (selected ? 'ВЫБРАН' : owned ? 'ОТКРЫТ' : 'ЗАКРЫТ') + '</span></div>' +
+        '<div class="fighter-body"><h4>' + esc(f.name) + '</h4><p class="fighter-bonus">Бонус: ' + esc(f.bonus.label) + '</p>' +
+        '<p class="fighter-story good"><b>Свет:</b> ' + esc(f.storyGood) + '</p>' +
+        '<p class="fighter-story bad"><b>Тень:</b> ' + esc(f.storyBad) + '</p>' +
+        '<div class="shop-meta"><span class="chip amber">' + (f.price === 0 ? 'БЕСПЛАТНО' : '💰 ' + f.price) + '</span></div></div>' +
+        '<button class="btn ' + (selected ? '' : 'primary') + '" type="button" data-act="' + (owned ? 'select-fighter' : 'buy-fighter') + '" data-id="' + f.id + '" ' + (!owned && !can ? 'disabled' : '') + '>' + (selected ? 'Выбран' : owned ? 'Выбрать' : (can ? 'Купить' : 'Мало монет')) + '</button></article>';
+    }).join('');
+    $('#view-shop').innerHTML = '<div class="page-head"><div><p class="kicker">ТОРГОВЫЙ УЗЕЛ</p><h2>Магазин</h2><p>Трать монеты на бусты и бойцов. Монеты даёт любой полезный прогресс: задачи, слова, тренировки, привычки.</p></div>' +
+      '<div class="head-meta"><span class="chip amber">МОНЕТЫ ' + (state.coins || 0) + '</span><span class="chip cyan">X2 XP ' + (state.boosts.xp2 || 0) + '</span></div></div>' +
+      '<div class="summary-strip"><div class="summary-card"><span>МОНЕТЫ</span><b>' + (state.coins || 0) + '</b></div><div class="summary-card"><span>X2 XP</span><b>' + (state.boosts.xp2 || 0) + '</b></div><div class="summary-card"><span>X2 СИЛА</span><b>' + (state.boosts.str2 || 0) + '</b></div><div class="summary-card"><span>X2 КОД</span><b>' + (state.boosts.code2 || 0) + '</b></div></div>' +
+      '<section class="panel"><div class="panel-head"><h3>Бусты и предметы</h3><span>МОМЕНТАЛЬНО</span></div><div class="shop-grid">' + cards + '</div></section>' +
+      '<section class="panel" style="margin-top:18px"><div class="panel-head"><h3>Бойцы / скины</h3><span>' + state.ownedFighters.length + ' / ' + FIGHTERS.length + '</span></div><div class="fighter-grid">' + fighterCards + '</div></section>';
+  }
+
+  function renderFighter() {
+    const f = activeFighter();
+    $('#view-fighter').innerHTML = '<div class="page-head"><div><p class="kicker">ПРОФИЛЬ БОЙЦА</p><h2>Твой боец</h2><p>У каждого бойца свой скин, бонус и история. Можно выбрать любого открытого.</p></div>' +
+      '<div class="head-meta"><span class="chip amber">МОНЕТЫ ' + (state.coins || 0) + '</span><span class="chip cyan">' + esc(f.name) + '</span></div></div>' +
+      '<section class="fighter-hero"><div class="fighter-skin big" style="background:' + f.skin + '"><span class="fighter-icon" style="color:' + f.color + '">' + f.icon + '</span></div>' +
+      '<div class="fighter-hero-body"><p class="kicker">АКТИВНЫЙ БОЕЦ</p><h3 style="margin:6px 0 8px;font-size:34px">' + esc(f.name) + '</h3>' +
+      '<p class="lead">Бонус: ' + esc(f.bonus.label) + '</p>' +
+      '<div class="story-block good"><b>Хорошая история</b><p>' + esc(f.storyGood) + '</p></div>' +
+      '<div class="story-block bad"><b>Плохая история</b><p>' + esc(f.storyBad) + '</p></div>' +
+      '<div class="hero-actions"><button class="btn primary" type="button" data-view="shop">Открыть магазин</button></div></div></section>';
+  }
   function handleAction(action, element) {
     if (action === 'settings') openSettings();
     if (action === 'close-modal') closeModal();
@@ -4010,9 +4272,18 @@
     }
     if (action === 'deck-select') {
       ui.deck = DECKS[element.dataset.deck] ? element.dataset.deck : 'en';
+      if (state.learn) state.learn.lang = ui.deck;
       ui.langReveal = false;
+      saveState();
       renderView('learn');
     }
+    if (action === 'lang-level') {
+      const lvl = element.dataset.level;
+      if (state.learn && LEVEL_LABELS[lvl]) { state.learn.level = lvl; ui.langReveal = false; saveState(); renderView('learn'); }
+    }
+    if (action === 'buy-item') buyItem(element.dataset.id);
+    if (action === 'buy-fighter') buyFighter(element.dataset.id);
+    if (action === 'select-fighter') selectFighter(element.dataset.id);
     if (action === 'reveal-word') {
       ui.langReveal = !ui.langReveal;
       renderView('learn');
@@ -4083,7 +4354,7 @@
     checkAchievements();
     bindEvents();
     const hash = (window.location.hash || '').replace('#', '');
-    const allowed = ['hub', 'train', 'learn', 'boss', 'raid', 'habits', 'pass'];
+    const allowed = ['hub', 'train', 'learn', 'boss', 'raid', 'habits', 'shop', 'fighter', 'pass'];
     ui.view = allowed.includes(hash) ? hash : 'hub';
     renderHeader();
     renderView(ui.view);

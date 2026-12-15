@@ -533,3 +533,32 @@ label{display:block;margin-bottom:6px;font-family:var(--mono);font-size:8px;lett
 @media(prefers-reduced-motion:reduce){
   *,*:before,*:after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
 }
+
+/* shop + fighters */
+.mini-stat.coins b,.mini-stat.fighter b{color:#ffd36e}
+.shop-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;padding:16px}
+.shop-card,.fighter-card{background:rgba(10,16,28,.72);border:1px solid rgba(120,160,220,.14);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.shop-card{padding:16px;gap:10px}
+.shop-icon{font-size:28px;line-height:1}
+.shop-body h4,.fighter-body h4{margin:0 0 6px;font-size:18px}
+.shop-body p,.fighter-body p{margin:0;color:var(--muted);line-height:1.45}
+.shop-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.shop-card .btn,.fighter-card .btn{margin:12px 16px 16px}
+.fighter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;padding:16px}
+.fighter-skin{min-height:150px;display:flex;align-items:flex-end;justify-content:space-between;padding:18px;border-bottom:1px solid rgba(120,160,220,.14);position:relative}
+.fighter-skin.big{min-height:280px;border-radius:20px;border:1px solid rgba(120,160,220,.14)}
+.fighter-icon{font-size:56px;filter:drop-shadow(0 8px 24px rgba(0,0,0,.45))}
+.fighter-skin.big .fighter-icon{font-size:96px}
+.fighter-badge{font-size:11px;letter-spacing:.14em;padding:6px 10px;border-radius:999px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12);color:#fff}
+.fighter-body{padding:16px;display:flex;flex-direction:column;gap:8px}
+.fighter-bonus{color:#9ffbf2 !important}
+.fighter-story{font-size:13px}
+.fighter-story.good b{color:#7bf0c8}
+.fighter-story.bad b{color:#ff9ba8}
+.fighter-card.selected{outline:2px solid rgba(88,245,207,.55);box-shadow:0 0 0 1px rgba(88,245,207,.25),0 18px 50px rgba(0,0,0,.28)}
+.fighter-hero{display:grid;grid-template-columns:minmax(220px,360px) 1fr;gap:24px;align-items:stretch}
+.fighter-hero-body{padding:10px 0}
+.story-block{margin-top:14px;padding:14px 16px;border-radius:14px;background:rgba(10,16,28,.55);border:1px solid rgba(120,160,220,.12)}
+.story-block p{margin:8px 0 0;color:var(--muted);line-height:1.55}
+.story-block.good b{color:#7bf0c8}.story-block.bad b{color:#ff9ba8}
+@media (max-width:900px){.fighter-hero{grid-template-columns:1fr}}
