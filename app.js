@@ -2381,6 +2381,7 @@
     if (ui.workout && ui.workout.timerId) {
       clearInterval(ui.workout.timerId);
     }
+    if (ui.battleTimer) { clearInterval(ui.battleTimer); ui.battleTimer = 0; }
   }
 
   function openSettings() {
@@ -3721,36 +3722,29 @@
     ensureDaily();
     const boss = BOSSES.find((item) => item.id === id);
     if (!boss) return;
-    if (bossDefeated(id)) {
-      showToast('Этот страж уже повержен');
-      return;
-    }
-    if (!bossUnlocked(boss)) {
-      showToast('Нужен уровень ' + boss.level, 'bad');
-      return;
-    }
-    if (state.energy < 3) {
-      showToast('Для боя нужно 3 энергии', 'bad');
-      return;
-    }
+    if (bossDefeated(id)) { showToast('Этот страж уже повержен'); return; }
+    if (!bossUnlocked(boss)) { showToast('Нужен уровень ' + boss.level, 'bad'); return; }
+    if (state.energy < 3) { showToast('Для боя нужно 3 энергии', 'bad'); return; }
+    if (ui.battleTimer) { clearInterval(ui.battleTimer); ui.battleTimer = 0; }
     state.energy -= 3;
     ui.battle = {
       bossId: id,
       boss,
-      questions: shuffled(boss.questions),
-      questionIndex: 0,
       bossHp: boss.hp,
       bossMaxHp: boss.hp,
       playerHp: Math.max(1, Math.ceil(state.hp)),
       playerMaxHp: state.maxHp,
-      selected: null,
-      answered: false,
-      feedback: '',
-      feedbackType: '',
       over: false,
       win: false,
       rewarded: false,
-      log: ['Бой начался. Энергия −3.']
+      log: ['Бой начался. Энергия −3. Управление: Атака/Сильный удар/Блок/Уворот/Навык.'],
+      turn: 'player',
+      cd: { attack:0, heavy:0, block:0, dodge:0, skill:0 },
+      guard: 0,
+      dodge: 0,
+      bossCd: 0,
+      anim: 'idle',
+      bossAnim: 'idle'
     };
     touchDay();
     addLog('Начался бой со стражем «' + boss.name + '».');
@@ -3758,6 +3752,7 @@
     renderHeader();
     renderView(ui.view);
     renderBattleModal();
+    ui.battleTimer = setInterval(() => battleTick(), 700);
   }
 
   function fighterMini(f, opts) {
@@ -3786,65 +3781,43 @@
     if (!battle) return;
     const bossPct = clamp((battle.bossHp / battle.bossMaxHp) * 100, 0, 100);
     const playerPct = clamp((battle.playerHp / battle.playerMaxHp) * 100, 0, 100);
-    const question = battle.questions[battle.questionIndex];
-    const options = question.options.map((option, index) => {
-      let cls = 'option';
-      if (battle.answered) {
-        if (index === question.answer) cls += ' correct';
-        else if (index === battle.selected) cls += ' wrong';
-      }
-      return '<button class="' + cls + '" type="button" data-act="battle-answer" data-index="' + index + '" ' + (battle.answered ? 'disabled' : '') + '>' + esc(option) + '</button>';
-    }).join('');
     const f = activeFighter();
     const view = ui.battleView === 'first' ? 'first' : 'third';
-    const bossModel = fighterMini({id:'boss'+battle.boss.id,name:battle.boss.name,color:'#ff6b81',bodyColor:'#8a6a6a',skinColor:'#5a2230',skin2Color:'#2a1018',icon:battle.boss.sym}, {size: view==='first'?190:165, cls:'boss-model'});
-    const heroModel = fighterMini(f, {size: view==='first'?170:165, back: view==='first', cls:'hero-model'});
+    const bossModel = fighterMini({id:'boss'+battle.boss.id,name:battle.boss.name,color:'#ff6b81',bodyColor:'#8a6a6a',skinColor:'#5a2230',skin2Color:'#2a1018',icon:battle.boss.sym}, {size: view==='first'?190:165, cls:'boss-model ' + (battle.bossAnim||'')});
+    const heroModel = fighterMini(f, {size: view==='first'?170:165, back: view==='first', cls:'hero-model ' + (battle.anim||'')});
     const arena = view === 'first'
-      ? '<div class="battle-arena first"><div class="arena-fp"><div class="fp-hud"><span class="chip red">ВИД: 1-Е ЛИЦО</span><span class="chip">' + esc(f.name) + '</span></div><div class="fp-shoulders">' + heroModel + '</div><div class="fp-boss">' + bossModel + '<div class="arena-name red">' + esc(battle.boss.name) + '</div></div></div></div>'
+      ? '<div class="battle-arena first"><div class="arena-fp"><div class="fp-hud"><span class="chip red">ВИД: 1-Е ЛИЦО</span><span class="chip">' + esc(f.name) + '</span></div><div class="fp-shoulders">' + heroModel + '</div><div class="fp-weapon-hand" style="--glow:' + f.color + '"></div><div class="fp-boss">' + bossModel + '<div class="arena-name red">' + esc(battle.boss.name) + '</div></div></div></div>'
       : '<div class="battle-arena third"><div class="arena-side hero"><div class="arena-name" style="color:' + f.color + '">' + esc(f.name) + '</div>' + heroModel + '</div><div class="arena-vs">VS</div><div class="arena-side boss"><div class="arena-name red">' + esc(battle.boss.name) + '</div>' + bossModel + '</div></div>';
     const viewBtns = '<div class="view-switch"><button class="tab ' + (view==='third'?'active':'') + '" type="button" data-act="battle-view" data-view="third">3-е лицо</button><button class="tab ' + (view==='first'?'active':'') + '" type="button" data-act="battle-view" data-view="first">1-е лицо</button></div>';
-    const questionBlock = battle.over
-      ? '<div class="battle-result ' + (battle.win ? '' : 'lose') + '"><h3>' + (battle.win ? 'СТРАЖ ПОВЕРЖЕН' : 'БОЙ ПРОИГРАН') + '</h3><p>' + (battle.win ? 'Ты выдержал испытание. Награда зачислена: +' + battle.boss.xp + ' XP, +2 очка навыков, +1 сила и +1 код.' : 'Страж отбросил тебя, но прогресс сохранён. Восстанови HP и попробуй снова.') + '</p><button class="btn primary" type="button" data-act="close-modal">Закрыть</button></div>'
-      : '<div class="question-box"><div class="q-label">ВОПРОС ' + (battle.questionIndex + 1) + ' · ' + battle.boss.name.toUpperCase() + '</div><h4>' + esc(question.q) + '</h4><div class="options">' + options + '</div></div>' +
-        (battle.feedback ? '<div class="battle-feedback ' + battle.feedbackType + '">' + esc(battle.feedback) + '</div>' : '') +
-        '<div class="battle-actions">' + (battle.answered ? '<button class="btn primary" type="button" data-act="battle-next">Следующий вопрос</button>' : '') + '<button class="btn ghost" type="button" data-act="close-modal">Покинуть бой</button></div>';
-    const log = battle.log.map((line) => '<li>' + esc(line) + '</li>').join('');
+    const cd = battle.cd || {};
+    const btn = (act,label,cls,extra) => '<button class="btn ' + (cls||'') + '" type="button" data-act="battle-move" data-move="' + act + '" ' + ((battle.over || (cd[act]||0)>0) ? 'disabled' : '') + '>' + label + ((cd[act]||0)>0 ? ' ('+cd[act]+')':'') + (extra||'') + '</button>';
+    const controls = battle.over
+      ? '<div class="battle-result ' + (battle.win ? '' : 'lose') + '"><h3>' + (battle.win ? 'СТРАЖ ПОВЕРЖЕН' : 'БОЙ ПРОИГРАН') + '</h3><p>' + (battle.win ? 'Победа в бою. Награда: +' + battle.boss.xp + ' XP, +2 очка навыков, +1 сила и +1 код.' : 'Ты проиграл бой. Восстанови HP и попробуй снова.') + '</p><button class="btn primary" type="button" data-act="close-modal">Закрыть</button></div>'
+      : '<div class="battle-controls">' +
+          '<div class="q-label">БОЙ В РЕАЛЬНОМ ВРЕМЕНИ · выбери действие</div>' +
+          '<div class="battle-actions-row">' +
+            btn('attack','Атака','primary') +
+            btn('heavy','Сильный удар','') +
+            btn('shoot','Выстрел','') +
+            btn('block','Блок','') +
+            btn('dodge','Уворот','') +
+            btn('skill','Навык','good') +
+          '</div>' +
+          '<div class="battle-hint">Атака/Выстрел наносят урон. Блок снижает урон. Уворот даёт шанс избежать удара. Навык зависит от бойца.</div>' +
+          (battle.feedback ? '<div class="battle-feedback ' + (battle.feedbackType||'') + '">' + esc(battle.feedback) + '</div>' : '') +
+          '<div class="battle-actions"><button class="btn ghost" type="button" data-act="close-modal">Сбежать</button></div>' +
+        '</div>';
+    const log = (battle.log||[]).slice(0,8).map((line) => '<li>' + esc(line) + '</li>').join('');
     openModal('<div class="battle"><div class="battle-top"><div class="battle-boss"><span class="battle-sym">' + battle.boss.sym + '</span><div><h3>' + esc(battle.boss.name) + '<small>УР. ' + battle.boss.level + ' · АТК ' + battle.boss.atk + '</small></h3></div></div>' +
-      '<div class="battle-bars"><div><div class="battle-bar-label"><span>HP СТРАЖА</span><span>' + battle.bossHp + ' / ' + battle.bossMaxHp + '</span></div><div class="battle-bar"><i style="width:' + bossPct + '%"></i></div></div>' +
-      '<div><div class="battle-bar-label"><span>ТВОЙ HP</span><span>' + Math.ceil(battle.playerHp) + ' / ' + battle.playerMaxHp + '</span></div><div class="battle-bar player"><i style="width:' + playerPct + '%"></i></div></div></div></div>' +
-      viewBtns + arena + questionBlock + '<ul class="battle-log">' + log + '</ul></div>');
+      '<div class="battle-bars"><div><div class="battle-bar-label"><span>HP СТРАЖА</span><span>' + Math.max(0,Math.ceil(battle.bossHp)) + ' / ' + battle.bossMaxHp + '</span></div><div class="battle-bar"><i style="width:' + bossPct + '%"></i></div></div>' +
+      '<div><div class="battle-bar-label"><span>ТВОЙ HP</span><span>' + Math.max(0,Math.ceil(battle.playerHp)) + ' / ' + battle.playerMaxHp + '</span></div><div class="battle-bar player"><i style="width:' + playerPct + '%"></i></div></div></div></div>' +
+      viewBtns + arena + controls + '<ul class="battle-log">' + log + '</ul></div>');
   }
 
-  function answerBattle(index) {
-    const battle = ui.battle;
-    if (!battle || battle.answered || battle.over) return;
-    const question = battle.questions[battle.questionIndex];
-    const correct = index === question.answer;
-    battle.selected = index;
-    battle.answered = true;
-    if (correct) {
-      const damage = 12 + state.attrs.str * 2 + state.attrs.code * 2 + Math.floor(state.level * 1.5) + rnd(9);
-      battle.bossHp = Math.max(0, battle.bossHp - damage);
-      battle.log.unshift('Ты нанёс ' + damage + ' урона. Верный ответ.');
-      battle.feedback = 'Верно. ' + question.why;
-      battle.feedbackType = 'good';
-      if (battle.bossHp <= 0) {
-        finishBattle(true);
-      } else {
-        const counter = Math.max(1, Math.floor(battle.boss.atk * 0.45));
-        battle.playerHp = Math.max(0, battle.playerHp - counter);
-        battle.log.unshift('Страж контратаковал на ' + counter + ' урона.');
-        if (battle.playerHp <= 0) finishBattle(false);
-      }
-    } else {
-      const counter = battle.boss.atk + rnd(5);
-      battle.playerHp = Math.max(0, battle.playerHp - counter);
-      battle.log.unshift('Ошибка. Страж нанёс ' + counter + ' урона.');
-      battle.feedback = 'Ошибка. ' + question.why;
-      battle.feedbackType = 'bad';
-      if (battle.playerHp <= 0) finishBattle(false);
-    }
-    renderBattleModal();
+  function battleLog(b, msg) {
+    b.log = b.log || [];
+    b.log.unshift(msg);
+    b.log = b.log.slice(0, 10);
   }
 
   function finishBattle(win) {
@@ -3852,6 +3825,7 @@
     if (!battle || battle.over) return;
     battle.over = true;
     battle.win = win;
+    if (ui.battleTimer) { clearInterval(ui.battleTimer); ui.battleTimer = 0; }
     state.hp = Math.max(1, Math.min(state.maxHp, Math.ceil(battle.playerHp)));
     if (win) {
       if (!battle.rewarded) {
@@ -3862,12 +3836,13 @@
         state.attrs.str += 1;
         state.attrs.code += 1;
         state.hp = Math.min(state.maxHp, state.hp + 10);
-        addLog('Страж «' + battle.boss.name + '» повержен.');
+        addLog('Страж «' + battle.boss.name + '» повержен в бою.');
         gainXp(battle.boss.xp, 'Страж: ' + battle.boss.name);
         showToast('Страж повержен. Награда зачислена.', 'good');
       }
     } else {
-      addLog('Бой со стражем «' + battle.boss.name + '» проигран. HP восстановится не полностью.');
+      addLog('Бой со стражем «' + battle.boss.name + '» проигран.');
+      showToast('Поражение. Восстанови HP и вернись.', 'bad');
     }
     checkAchievements();
     saveState();
@@ -3875,20 +3850,104 @@
     renderView(ui.view);
   }
 
-  function nextBattleQuestion() {
-    const battle = ui.battle;
-    if (!battle) return;
-    if (battle.over) {
-      closeModal();
+  function battleTick() {
+    const b = ui.battle;
+    if (!b || b.over) { if (ui.battleTimer) { clearInterval(ui.battleTimer); ui.battleTimer = 0; } return; }
+    // cooldowns
+    Object.keys(b.cd||{}).forEach((k) => { if (b.cd[k] > 0) b.cd[k] -= 1; });
+    if (b.guard > 0) b.guard -= 1;
+    if (b.dodge > 0) b.dodge -= 1;
+    if (b.bossCd > 0) b.bossCd -= 1;
+    // boss acts
+    if (b.bossCd <= 0) {
+      bossStrike(b);
+      b.bossCd = 2 + (b.bossHp < b.bossMaxHp * 0.35 ? 0 : 1);
+    }
+    // clear transient anims
+    if (b.anim && b.anim !== 'idle' && Math.random() > 0.3) b.anim = 'idle';
+    if (b.bossAnim && b.bossAnim !== 'idle' && Math.random() > 0.3) b.bossAnim = 'idle';
+    if (!b.over) renderBattleModal();
+  }
+
+  function bossStrike(b) {
+    if (!b || b.over) return;
+    const boss = b.boss;
+    let dmg = Math.max(4, boss.atk + rnd(6) - Math.floor((state.attrs.end||0) * 0.4));
+    if (b.dodge > 0 && Math.random() < 0.75) {
+      battleLog(b, 'Ты увернулся от атаки «' + boss.name + '».');
+      b.feedback = 'Уворот удался.'; b.feedbackType = 'good'; b.dodge = 0; b.anim = 'dodge'; return;
+    }
+    if (b.dodge > 0) { b.dodge = 0; battleLog(b, 'Уворот не сработал полностью.'); }
+    if (b.guard > 0) { dmg = Math.max(2, Math.floor(dmg * 0.35)); battleLog(b, 'Блок снизил урон.'); b.guard = 0; }
+    b.playerHp = Math.max(0, b.playerHp - dmg);
+    b.bossAnim = 'attack';
+    b.anim = 'hit';
+    battleLog(b, boss.name + ' ударил на ' + dmg + ' урона.');
+    b.feedback = boss.name + ' нанёс ' + dmg + ' урона.'; b.feedbackType = 'bad';
+    if (b.playerHp <= 0) finishBattle(false);
+  }
+
+  function doBattleMove(move) {
+    const b = ui.battle;
+    if (!b || b.over) return;
+    if ((b.cd[move]||0) > 0) { showToast('Способность перезаряжается'); return; }
+    const f = activeFighter();
+    const power = 8 + (state.attrs.str||0) * 2 + Math.floor((state.level||1) * 0.8) + Math.floor((state.attrs.dis||0)*0.4);
+    let dealt = 0;
+    let msg = '';
+    if (move === 'attack') {
+      dealt = power + rnd(6);
+      b.cd.attack = 1; b.anim = 'attack'; msg = 'Ты ударил на ' + dealt + ' урона.';
+    } else if (move === 'heavy') {
+      dealt = Math.floor(power * 1.8) + rnd(8);
+      b.cd.heavy = 3; b.anim = 'heavy'; msg = 'Сильный удар: ' + dealt + ' урона.';
+      // recoil
+      const recoil = Math.max(1, Math.floor((b.boss.atk||8) * 0.25));
+      b.playerHp = Math.max(0, b.playerHp - recoil);
+      battleLog(b, 'Откат сильного удара: -' + recoil + ' HP.');
+    } else if (move === 'shoot') {
+      dealt = power + Math.floor((state.attrs.code||0)*1.2) + rnd(5);
+      b.cd.shoot = 2; b.anim = 'shoot'; msg = 'Выстрел: ' + dealt + ' урона.';
+    } else if (move === 'block') {
+      b.guard = 2; b.cd.block = 2; b.anim = 'block'; msg = 'Ты встал в блок (2 хода).';
+      b.feedback = 'Блок активен.'; b.feedbackType = 'good'; battleLog(b, msg); renderBattleModal(); return;
+    } else if (move === 'dodge') {
+      b.dodge = 1; b.cd.dodge = 2; b.anim = 'dodge'; msg = 'Ты готовишься к увороту.';
+      b.feedback = 'Уворот активен.'; b.feedbackType = 'good'; battleLog(b, msg); renderBattleModal(); return;
+    } else if (move === 'skill') {
+      // fighter-specific
+      if (f.id === 'ronin') { dealt = Math.floor(power*1.4)+10; msg='Кай: Рывок клинка — ' + dealt + ' урона.'; }
+      else if (f.id === 'nova') { dealt = Math.floor(power*1.1)+8; b.bossCd += 1; msg='Нова: Импульс — ' + dealt + ' урона, босс замедлен.'; }
+      else if (f.id === 'brick') { dealt = Math.floor(power*1.6)+6; msg='Брик: Таран — ' + dealt + ' урона.'; }
+      else if (f.id === 'glitch') { dealt = Math.floor(power*1.2)+12; msg='Глитч: Взлом — ' + dealt + ' урона.'; }
+      else if (f.id === 'mira') { const heal = 18 + Math.floor((state.attrs.end||0)*1.2); b.playerHp = Math.min(b.playerMaxHp, b.playerHp + heal); dealt = Math.floor(power*0.8); msg='Мира: Импульс лечения +' + heal + ' HP и ' + dealt + ' урона.'; }
+      else if (f.id === 'shade') { dealt = Math.floor(power*1.5)+10; if (Math.random()<0.25) { b.bossCd += 1; msg='Шейд: Теневой удар — ' + dealt + ' урона, босс оглушён.'; } else { msg='Шейд: Теневой удар — ' + dealt + ' урона.'; } }
+      else { dealt = Math.floor(power*1.3)+6; msg='Навык: ' + dealt + ' урона.'; }
+      b.cd.skill = 4; b.anim = 'skill';
+    } else {
       return;
     }
-    battle.questionIndex = (battle.questionIndex + 1) % battle.questions.length;
-    battle.answered = false;
-    battle.selected = null;
-    battle.feedback = '';
-    battle.feedbackType = '';
+
+    if (dealt > 0) {
+      b.bossHp = Math.max(0, b.bossHp - dealt);
+      b.bossAnim = 'hit';
+      b.feedback = msg; b.feedbackType = 'good';
+      battleLog(b, msg);
+      if (b.bossHp <= 0) { finishBattle(true); renderBattleModal(); return; }
+    } else {
+      battleLog(b, msg);
+    }
+    // small chance boss immediate counter on heavy miss window / flavor
+    if (move === 'heavy' && Math.random() < 0.2) {
+      battleLog(b, 'Босс воспользовался окном после тяжёлого удара.');
+      bossStrike(b);
+    }
+    if (b.playerHp <= 0) { finishBattle(false); }
     renderBattleModal();
   }
+
+  function nextBattleQuestion() { /* legacy no-op */ }
+  function answerBattle() { /* legacy no-op */ }
 
   function strikeRaid() {
     ensureRaid();
@@ -4639,6 +4698,7 @@
     if (action === 'quiz-answer') answerQuiz(Number(element.dataset.index));
     if (action === 'quiz-next') nextQuiz();
     if (action === 'start-boss') startBoss(element.dataset.id);
+    if (action === 'battle-move') doBattleMove(element.dataset.move);
     if (action === 'battle-answer') answerBattle(Number(element.dataset.index));
     if (action === 'battle-next') nextBattleQuestion();
     if (action === 'raid-strike') strikeRaid();

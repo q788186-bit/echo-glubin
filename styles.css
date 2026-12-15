@@ -635,3 +635,22 @@ label{display:block;margin-bottom:6px;font-family:var(--mono);font-size:8px;lett
 .mini-human.boss-model .mh-core{background:#ff6b81;box-shadow:0 0 14px rgba(255,107,129,.7)}
 .arena-hero-img{filter:drop-shadow(0 10px 24px rgba(0,0,0,.6));max-width:100%}
 @media (max-width:980px){.battle-arena.third{grid-template-columns:1fr;min-height:auto}.arena-vs{padding:4px 0}.fp-shoulders{transform:translateX(-50%) scale(1);bottom:-10px}}
+
+/* battle controls / anims */
+.battle-controls{margin-top:10px}
+.battle-actions-row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.battle-actions-row .btn{min-width:110px}
+.battle-hint{font-size:12px;color:#9aa8c7;margin:6px 0 8px}
+.fp-weapon-hand{position:absolute;right:18%;bottom:24px;width:120px;height:16px;background:linear-gradient(90deg,rgba(120,120,140,.2),color-mix(in srgb,var(--glow) 70%,#9ff));border-radius:8px;transform:rotate(-12deg);box-shadow:0 0 20px color-mix(in srgb,var(--glow) 35%,transparent);z-index:3}
+.fp-weapon-hand::after{content:'';position:absolute;left:-38px;top:-10px;width:46px;height:36px;border-radius:10px;background:rgba(40,50,70,.85);border:1px solid rgba(255,255,255,.08)}
+.mini-human.attack,.mini-human.shoot,.mini-human.heavy,.mini-human.skill{animation:heroLunge .28s ease}
+.mini-human.hit{animation:heroHit .28s ease}
+.mini-human.block{filter:drop-shadow(0 0 10px rgba(120,200,255,.35))}
+.mini-human.dodge{animation:heroDodge .35s ease}
+.boss-model.attack{animation:bossLunge .28s ease}
+.boss-model.hit{animation:bossHit .28s ease}
+@keyframes heroLunge{0%{transform:translateX(0)}40%{transform:translateX(18px) translateY(-4px)}100%{transform:translateX(0)}}
+@keyframes bossLunge{0%{transform:translateX(0)}40%{transform:translateX(-18px) translateY(-4px)}100%{transform:translateX(0)}}
+@keyframes heroHit{0%{transform:translateX(0)}30%{transform:translateX(-10px)}100%{transform:translateX(0)}}
+@keyframes bossHit{0%{transform:translateX(0)}30%{transform:translateX(10px)}100%{transform:translateX(0)}}
+@keyframes heroDodge{0%{transform:translateX(0)}40%{transform:translateX(-22px) translateY(-2px)}100%{transform:translateX(0)}}
