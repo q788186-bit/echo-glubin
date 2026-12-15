@@ -2383,6 +2383,7 @@
       clearInterval(ui.workout.timerId);
     }
     if (ui.battleTimer) { clearInterval(ui.battleTimer); ui.battleTimer = 0; }
+    if (ui.battleRAF) { cancelAnimationFrame(ui.battleRAF); ui.battleRAF = 0; }
   }
 
   function openSettings() {
@@ -3727,7 +3728,9 @@
     if (!bossUnlocked(boss)) { showToast('Нужен уровень ' + boss.level, 'bad'); return; }
     if (state.energy < 3) { showToast('Для боя нужно 3 энергии', 'bad'); return; }
     if (ui.battleTimer) { clearInterval(ui.battleTimer); ui.battleTimer = 0; }
+    if (ui.battleRAF) { cancelAnimationFrame(ui.battleRAF); ui.battleRAF = 0; }
     state.energy -= 3;
+    const W=900,H=520;
     ui.battle = {
       bossId: id,
       boss,
@@ -3735,25 +3738,31 @@
       bossMaxHp: boss.hp,
       playerHp: Math.max(1, Math.ceil(state.hp)),
       playerMaxHp: state.maxHp,
-      over: false,
-      win: false,
-      rewarded: false,
-      log: ['Бой начался. Энергия −3. Управление: Атака/Сильный удар/Блок/Уворот/Навык.'],
-      turn: 'player',
-      cd: { attack:0, heavy:0, block:0, dodge:0, skill:0 },
-      guard: 0,
-      dodge: 0,
-      bossCd: 0,
-      anim: 'idle',
-      bossAnim: 'idle'
+      over: false, win: false, rewarded: false,
+      log: ['Бой начался. WASD — движение, мышь — прицел, ЛКМ/Пробел — стрелять.'],
+      W,H,
+      player: { x:140, y:H/2, r:18, speed: 2.4 + Math.min(2,(state.attrs.end||0)*0.05), ang:0, cd:0, hpMax: Math.max(1, Math.ceil(state.hp)) },
+      enemy:  { x:W-160, y:H/2, r:20, speed: 1.5 + Math.min(1.5, boss.level*0.02), ang:Math.PI, cd:40, strafe:(Math.random()*2-1) },
+      bullets: [],
+      enemyBullets: [],
+      obstacles: [
+        {x:300,y:120,w:90,h:40},{x:520,y:120,w:90,h:40},{x:410,y:240,w:80,h:40},
+        {x:220,y:340,w:120,h:40},{x:560,y:340,w:120,h:40},{x:430,y:420,w:40,h:70}
+      ],
+      keys: {},
+      mouse: {x:W-160,y:H/2,down:false},
+      cam: ui.battleView === 'first' ? 'first' : 'third',
+      lastTs: 0,
+      kills: 0
     };
     touchDay();
     addLog('Начался бой со стражем «' + boss.name + '».');
     saveState();
     renderHeader();
     renderView(ui.view);
-    renderBattleModal();
-    ui.battleTimer = setInterval(() => battleTick(), 700);
+    renderBattleModal(true);
+    bindBattleInputs();
+    battleLoop(0);
   }
 
   function fighterMini(f, opts) {
@@ -3777,42 +3786,51 @@
       '</div>';
   }
 
-  function renderBattleModal() {
+  function renderBattleModal(force) {
     const battle = ui.battle;
     if (!battle) return;
+    const root = $('#modalRoot');
+    if (!force && root && !root.classList.contains('hidden') && $('#battleCanvas')) {
+      // live canvas mode: update HUD only
+      const bossHp = $('#battleBossHp'); const bossBar = $('#battleBossBar');
+      const pHp = $('#battlePlayerHp'); const pBar = $('#battlePlayerBar');
+      const bossPct = clamp((battle.bossHp / battle.bossMaxHp) * 100, 0, 100);
+      const playerPct = clamp((battle.playerHp / battle.playerMaxHp) * 100, 0, 100);
+      if (bossHp) bossHp.textContent = Math.max(0,Math.ceil(battle.bossHp)) + ' / ' + battle.bossMaxHp;
+      if (pHp) pHp.textContent = Math.max(0,Math.ceil(battle.playerHp)) + ' / ' + battle.playerMaxHp;
+      if (bossBar) bossBar.style.width = bossPct + '%';
+      if (pBar) pBar.style.width = playerPct + '%';
+      const fb = $('#battleFeedback');
+      if (fb) fb.innerHTML = battle.feedback ? '<div class="battle-feedback ' + esc(battle.feedbackType||'') + '">' + esc(battle.feedback) + '</div>' : '';
+      const log = $('#battleLog');
+      if (log) log.innerHTML = (battle.log||[]).slice(0,6).map((line) => '<li>' + esc(line) + '</li>').join('');
+      if (battle.over) { renderBattleModal(true); }
+      return;
+    }
     const bossPct = clamp((battle.bossHp / battle.bossMaxHp) * 100, 0, 100);
     const playerPct = clamp((battle.playerHp / battle.playerMaxHp) * 100, 0, 100);
     const f = activeFighter();
     const view = ui.battleView === 'first' ? 'first' : 'third';
-    const bossModel = fighterMini({id:'boss'+battle.boss.id,name:battle.boss.name,color:'#ff6b81',bodyColor:'#8a6a6a',skinColor:'#5a2230',skin2Color:'#2a1018',icon:battle.boss.sym}, {size: view==='first'?190:165, cls:'boss-model ' + (battle.bossAnim||'')});
-    const heroModel = fighterMini(f, {size: view==='first'?170:165, back: view==='first', cls:'hero-model ' + (battle.anim||'')});
-    const arena = view === 'first'
-      ? '<div class="battle-arena first"><div class="arena-fp"><div class="fp-hud"><span class="chip red">ВИД: 1-Е ЛИЦО</span><span class="chip">' + esc(f.name) + '</span></div><div class="fp-shoulders">' + heroModel + '</div><div class="fp-weapon-hand" style="--glow:' + f.color + '"></div><div class="fp-boss">' + bossModel + '<div class="arena-name red">' + esc(battle.boss.name) + '</div></div></div></div>'
-      : '<div class="battle-arena third"><div class="arena-side hero"><div class="arena-name" style="color:' + f.color + '">' + esc(f.name) + '</div>' + heroModel + '</div><div class="arena-vs">VS</div><div class="arena-side boss"><div class="arena-name red">' + esc(battle.boss.name) + '</div>' + bossModel + '</div></div>';
     const viewBtns = '<div class="view-switch"><button class="tab ' + (view==='third'?'active':'') + '" type="button" data-act="battle-view" data-view="third">3-е лицо</button><button class="tab ' + (view==='first'?'active':'') + '" type="button" data-act="battle-view" data-view="first">1-е лицо</button></div>';
-    const cd = battle.cd || {};
-    const btn = (act,label,cls,extra) => '<button class="btn ' + (cls||'') + '" type="button" data-act="battle-move" data-move="' + act + '" ' + ((battle.over || (cd[act]||0)>0) ? 'disabled' : '') + '>' + label + ((cd[act]||0)>0 ? ' ('+cd[act]+')':'') + (extra||'') + '</button>';
-    const controls = battle.over
-      ? '<div class="battle-result ' + (battle.win ? '' : 'lose') + '"><h3>' + (battle.win ? 'СТРАЖ ПОВЕРЖЕН' : 'БОЙ ПРОИГРАН') + '</h3><p>' + (battle.win ? 'Победа в бою. Награда: +' + battle.boss.xp + ' XP, +2 очка навыков, +1 сила и +1 код.' : 'Ты проиграл бой. Восстанови HP и попробуй снова.') + '</p><button class="btn primary" type="button" data-act="close-modal">Закрыть</button></div>'
-      : '<div class="battle-controls">' +
-          '<div class="q-label">БОЙ В РЕАЛЬНОМ ВРЕМЕНИ · выбери действие</div>' +
-          '<div class="battle-actions-row">' +
-            btn('attack','Атака','primary') +
-            btn('heavy','Сильный удар','') +
-            btn('shoot','Выстрел','') +
-            btn('block','Блок','') +
-            btn('dodge','Уворот','') +
-            btn('skill','Навык','good') +
-          '</div>' +
-          '<div class="battle-hint">Атака/Выстрел наносят урон. Блок снижает урон. Уворот даёт шанс избежать удара. Навык зависит от бойца.</div>' +
-          (battle.feedback ? '<div class="battle-feedback ' + (battle.feedbackType||'') + '">' + esc(battle.feedback) + '</div>' : '') +
-          '<div class="battle-actions"><button class="btn ghost" type="button" data-act="close-modal">Сбежать</button></div>' +
-        '</div>';
-    const log = (battle.log||[]).slice(0,8).map((line) => '<li>' + esc(line) + '</li>').join('');
-    openModal('<div class="battle"><div class="battle-top"><div class="battle-boss"><span class="battle-sym">' + battle.boss.sym + '</span><div><h3>' + esc(battle.boss.name) + '<small>УР. ' + battle.boss.level + ' · АТК ' + battle.boss.atk + '</small></h3></div></div>' +
-      '<div class="battle-bars"><div><div class="battle-bar-label"><span>HP СТРАЖА</span><span>' + Math.max(0,Math.ceil(battle.bossHp)) + ' / ' + battle.bossMaxHp + '</span></div><div class="battle-bar"><i style="width:' + bossPct + '%"></i></div></div>' +
-      '<div><div class="battle-bar-label"><span>ТВОЙ HP</span><span>' + Math.max(0,Math.ceil(battle.playerHp)) + ' / ' + battle.playerMaxHp + '</span></div><div class="battle-bar player"><i style="width:' + playerPct + '%"></i></div></div></div></div>' +
-      viewBtns + arena + controls + '<ul class="battle-log">' + log + '</ul></div>', { noFocus: true });
+    const overHtml = battle.over
+      ? '<div class="battle-result ' + (battle.win ? '' : 'lose') + '"><h3>' + (battle.win ? 'ПОБЕДА' : 'ПОРАЖЕНИЕ') + '</h3><p>' + (battle.win ? 'Противник повержен. Награда: +' + battle.boss.xp + ' XP, +2 очка навыков, +1 сила и +1 код.' : 'Тебя выбили. Восстанови HP и попробуй снова.') + '</p><button class="btn primary" type="button" data-act="close-modal">Закрыть</button></div>'
+      : '<div class="battle-tip">Управление: <b>WASD</b> движение, <b>мышь</b> прицел, <b>ЛКМ</b>/<b>Пробел</b> выстрел, <b>Shift</b> рывок. На телефоне — кнопки ниже.</div>' +
+        '<div class="battle-mobile">' +
+          '<button class="btn small" type="button" data-bmove="up">▲</button>' +
+          '<button class="btn small" type="button" data-bmove="left">◀</button>' +
+          '<button class="btn small" type="button" data-bmove="down">▼</button>' +
+          '<button class="btn small" type="button" data-bmove="right">▶</button>' +
+          '<button class="btn small primary" type="button" data-bmove="shoot">Огонь</button>' +
+        '</div>' +
+        '<div id="battleFeedback">' + (battle.feedback ? '<div class="battle-feedback ' + esc(battle.feedbackType||'') + '">' + esc(battle.feedback) + '</div>' : '') + '</div>' +
+        '<div class="battle-actions"><button class="btn ghost" type="button" data-act="close-modal">Выйти</button></div>';
+    openModal('<div class="battle"><div class="battle-top"><div class="battle-boss"><span class="battle-sym">' + battle.boss.sym + '</span><div><h3>' + esc(battle.boss.name) + '<small>БОЙ · ' + esc(f.name) + '</small></h3></div></div>' +
+      '<div class="battle-bars"><div><div class="battle-bar-label"><span>ПРОТИВНИК</span><span id="battleBossHp">' + Math.max(0,Math.ceil(battle.bossHp)) + ' / ' + battle.bossMaxHp + '</span></div><div class="battle-bar"><i id="battleBossBar" style="width:' + bossPct + '%"></i></div></div>' +
+      '<div><div class="battle-bar-label"><span>ТЫ</span><span id="battlePlayerHp">' + Math.max(0,Math.ceil(battle.playerHp)) + ' / ' + battle.playerMaxHp + '</span></div><div class="battle-bar player"><i id="battlePlayerBar" style="width:' + playerPct + '%"></i></div></div></div></div>' +
+      viewBtns +
+      '<div class="battle-canvas-wrap"><canvas id="battleCanvas" width="' + battle.W + '" height="' + battle.H + '"></canvas><div class="battle-overlay-ui"><span class="chip">WASD</span><span class="chip">ЛКМ — огонь</span><span class="chip red">' + esc(battle.boss.name) + '</span></div></div>' +
+      overHtml + '<ul class="battle-log" id="battleLog">' + (battle.log||[]).slice(0,6).map((line) => '<li>' + esc(line) + '</li>').join('') + '</ul></div>', { noFocus: true });
+    if (!battle.over) bindBattleInputs();
   }
 
   function battleLog(b, msg) {
@@ -3851,100 +3869,207 @@
     renderView(ui.view);
   }
 
-  function battleTick() {
-    const b = ui.battle;
-    if (!b || b.over) { if (ui.battleTimer) { clearInterval(ui.battleTimer); ui.battleTimer = 0; } return; }
-    // cooldowns
-    Object.keys(b.cd||{}).forEach((k) => { if (b.cd[k] > 0) b.cd[k] -= 1; });
-    if (b.guard > 0) b.guard -= 1;
-    if (b.dodge > 0) b.dodge -= 1;
-    if (b.bossCd > 0) b.bossCd -= 1;
-    // boss acts
-    if (b.bossCd <= 0) {
-      bossStrike(b);
-      b.bossCd = 2 + (b.bossHp < b.bossMaxHp * 0.35 ? 0 : 1);
+  function battleMoveCircle(ent, dx, dy, b) {
+    ent.x = clamp(ent.x + dx, ent.r, b.W - ent.r);
+    ent.y = clamp(ent.y + dy, ent.r, b.H - ent.r);
+    for (const o of b.obstacles) {
+      const nx = clamp(ent.x, o.x, o.x + o.w);
+      const ny = clamp(ent.y, o.y, o.y + o.h);
+      const ddx = ent.x - nx, ddy = ent.y - ny;
+      const d = Math.hypot(ddx, ddy);
+      if (d < ent.r && d > 0.001) {
+        const push = ent.r - d;
+        ent.x += (ddx / d) * push;
+        ent.y += (ddy / d) * push;
+      } else if (d <= 0.001) {
+        ent.x = o.x - ent.r - 0.1;
+      }
     }
-    // clear transient anims
-    if (b.anim && b.anim !== 'idle' && Math.random() > 0.3) b.anim = 'idle';
-    if (b.bossAnim && b.bossAnim !== 'idle' && Math.random() > 0.3) b.bossAnim = 'idle';
-    if (!b.over) renderBattleModal();
   }
 
-  function bossStrike(b) {
-    if (!b || b.over) return;
-    const boss = b.boss;
-    let dmg = Math.max(4, boss.atk + rnd(6) - Math.floor((state.attrs.end||0) * 0.4));
-    if (b.dodge > 0 && Math.random() < 0.75) {
-      battleLog(b, 'Ты увернулся от атаки «' + boss.name + '».');
-      b.feedback = 'Уворот удался.'; b.feedbackType = 'good'; b.dodge = 0; b.anim = 'dodge'; return;
+  function bindBattleInputs() {
+    const b = ui.battle; if (!b) return;
+    const canvas = document.getElementById('battleCanvas');
+    if (canvas && !canvas._bound) {
+      canvas._bound = true;
+      const pos = (e) => {
+        const r = canvas.getBoundingClientRect();
+        b.mouse.x = clamp((e.clientX - r.left) * (b.W / r.width), 0, b.W);
+        b.mouse.y = clamp((e.clientY - r.top) * (b.H / r.height), 0, b.H);
+      };
+      canvas.addEventListener('mousemove', pos);
+      canvas.addEventListener('mousedown', (e) => { pos(e); b.mouse.down = true; e.preventDefault(); });
+      window.addEventListener('mouseup', () => { if (ui.battle) ui.battle.mouse.down = false; });
+      canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+      canvas.addEventListener('touchmove', (e) => { const t=e.touches[0]; if(!t) return; pos(t); e.preventDefault(); }, {passive:false});
+      canvas.addEventListener('touchstart', (e) => { const t=e.touches[0]; if(t){ pos(t); b.mouse.down=true; } e.preventDefault(); }, {passive:false});
+      canvas.addEventListener('touchend', () => { if (ui.battle) ui.battle.mouse.down = false; }, {passive:false});
     }
-    if (b.dodge > 0) { b.dodge = 0; battleLog(b, 'Уворот не сработал полностью.'); }
-    if (b.guard > 0) { dmg = Math.max(2, Math.floor(dmg * 0.35)); battleLog(b, 'Блок снизил урон.'); b.guard = 0; }
-    b.playerHp = Math.max(0, b.playerHp - dmg);
-    b.bossAnim = 'attack';
-    b.anim = 'hit';
-    battleLog(b, boss.name + ' ударил на ' + dmg + ' урона.');
-    b.feedback = boss.name + ' нанёс ' + dmg + ' урона.'; b.feedbackType = 'bad';
-    if (b.playerHp <= 0) finishBattle(false);
+    // mobile buttons
+    const setKey = (k, v) => { if (ui.battle) ui.battle.keys[k]=v; };
+    $$('#modalBody [data-bmove]').forEach((btn) => {
+      if (btn._bound) return; btn._bound = true;
+      const map = {up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD'};
+      const m = btn.dataset.bmove;
+      if (m === 'shoot') {
+        btn.addEventListener('pointerdown', (e)=>{ e.preventDefault(); if(ui.battle) ui.battle.mouse.down=true; });
+        btn.addEventListener('pointerup', ()=>{ if(ui.battle) ui.battle.mouse.down=false; });
+        btn.addEventListener('pointerleave', ()=>{ if(ui.battle) ui.battle.mouse.down=false; });
+      } else {
+        const k = map[m];
+        btn.addEventListener('pointerdown', (e)=>{ e.preventDefault(); setKey(k,true); });
+        btn.addEventListener('pointerup', ()=>setKey(k,false));
+        btn.addEventListener('pointerleave', ()=>setKey(k,false));
+      }
+    });
+
+    if (!window._battleKeysBound) {
+      window._battleKeysBound = true;
+      window.addEventListener('keydown', (e) => {
+        const b = ui.battle; if (!b || b.over) return;
+        if (['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','Space'].includes(e.code)) e.preventDefault();
+        b.keys[e.code] = true;
+        if (e.code === 'Space') b.mouse.down = true;
+      });
+      window.addEventListener('keyup', (e) => {
+        const b = ui.battle; if (!b) return;
+        b.keys[e.code] = false;
+        if (e.code === 'Space') b.mouse.down = false;
+      });
+    }
   }
 
-  function doBattleMove(move) {
+  function spawnShot(b, from, toX, toY, enemy) {
+    const ang = Math.atan2(toY - from.y, toX - from.x);
+    const speed = enemy ? 5.2 : 7.5;
+    const dmg = enemy ? Math.max(4, Math.floor(b.boss.atk * 0.35) + rnd(3)) : (10 + (state.attrs.str||0)*1.2 + (state.attrs.code||0)*0.6 + rnd(4));
+    const arr = enemy ? b.enemyBullets : b.bullets;
+    arr.push({ x: from.x + Math.cos(ang)*(from.r+6), y: from.y + Math.sin(ang)*(from.r+6), vx: Math.cos(ang)*speed, vy: Math.sin(ang)*speed, life: 120, dmg });
+    from.ang = ang;
+  }
+
+  function battleLoop(ts) {
     const b = ui.battle;
-    if (!b || b.over) return;
-    if ((b.cd[move]||0) > 0) { showToast('Способность перезаряжается'); return; }
-    const f = activeFighter();
-    const power = 8 + (state.attrs.str||0) * 2 + Math.floor((state.level||1) * 0.8) + Math.floor((state.attrs.dis||0)*0.4);
-    let dealt = 0;
-    let msg = '';
-    if (move === 'attack') {
-      dealt = power + rnd(6);
-      b.cd.attack = 1; b.anim = 'attack'; msg = 'Ты ударил на ' + dealt + ' урона.';
-    } else if (move === 'heavy') {
-      dealt = Math.floor(power * 1.8) + rnd(8);
-      b.cd.heavy = 3; b.anim = 'heavy'; msg = 'Сильный удар: ' + dealt + ' урона.';
-      // recoil
-      const recoil = Math.max(1, Math.floor((b.boss.atk||8) * 0.25));
-      b.playerHp = Math.max(0, b.playerHp - recoil);
-      battleLog(b, 'Откат сильного удара: -' + recoil + ' HP.');
-    } else if (move === 'shoot') {
-      dealt = power + Math.floor((state.attrs.code||0)*1.2) + rnd(5);
-      b.cd.shoot = 2; b.anim = 'shoot'; msg = 'Выстрел: ' + dealt + ' урона.';
-    } else if (move === 'block') {
-      b.guard = 2; b.cd.block = 2; b.anim = 'block'; msg = 'Ты встал в блок (2 хода).';
-      b.feedback = 'Блок активен.'; b.feedbackType = 'good'; battleLog(b, msg); renderBattleModal(); return;
-    } else if (move === 'dodge') {
-      b.dodge = 1; b.cd.dodge = 2; b.anim = 'dodge'; msg = 'Ты готовишься к увороту.';
-      b.feedback = 'Уворот активен.'; b.feedbackType = 'good'; battleLog(b, msg); renderBattleModal(); return;
-    } else if (move === 'skill') {
-      // fighter-specific
-      if (f.id === 'ronin') { dealt = Math.floor(power*1.4)+10; msg='Кай: Рывок клинка — ' + dealt + ' урона.'; }
-      else if (f.id === 'nova') { dealt = Math.floor(power*1.1)+8; b.bossCd += 1; msg='Нова: Импульс — ' + dealt + ' урона, босс замедлен.'; }
-      else if (f.id === 'brick') { dealt = Math.floor(power*1.6)+6; msg='Брик: Таран — ' + dealt + ' урона.'; }
-      else if (f.id === 'glitch') { dealt = Math.floor(power*1.2)+12; msg='Глитч: Взлом — ' + dealt + ' урона.'; }
-      else if (f.id === 'mira') { const heal = 18 + Math.floor((state.attrs.end||0)*1.2); b.playerHp = Math.min(b.playerMaxHp, b.playerHp + heal); dealt = Math.floor(power*0.8); msg='Мира: Импульс лечения +' + heal + ' HP и ' + dealt + ' урона.'; }
-      else if (f.id === 'shade') { dealt = Math.floor(power*1.5)+10; if (Math.random()<0.25) { b.bossCd += 1; msg='Шейд: Теневой удар — ' + dealt + ' урона, босс оглушён.'; } else { msg='Шейд: Теневой удар — ' + dealt + ' урона.'; } }
-      else { dealt = Math.floor(power*1.3)+6; msg='Навык: ' + dealt + ' урона.'; }
-      b.cd.skill = 4; b.anim = 'skill';
-    } else {
-      return;
+    if (!b) return;
+    if (b.over) { drawBattle(); return; }
+    if (!b.lastTs) b.lastTs = ts;
+    const dt = Math.min(2.2, (ts - b.lastTs) / 16.67);
+    b.lastTs = ts;
+
+    // player
+    const p = b.player;
+    let mx = 0, my = 0;
+    if (b.keys['KeyA']) mx -= 1; if (b.keys['KeyD']) mx += 1; if (b.keys['KeyW']) my -= 1; if (b.keys['KeyS']) my += 1;
+    const len = Math.hypot(mx,my) || 1;
+    const dash = (b.keys['ShiftLeft'] || b.keys['ShiftRight']) ? 1.6 : 1;
+    battleMoveCircle(p, (mx/len)*p.speed*dash*dt, (my/len)*p.speed*dash*dt, b);
+    p.ang = Math.atan2(b.mouse.y - p.y, b.mouse.x - p.x);
+    if (p.cd > 0) p.cd -= dt;
+    if (b.mouse.down && p.cd <= 0) { spawnShot(b, p, b.mouse.x, b.mouse.y, false); p.cd = 12; }
+
+    // enemy AI
+    const e = b.enemy;
+    const dx = p.x - e.x, dy = p.y - e.y;
+    const dist = Math.hypot(dx,dy) || 1;
+    const keep = 260;
+    let ex = 0, ey = 0;
+    if (dist > keep) { ex += dx/dist; ey += dy/dist; }
+    else if (dist < 180) { ex -= dx/dist; ey -= dy/dist; }
+    ex += (-dy/dist) * e.strafe * 0.7; ey += (dx/dist) * e.strafe * 0.7;
+    if (Math.random() < 0.01) e.strafe = (Math.random()*2-1);
+    battleMoveCircle(e, ex*e.speed*dt, ey*e.speed*dt, b);
+    e.ang = Math.atan2(p.y - e.y, p.x - e.x);
+    if (e.cd > 0) e.cd -= dt;
+    if (e.cd <= 0 && dist < 520) {
+      const aimX = p.x + (Math.random()-0.5)*50;
+      const aimY = p.y + (Math.random()-0.5)*50;
+      spawnShot(b, e, aimX, aimY, true);
+      e.cd = Math.max(28, 55 - Math.min(20, b.boss.level));
     }
 
-    if (dealt > 0) {
-      b.bossHp = Math.max(0, b.bossHp - dealt);
-      b.bossAnim = 'hit';
-      b.feedback = msg; b.feedbackType = 'good';
-      battleLog(b, msg);
-      if (b.bossHp <= 0) { finishBattle(true); renderBattleModal(); return; }
-    } else {
-      battleLog(b, msg);
+    // bullets
+    const stepBullets = (arr, target, onHit) => {
+      for (let i = arr.length - 1; i >= 0; i--) {
+        const bl = arr[i];
+        bl.x += bl.vx * dt; bl.y += bl.vy * dt; bl.life -= dt;
+        let dead = bl.life <= 0 || bl.x < 0 || bl.y < 0 || bl.x > b.W || bl.y > b.H;
+        for (const o of b.obstacles) {
+          if (bl.x > o.x && bl.x < o.x+o.w && bl.y > o.y && bl.y < o.y+o.h) { dead = true; break; }
+        }
+        if (!dead && Math.hypot(bl.x - target.x, bl.y - target.y) < target.r + 4) {
+          onHit(bl); dead = true;
+        }
+        if (dead) arr.splice(i,1);
+      }
+    };
+    stepBullets(b.bullets, e, (bl) => {
+      b.bossHp = Math.max(0, b.bossHp - bl.dmg);
+      battleLog(b, 'Попадание: -' + Math.round(bl.dmg) + ' HP врагу.');
+      b.feedback = 'Попадание!'; b.feedbackType='good';
+      if (b.bossHp <= 0) { finishBattle(true); renderBattleModal(true); }
+    });
+    stepBullets(b.enemyBullets, p, (bl) => {
+      b.playerHp = Math.max(0, b.playerHp - bl.dmg);
+      battleLog(b, 'В тебя попали: -' + Math.round(bl.dmg) + ' HP.');
+      b.feedback = 'Урон получен'; b.feedbackType='bad';
+      if (b.playerHp <= 0) { finishBattle(false); renderBattleModal(true); }
+    });
+
+    // keep in bounds
+    p.x = clamp(p.x, p.r, b.W-p.r); p.y = clamp(p.y, p.r, b.H-p.r);
+    e.x = clamp(e.x, e.r, b.W-e.r); e.y = clamp(e.y, e.r, b.H-e.r);
+
+    drawBattle();
+    // refresh HUD occasionally
+    if (!b._hudTick) b._hudTick = 0; b._hudTick += dt;
+    if (b._hudTick > 8) { b._hudTick = 0; renderBattleModal(false); }
+    ui.battleRAF = requestAnimationFrame(battleLoop);
+  }
+
+  function drawBattle() {
+    const b = ui.battle; if (!b) return;
+    const c = document.getElementById('battleCanvas'); if (!c) return;
+    const ctx = c.getContext('2d');
+    const W=b.W,H=b.H;
+    ctx.clearRect(0,0,W,H);
+    // ground
+    ctx.fillStyle = '#111a16'; ctx.fillRect(0,0,W,H);
+    for (let i=0;i<120;i++){ ctx.fillStyle = i%2? 'rgba(70,90,70,.08)':'rgba(20,30,20,.10)'; ctx.fillRect((i*97)%W,(i*53)%H,6,6); }
+    // zone
+    ctx.strokeStyle = 'rgba(120,200,255,.12)'; ctx.lineWidth=2; ctx.strokeRect(20,20,W-40,H-40);
+    // obstacles
+    b.obstacles.forEach(o=>{ ctx.fillStyle='#2a3442'; ctx.fillRect(o.x,o.y,o.w,o.h); ctx.strokeStyle='rgba(255,255,255,.06)'; ctx.strokeRect(o.x,o.y,o.w,o.h); });
+
+    const drawFighter = (ent, color, label) => {
+      ctx.save(); ctx.translate(ent.x, ent.y); ctx.rotate(ent.ang);
+      // body
+      ctx.fillStyle = color; ctx.beginPath(); ctx.arc(0,0,ent.r,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#e7c7a8'; ctx.beginPath(); ctx.arc(0,0,ent.r*0.55,0,Math.PI*2); ctx.fill();
+      // gun
+      ctx.fillStyle = '#cfd6df'; ctx.fillRect(4,-4,ent.r+18,8);
+      ctx.fillStyle = '#6b7686'; ctx.fillRect(-2,-6,14,12);
+      ctx.restore();
+      ctx.fillStyle='rgba(255,255,255,.7)'; ctx.font='12px sans-serif'; ctx.textAlign='center'; ctx.fillText(label, ent.x, ent.y - ent.r - 8);
+    };
+    drawFighter(b.player, activeFighter().color || '#58f5cf', 'Ты');
+    drawFighter(b.enemy, '#ff6b81', b.boss.name);
+
+    // bullets
+    ctx.fillStyle = '#ffe08a';
+    b.bullets.forEach(bl=>{ ctx.beginPath(); ctx.arc(bl.x,bl.y,3,0,Math.PI*2); ctx.fill(); });
+    ctx.fillStyle = '#ff8b8b';
+    b.enemyBullets.forEach(bl=>{ ctx.beginPath(); ctx.arc(bl.x,bl.y,3,0,Math.PI*2); ctx.fill(); });
+
+    // aim line
+    ctx.strokeStyle='rgba(255,255,255,.08)'; ctx.beginPath(); ctx.moveTo(b.player.x,b.player.y); ctx.lineTo(b.mouse.x,b.mouse.y); ctx.stroke();
+
+    if (ui.battleView === 'first') {
+      // vignette to suggest first-person feel
+      const g = ctx.createRadialGradient(W*0.5,H*0.55,80,W*0.5,H*0.55,420);
+      g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,0.45)');
+      ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+      ctx.fillStyle='rgba(255,255,255,.75)'; ctx.fillRect(W/2-10,H/2,20,2); ctx.fillRect(W/2,H/2-10,2,20);
     }
-    // small chance boss immediate counter on heavy miss window / flavor
-    if (move === 'heavy' && Math.random() < 0.2) {
-      battleLog(b, 'Босс воспользовался окном после тяжёлого удара.');
-      bossStrike(b);
-    }
-    if (b.playerHp <= 0) { finishBattle(false); }
-    renderBattleModal();
   }
 
   function nextBattleQuestion() { /* legacy no-op */ }
@@ -4267,15 +4392,40 @@
   }
 
 
-  const fighter3d = { THREE: null, loading: null, viewer: null, snapshots: {}, mountId: 0 };
+  const fighter3d = { THREE: null, GLTFLoader: null, SkeletonUtils: null, loading: null, modelLoading: null, model: null, viewer: null, snapshots: {}, mountId: 0 };
+  const MODEL_URL = 'https://threejs.org/examples/models/gltf/Soldier.glb';
 
   function loadThree() {
-    if (fighter3d.THREE) return Promise.resolve(fighter3d.THREE);
+    if (fighter3d.THREE && fighter3d.GLTFLoader && fighter3d.SkeletonUtils) {
+      return Promise.resolve({ THREE: fighter3d.THREE, GLTFLoader: fighter3d.GLTFLoader, SkeletonUtils: fighter3d.SkeletonUtils });
+    }
     if (fighter3d.loading) return fighter3d.loading;
-    fighter3d.loading = import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js')
-      .then((mod) => { fighter3d.THREE = mod; fighter3d.loading = null; return mod; })
-      .catch((err) => { fighter3d.loading = null; throw err; });
+    fighter3d.loading = Promise.all([
+      import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'),
+      import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js'),
+      import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js')
+    ]).then(([THREE, GLTF, SK]) => {
+      fighter3d.THREE = THREE;
+      fighter3d.GLTFLoader = GLTF.GLTFLoader;
+      fighter3d.SkeletonUtils = SK.SkeletonUtils;
+      fighter3d.loading = null;
+      return { THREE, GLTFLoader: GLTF.GLTFLoader, SkeletonUtils: SK.SkeletonUtils };
+    }).catch((err) => { fighter3d.loading = null; throw err; });
     return fighter3d.loading;
+  }
+
+  function loadFighterModel() {
+    if (fighter3d.model) return Promise.resolve(fighter3d.model);
+    if (fighter3d.modelLoading) return fighter3d.modelLoading;
+    fighter3d.modelLoading = loadThree().then(({ THREE, GLTFLoader }) => new Promise((resolve, reject) => {
+      const loader = new GLTFLoader();
+      loader.load(MODEL_URL, (gltf) => {
+        fighter3d.model = gltf;
+        fighter3d.modelLoading = null;
+        resolve(gltf);
+      }, undefined, (err) => { fighter3d.modelLoading = null; reject(err); });
+    }));
+    return fighter3d.modelLoading;
   }
 
   function disposeViewer() {
@@ -4422,12 +4572,31 @@
     return group;
   }
 
+  function tintModel(root, f, THREE) {
+    const tint = new THREE.Color(f.color || '#58f5cf');
+    root.traverse((obj) => {
+      if (!obj.isMesh) return;
+      obj.castShadow = true; obj.receiveShadow = true;
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      mats.forEach((mat) => {
+        if (!mat || !mat.color) return;
+        const name = ((obj.name||'') + ' ' + (mat.name||'')).toLowerCase();
+        if (name.includes('skin') || name.includes('head') || name.includes('hand') || name.includes('face')) return;
+        // tint equipment/clothes toward fighter color while preserving texture
+        mat.color.lerp(tint, 0.35);
+        if (mat.emissive) { mat.emissive.lerp(tint, 0.15); mat.emissiveIntensity = Math.max(mat.emissiveIntensity || 0, 0.15); }
+        mat.needsUpdate = true;
+      });
+    });
+  }
+
   function mountFighter3D(container, f) {
     disposeViewer();
     if (!container) return;
     const mountId = ++fighter3d.mountId;
-    container.innerHTML = '<div class="model-loading">Загрузка 3D...</div>';
-    loadThree().then((THREE) => {
+    container.innerHTML = '<div class="model-loading">Загрузка 3D-модели...</div>';
+    Promise.all([loadThree(), loadFighterModel()]).then(([libs, gltf]) => {
+      const { THREE, SkeletonUtils } = libs;
       if (!container.isConnected || mountId !== fighter3d.mountId) return;
       container.innerHTML = '';
       const width = container.clientWidth || 420;
@@ -4436,31 +4605,52 @@
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(width, height);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.shadowMap.enabled = false;
       container.appendChild(renderer.domElement);
 
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
-      camera.position.set(0, 1.8, 5.2);
-      camera.lookAt(0, 1.4, 0);
+      camera.position.set(0, 1.6, 3.8);
 
-      scene.add(new THREE.AmbientLight(0xffffff, 0.75));
-      const key = new THREE.DirectionalLight(0xffffff, 1.1); key.position.set(3,5,4); scene.add(key);
-      const rim = new THREE.DirectionalLight(new THREE.Color(f.color || '#58f5cf'), 1.1); rim.position.set(-4,3,-3); scene.add(rim);
-      const fill = new THREE.DirectionalLight(0x8899ff, 0.35); fill.position.set(0,2,4); scene.add(fill);
+      scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+      const key = new THREE.DirectionalLight(0xffffff, 1.2); key.position.set(2.5,4,3); scene.add(key);
+      const rim = new THREE.DirectionalLight(new THREE.Color(f.color || '#58f5cf'), 1.3); rim.position.set(-3,2.5,-3); scene.add(rim);
+      const fill = new THREE.DirectionalLight(0x8899ff, 0.35); fill.position.set(0,2,3); scene.add(fill);
 
-      const floorGeo = new THREE.CircleGeometry(1.6, 48);
+      const floorGeo = new THREE.CircleGeometry(1.3, 48);
       const floorMat = new THREE.MeshStandardMaterial({ color: 0x0f1626, metalness: 0.2, roughness: 0.9 });
-      const floor = new THREE.Mesh(floorGeo, floorMat); floor.rotation.x = -Math.PI/2; floor.position.y = -0.05; floor.receiveShadow = true; scene.add(floor);
-      const ringGeo = new THREE.RingGeometry(1.45, 1.55, 64);
+      const floor = new THREE.Mesh(floorGeo, floorMat); floor.rotation.x = -Math.PI/2; floor.position.y = 0; floor.receiveShadow = true; scene.add(floor);
+      const ringGeo = new THREE.RingGeometry(1.15, 1.24, 64);
       const ringMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(f.color || '#58f5cf'), transparent: true, opacity: 0.7, side: THREE.DoubleSide });
-      const ring = new THREE.Mesh(ringGeo, ringMat); ring.rotation.x = -Math.PI/2; ring.position.y = -0.04; scene.add(ring);
+      const ring = new THREE.Mesh(ringGeo, ringMat); ring.rotation.x = -Math.PI/2; ring.position.y = 0.01; scene.add(ring);
 
-      const model = makeHumanoid(THREE, f);
+      const model = SkeletonUtils.clone(gltf.scene);
+      // normalize size/position
+      const box = new THREE.Box3().setFromObject(model);
+      const size = new THREE.Vector3(); box.getSize(size);
+      const center = new THREE.Vector3(); box.getCenter(center);
+      const scale = 1.8 / Math.max(size.y || 1, 0.001);
+      model.scale.setScalar(scale);
+      // recenter after scale
+      const box2 = new THREE.Box3().setFromObject(model);
+      const center2 = new THREE.Vector3(); box2.getCenter(center2);
+      model.position.x += -center2.x;
+      model.position.z += -center2.z;
+      model.position.y += -box2.min.y;
+      tintModel(model, f, THREE);
       scene.add(model);
 
-      const st = { yaw: -0.55, pitch: 0.15, dist: 5.2, dragging:false, px:0, py:0, targetY: 1.35 };
+      let mixer = null;
+      let idleAction = null;
+      if (gltf.animations && gltf.animations.length) {
+        mixer = new THREE.AnimationMixer(model);
+        const idleClip = gltf.animations.find((a) => /idle/i.test(a.name)) || gltf.animations[0];
+        if (idleClip) { idleAction = mixer.clipAction(idleClip); idleAction.play(); }
+      }
+
+      const st = { yaw: Math.PI * 0.85, pitch: 0.12, dist: 3.8, dragging:false, px:0, py:0, targetY: 0.95 };
       const applyCam = () => {
-        const pitch = clamp(st.pitch, -0.2, 1.15);
+        const pitch = clamp(st.pitch, -0.35, 1.1);
         const y = st.targetY + Math.sin(pitch) * st.dist * 0.35;
         const r = Math.cos(pitch) * st.dist;
         camera.position.set(Math.sin(st.yaw)*r, y, Math.cos(st.yaw)*r);
@@ -4471,9 +4661,9 @@
       const dom = renderer.domElement;
       dom.style.touchAction = 'none';
       dom.addEventListener('pointerdown', (e) => { st.dragging=true; st.px=e.clientX; st.py=e.clientY; dom.setPointerCapture && dom.setPointerCapture(e.pointerId); });
-      dom.addEventListener('pointermove', (e) => { if(!st.dragging) return; const dx=e.clientX-st.px, dy=e.clientY-st.py; st.px=e.clientX; st.py=e.clientY; st.yaw -= dx*0.01; st.pitch = clamp(st.pitch + dy*0.008, -0.2, 1.15); applyCam(); });
+      dom.addEventListener('pointermove', (e) => { if(!st.dragging) return; const dx=e.clientX-st.px, dy=e.clientY-st.py; st.px=e.clientX; st.py=e.clientY; st.yaw -= dx*0.01; st.pitch = clamp(st.pitch + dy*0.008, -0.35, 1.1); applyCam(); });
       const up = () => { st.dragging=false; }; dom.addEventListener('pointerup', up); dom.addEventListener('pointerleave', up);
-      dom.addEventListener('wheel', (e) => { e.preventDefault(); st.dist = clamp(st.dist + (e.deltaY>0?0.25:-0.25), 3.2, 8); applyCam(); }, {passive:false});
+      dom.addEventListener('wheel', (e) => { e.preventDefault(); st.dist = clamp(st.dist + (e.deltaY>0?0.2:-0.2), 2.2, 6.5); applyCam(); }, {passive:false});
 
       const ro = new ResizeObserver(() => {
         if (!container.isConnected) return;
@@ -4485,18 +4675,18 @@
       const clock = new THREE.Clock();
       const tick = () => {
         if (!fighter3d.viewer || fighter3d.viewer.renderer !== renderer) return;
-        const t = clock.getElapsedTime();
-        model.position.y = 0.25 + Math.sin(t*1.8)*0.01;
-        ring.material.opacity = 0.45 + (Math.sin(t*2.2)+1)*0.15;
+        const dt = clock.getDelta();
+        if (mixer) mixer.update(dt);
+        ring.material.opacity = 0.45 + (Math.sin(clock.elapsedTime*2.2)+1)*0.15;
         renderer.render(scene, camera);
         fighter3d.viewer.raf = requestAnimationFrame(tick);
       };
-      fighter3d.viewer = { renderer, scene, camera, model, ring, raf: 0, ro, st, applyCam };
+      fighter3d.viewer = { renderer, scene, camera, model, ring, raf: 0, ro, st, applyCam, mixer };
       tick();
-      // save snapshot for battle
-      try { setTimeout(() => { try { fighter3d.snapshots[f.id] = renderer.domElement.toDataURL('image/png'); } catch(e) {} }, 120); } catch(e) {}
-    }).catch(() => {
-      container.innerHTML = '<div class="model-loading bad">3D не загрузился (нет доступа к CDN). Обнови страницу.</div>';
+      try { setTimeout(() => { try { fighter3d.snapshots[f.id] = renderer.domElement.toDataURL('image/png'); } catch(e) {} }, 300); } catch(e) {}
+    }).catch((err) => {
+      console.error('3D model load failed', err);
+      container.innerHTML = '<div class="model-loading bad">3D-модель не загрузилась. Проверь интернет/CDN и обнови страницу.</div>';
     });
   }
 
@@ -4687,7 +4877,7 @@
     }
     if (action === 'battle-view') {
       ui.battleView = element.dataset.view === 'first' ? 'first' : 'third';
-      if (ui.battle) renderBattleModal();
+      if (ui.battle) { ui.battle.cam = ui.battleView; renderBattleModal(true); }
       saveState();
     }
     if (action === 'reveal-word') {
@@ -4699,9 +4889,7 @@
     if (action === 'quiz-answer') answerQuiz(Number(element.dataset.index));
     if (action === 'quiz-next') nextQuiz();
     if (action === 'start-boss') startBoss(element.dataset.id);
-    if (action === 'battle-move') doBattleMove(element.dataset.move);
-    if (action === 'battle-answer') answerBattle(Number(element.dataset.index));
-    if (action === 'battle-next') nextBattleQuestion();
+    // legacy battle actions removed (now realtime shooter)
     if (action === 'raid-strike') strikeRaid();
     if (action === 'raid-claim') claimRaid();
     if (action === 'toggle-habit') toggleHabit(element.dataset.id);
