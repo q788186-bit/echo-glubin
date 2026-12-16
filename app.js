@@ -1206,11 +1206,11 @@
       storyGood:'Самоучка-лингвистка, которая бесплатно учила детей читать и верила в знания.',
       storyBad:'Её выгнали из академии за то, что она взломала закрытую базу, чтобы доказать коррупцию.',
       skin:'linear-gradient(145deg,#26163f,#120d22 55%,#4b2d72)' },
-    { id:'brick', name:'Брик Шторм', icon:'⬣', color:'#ff8a6b', modelUrl:'https://threejs.org/examples/models/gltf/Xbot.glb', modelName:'Тяжёлый экзоскелет', bodyColor:'#cfa07a', skinColor:'#6a4a2a', skin2Color:'#2a1d14', price:350, bonus:{label:'Сила', xp:1, str:1.25},
+    { id:'brick', name:'Брик Шторм', icon:'⬣', color:'#ff8a6b', modelUrl:'https://threejs.org/examples/models/gltf/RobotExpressive/RobotExpressive.glb', modelName:'Тяжёлый робот', bodyColor:'#cfa07a', skinColor:'#6a4a2a', skin2Color:'#2a1d14', price:350, bonus:{label:'Сила', xp:1, str:1.25},
       storyGood:'Работал спасателем и вытаскивал людей из завалов после штормов.',
       storyBad:'После предательства подрядчика потерял дом и стал драться на подпольных аренах.',
       skin:'linear-gradient(145deg,#3a1c16,#180d0c 55%,#7a3326)' },
-    { id:'glitch', name:'Глитч', icon:'⌁', color:'#6ee7ff', modelUrl:'https://threejs.org/examples/models/gltf/RobotExpressive/RobotExpressive.glb', modelName:'Боевой дрон', bodyColor:'#d8b8c8', skinColor:'#2a5672', skin2Color:'#0f1f2e', price:500, bonus:{label:'Код', xp:1.05, code:1.3},
+    { id:'glitch', name:'Глитч', icon:'⌁', color:'#6ee7ff', modelUrl:'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/master/2.0/BrainStem/glTF-Binary/BrainStem.glb', modelName:'Нейро-дрон', bodyColor:'#d8b8c8', skinColor:'#2a5672', skin2Color:'#0f1f2e', price:500, bonus:{label:'Код', xp:1.05, code:1.3},
       storyGood:'Создавал бесплатные инструменты для маленьких школ и мечтал открыть доступ к образованию.',
       storyBad:'Его проект украли корпорации, а имя стерли из документов — так появился Глитч.',
       skin:'linear-gradient(145deg,#10283a,#08131d 55%,#1f5674)' },
@@ -1218,7 +1218,7 @@
       storyGood:'Медик-волонтёр, которая держала людей в строю, когда системы здравоохранения рухнули.',
       storyBad:'Она не смогла спасти близкого человека из-за нехватки ресурсов и теперь винит систему.',
       skin:'linear-gradient(145deg,#12322a,#091614 55%,#1f6a58)' },
-    { id:'shade', name:'Шейд', icon:'◈', color:'#f472b6', modelUrl:'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/master/2.0/RiggedFigure/glTF-Binary/RiggedFigure.glb', modelName:'Теневый манекен', bodyColor:'#d6c0aa', skinColor:'#5a3a72', skin2Color:'#1a1430', price:700, bonus:{label:'Дисциплина/XP', xp:1.2, dis:1.15},
+    { id:'shade', name:'Шейд', icon:'◈', color:'#f472b6', modelUrl:'https://threejs.org/examples/models/gltf/Xbot.glb', modelName:'Теневой оперативник', bodyColor:'#d6c0aa', skinColor:'#5a3a72', skin2Color:'#1a1430', price:700, bonus:{label:'Дисциплина/XP', xp:1.2, dis:1.15},
       storyGood:'Когда-то он защищал слабых в подпольных районах и верил, что порядок можно построить честно.',
       storyBad:'Выбрал тёмные сделки ради выживания и долго жил чужими приказами, пока не сбежал.',
       skin:'linear-gradient(145deg,#34142c,#170a16 55%,#6d2457)' }
@@ -1652,6 +1652,42 @@
     };
   }
 
+  const PROMO_CODES = {
+    'START-ENERGY': { type:'energy', amount:5, label:' +5 энергии' },
+    'COIN-BOOST': { type:'coins', amount:500, label:' +500 монет' },
+    'XP-PACK': { type:'boost', key:'xp2', amount:5, label:' x2 XP (5 использований)' },
+    'ADMIN-GLUBIN-999': { type:'admin', label:' режим администратора: бесконечная энергия и ресурсы' }
+  };
+
+  const I18N = {
+    ru: {
+      nav_hub:'ЯДРО', nav_fighter:'БОЕЦ', nav_physical:'ТРЕНИРОВКИ', nav_code:'КОДЕКС', nav_study:'ЯЗЫКИ', nav_raid:'РЕЙД', nav_bosses:'СТРАЖИ', nav_profile:'ПРОФИЛЬ', nav_shop:'МАГАЗИН',
+      settings_title:'Настройки системы', settings_lead:'Имя, язык, промокод, резервная копия и сброс локального прогресса.',
+      settings_name:'Имя оператора', settings_lang:'Язык / Language', save_name:'Сохранить', export_save:'Экспорт', import_save:'Импорт прогресса',
+      danger_zone:'Опасная зона', reset_progress:'Сбросить прогресс', promo_title:'Промокод', promo_placeholder:'Введите промокод', promo_apply:'Активировать',
+      promo_ok:'Промокод активирован', promo_bad:'Промокод не найден', promo_used:'Промокод уже использован', promo_empty:'Введите промокод',
+      shop_title:'Магазин', shop_kicker:'ТОРГОВЫЙ УЗЕЛ', shop_desc:'Покупай энергию, бусты и бойцов за монеты. Монеты даёт любой полезный прогресс: задачи, слова, тренировки, привычки.',
+      shop_energy:'Энергия', shop_boosts:'Бусты и предметы', shop_fighters:'Бойцы / скины', shop_buy:'Купить', shop_no_coins:'Мало монет', shop_full:'Полно', shop_selected:'Выбран', shop_choose:'Выбрать', shop_open:'ОТКРЫТ',
+      energy_full:'Энергия уже полная', not_enough_coins:'Не хватает монет', energy:'ЭНЕРГИЯ', coins:'МОНЕТЫ', level:'УРОВЕНЬ', xp:'ОПЫТ',
+      infinite:'БЕСКОНЕЧНО', admin_mode:'РЕЖИМ АДМИНА'
+    },
+    en: {
+      nav_hub:'HUB', nav_fighter:'FIGHTER', nav_physical:'TRAINING', nav_code:'CODEX', nav_study:'LANGUAGES', nav_raid:'RAID', nav_bosses:'GUARDIANS', nav_profile:'PROFILE', nav_shop:'SHOP',
+      settings_title:'System Settings', settings_lead:'Name, language, promo code, backup and local progress reset.',
+      settings_name:'Operator name', settings_lang:'Language', save_name:'Save', export_save:'Export', import_save:'Import progress',
+      danger_zone:'Danger zone', reset_progress:'Reset progress', promo_title:'Promo code', promo_placeholder:'Enter promo code', promo_apply:'Apply',
+      promo_ok:'Promo code activated', promo_bad:'Promo code not found', promo_used:'Promo code already used', promo_empty:'Enter a promo code',
+      shop_title:'Shop', shop_kicker:'TRADE NODE', shop_desc:'Buy energy, boosts, and fighters with coins. Any useful progress gives coins: tasks, words, workouts, habits.',
+      shop_energy:'Energy', shop_boosts:'Boosts and items', shop_fighters:'Fighters / skins', shop_buy:'Buy', shop_no_coins:'Not enough coins', shop_full:'Full', shop_selected:'Selected', shop_choose:'Select', shop_open:'UNLOCKED',
+      energy_full:'Energy is already full', not_enough_coins:'Not enough coins', energy:'ENERGY', coins:'COINS', level:'LEVEL', xp:'XP',
+      infinite:'INFINITE', admin_mode:'ADMIN MODE'
+    }
+  };
+
+  function getLang() { return (state && state.settings && state.settings.lang === 'en') ? 'en' : 'ru'; }
+  function t(key) { const l = getLang(); return (I18N[l] && I18N[l][key]) || (I18N.ru && I18N.ru[key]) || key; }
+  function applyLang() { document.documentElement.lang = getLang(); }
+
   function defaultState() {
     return {
       version: 1,
@@ -1688,7 +1724,9 @@
       achievements: [],
       passClaimed: [],
       log: [],
-      settings: {}
+      settings: { lang: 'ru' },
+      usedPromos: [],
+      adminInfinite: false
     };
   }
 
@@ -2049,8 +2087,8 @@
     $('#xpFill').style.width = xpPct + '%';
     $('#hpText').textContent = Math.ceil(state.hp) + ' / ' + state.maxHp;
     $('#hpBar').firstElementChild.style.width = hpPct + '%';
-    $('#energyText').textContent = state.energy + ' / ' + state.maxEnergy;
-    $('#energyBar').firstElementChild.style.width = energyPct + '%';
+    $('#energyText').textContent = state.adminInfinite ? ('∞ / ' + state.maxEnergy) : (state.energy + ' / ' + state.maxEnergy);
+    $('#energyBar').firstElementChild.style.width = (state.adminInfinite ? 100 : energyPct) + '%';
     $('#streakText').textContent = state.streak + ' дн.';
     const flameText = $('#flameText');
     if (flameText) flameText.textContent = String(state.flame.count);
@@ -2081,6 +2119,7 @@
   }
 
   function refresh() {
+    applyI18n();
     renderHeader();
     renderView(ui.view);
     saveState();
@@ -2311,7 +2350,7 @@
     const allies = RAID_ALLIES.map((ally) => '<div class="ally"><b>' + esc(ally.name) + '</b><span>' + esc(ally.role) + ' · ' + ally.min + '-' + ally.max + ' урона</span></div>').join('');
     const action = defeated
       ? (state.raid.claimed ? '<button class="btn" type="button" disabled>Награда получена</button>' : '<button class="btn primary" type="button" data-act="raid-claim">Забрать награду</button>')
-      : '<button class="btn primary" type="button" data-act="raid-strike" ' + (canStrike ? '' : 'disabled') + '>' + (strikesLeft <= 0 ? 'Удары на сегодня исчерпаны' : state.energy < 5 ? 'Нужно 5 энергии' : 'Ударить · 5 энергии') + '</button>';
+      : '<button class="btn primary" type="button" data-act="raid-strike" ' + (canStrike ? '' : 'disabled') + '>' + (strikesLeft <= 0 ? 'Удары на сегодня исчерпаны' : (!state.adminInfinite && state.energy < 5) ? 'Нужно 5 энергии' : (state.adminInfinite ? 'Ударить · ∞ энергии' : 'Ударить · 5 энергии')) + '</button>';
     $('#view-raid').innerHTML = '<div class="page-head"><div><p class="kicker">НЕДЕЛЬНЫЙ РЕЙД</p><h2>Рейд отряда</h2><p>Один босс на неделю. Три удара в день, каждый удар тратит 5 энергии. Союзники наносят урон вместе с тобой.</p></div>' +
       '<div class="head-meta"><span class="chip violet">НЕДЕЛЯ ' + esc(state.raid.week) + '</span><span class="chip amber">ЭНЕРГИЯ ' + state.energy + ' / ' + state.maxEnergy + '</span></div></div>' +
       '<section class="raid-hero"><div><span class="teaser-sym" style="margin-bottom:12px">' + state.raid.bossSym + '</span><h2>' + esc(state.raid.bossName) + '</h2><p>' + (defeated ? 'Босс недели повержен. Награда ждёт отряд.' : 'Босс питается хаосом. Наноси удары, пока энергия и дневной лимит позволяют.') + '</p><div class="raid-bars"><div><div class="raid-bar-label"><span>HP БОССА</span><span>' + formatNumber(state.raid.bossHp) + ' / ' + formatNumber(state.raid.maxHp) + '</span></div><div class="raid-bar"><i style="width:' + pct + '%"></i></div></div></div>' +
@@ -2392,12 +2431,17 @@
   }
 
   function openSettings() {
-    openModal('<h2 id="modalTitle">Настройки системы</h2><p class="lead">Имя, резервная копия и сброс локального прогресса.</p>' +
-      '<div class="field"><label for="settingsName">Имя оператора</label><input id="settingsName" maxlength="24" value="' + esc(state.name) + '"></div>' +
-      '<div class="form-actions"><button class="btn primary" type="button" data-act="save-settings">Сохранить имя</button><button class="btn" type="button" data-act="export-save">Экспорт</button></div>' +
-      '<h3>Импорт прогресса</h3><input type="file" accept="application/json" data-import="save">' +
+    openModal('<h2 id="modalTitle">' + esc(t('settings_title')) + '</h2><p class="lead">' + esc(t('settings_lead')) + '</p>' +
+      '<div class="field"><label for="settingsName">' + esc(t('settings_name')) + '</label><input id="settingsName" maxlength="24" value="' + esc(state.name) + '"></div>' +
+      '<div class="field"><label for="settingsLang">' + esc(t('settings_lang')) + '</label><select id="settingsLang"><option value="ru"' + (getLang()==='ru'?' selected':'') + '>Русский</option><option value="en"' + (getLang()==='en'?' selected':'') + '>English</option></select></div>' +
+      '<div class="form-actions"><button class="btn primary" type="button" data-act="save-settings">' + esc(t('save_name')) + '</button><button class="btn" type="button" data-act="export-save">' + esc(t('export_save')) + '</button></div>' +
+      '<h3>' + esc(t('promo_title')) + '</h3>' +
+      '<div class="field"><label for="promoCode">' + esc(t('promo_title')) + '</label><input id="promoCode" maxlength="40" placeholder="' + esc(t('promo_placeholder')) + '"></div>' +
+      '<div class="form-actions"><button class="btn" type="button" data-act="apply-promo">' + esc(t('promo_apply')) + '</button></div>' +
+      '<div class="modal-note">' + (state.adminInfinite ? '✅ ' + esc(t('admin_mode')) : '') + '</div>' +
+      '<h3>' + esc(t('import_save')) + '</h3><input type="file" accept="application/json" data-import="save">' +
       '<div class="modal-note">Файл сохранения содержит только игровые данные. Секреты и пароли сюда не попадают.</div>' +
-      '<h3>Опасная зона</h3><div class="form-actions"><button class="btn danger" type="button" data-act="reset-save">Сбросить прогресс</button></div>');
+      '<h3>' + esc(t('danger_zone')) + '</h3><div class="form-actions"><button class="btn danger" type="button" data-act="reset-save">' + esc(t('reset_progress')) + '</button></div>');
   }
 
   function openOnboarding() {
@@ -3313,7 +3357,7 @@
   }
 
   function raidsCanStrike() {
-    return state.raid.bossHp > 0 && state.raid.strikesUsed < 3 && state.energy >= 5;
+    return state.raid.bossHp > 0 && state.raid.strikesUsed < 3 && (state.adminInfinite || state.energy >= 5);
   }
 
   function openExercise(id) {
@@ -3730,7 +3774,7 @@
     const boss = BOSSES.find((item) => item.id === id);
     if (!boss) return;
     if (!bossUnlocked(boss)) { showToast('Нужен уровень ' + boss.level, 'bad'); return; }
-    if (state.energy < 3) { showToast('Для боя нужно 3 энергии', 'bad'); return; }
+    if (!state.adminInfinite && state.energy < 3) { showToast(getLang()==='en' ? 'Need 3 energy for battle' : 'Для боя нужно 3 энергии', 'bad'); return; }
     if (ui.battleTimer) { clearInterval(ui.battleTimer); ui.battleTimer = 0; }
     disposeBattle3D();
     if (ui.battleRAF) { cancelAnimationFrame(ui.battleRAF); ui.battleRAF = 0; }
@@ -4688,17 +4732,19 @@
 
   function saveSettings() {
     const input = $('#settingsName');
+    const lang = $('#settingsLang');
     const name = input ? input.value.trim().slice(0, 24) : state.name;
     if (!name) {
-      showToast('Имя не может быть пустым', 'bad');
+      showToast(getLang() === 'en' ? 'Name cannot be empty' : 'Имя не может быть пустым', 'bad');
       return;
     }
     state.name = name;
+    if (lang && (lang.value === 'ru' || lang.value === 'en')) state.settings.lang = lang.value;
     state.onboarded = true;
     saveState();
     closeModal();
     refresh();
-    showToast('Имя сохранено', 'good');
+    showToast(getLang() === 'en' ? 'Settings saved' : 'Настройки сохранены', 'good');
   }
 
   function exportSave() {
@@ -4731,6 +4777,8 @@
           daily: { ...base.daily, ...(saved.daily || {}) },
           raid: { ...base.raid, ...(saved.raid || {}) },
           settings: { ...base.settings, ...(saved.settings || {}) },
+          usedPromos: Array.isArray(saved.usedPromos) ? saved.usedPromos : [],
+          adminInfinite: !!saved.adminInfinite,
           habits: Array.isArray(saved.habits) ? saved.habits : base.habits,
           wordsKnown: Array.isArray(saved.wordsKnown) ? saved.wordsKnown : [],
           titles: Array.isArray(saved.titles) && saved.titles.length ? saved.titles : base.titles,
@@ -4780,12 +4828,40 @@
   }
 
 
+  function applyPromoCode() {
+    const input = $('#promoCode');
+    const raw = input ? String(input.value || '').trim().toUpperCase() : '';
+    if (!raw) { showToast(t('promo_empty'), 'bad'); return; }
+    const promo = PROMO_CODES[raw];
+    if (!promo) { showToast(t('promo_bad'), 'bad'); return; }
+    state.usedPromos = Array.isArray(state.usedPromos) ? state.usedPromos : [];
+    if (state.usedPromos.includes(raw)) { showToast(t('promo_used'), 'bad'); return; }
+    if (promo.type === 'energy') state.energy = Math.min(state.maxEnergy, state.energy + promo.amount);
+    if (promo.type === 'coins') state.coins = (state.coins || 0) + promo.amount;
+    if (promo.type === 'boost') state.boosts[promo.key] = (state.boosts[promo.key] || 0) + promo.amount;
+    if (promo.type === 'admin') {
+      state.adminInfinite = true;
+      state.coins = Math.max(state.coins || 0, 999999);
+      state.energy = state.maxEnergy;
+      state.hp = state.maxHp;
+      state.boosts.xp2 = Math.max(state.boosts.xp2 || 0, 99);
+      state.boosts.str2 = Math.max(state.boosts.str2 || 0, 99);
+      state.boosts.code2 = Math.max(state.boosts.code2 || 0, 99);
+    }
+    state.usedPromos.push(raw);
+    addLog('Промокод ' + raw + ' активирован:' + promo.label + '.');
+    saveState();
+    refresh();
+    if ($('#promoCode')) $('#promoCode').value = '';
+    showToast(t('promo_ok') + ':' + promo.label, 'good');
+  }
+
   function buyItem(id) {
     const item = SHOP_ITEMS.find((x) => x.id === id);
     if (!item) return;
-    if ((state.coins || 0) < item.price) { showToast('Не хватает монет', 'bad'); return; }
-    if (item.type === 'energy' && state.energy >= state.maxEnergy) { showToast('Энергия уже полная', 'bad'); return; }
-    state.coins -= item.price;
+    if (!state.adminInfinite && (state.coins || 0) < item.price) { showToast(t('not_enough_coins'), 'bad'); return; }
+    if (item.type === 'energy' && state.energy >= state.maxEnergy && !state.adminInfinite) { showToast(t('energy_full'), 'bad'); return; }
+    if (!state.adminInfinite) state.coins -= item.price;
     if (item.type === 'boost') {
       state.boosts[item.key] = (state.boosts[item.key] || 0) + item.amount;
       addLog('Покупка: ' + item.name + '.');
@@ -5258,16 +5334,16 @@
   function renderShop() {
     const boosts = SHOP_ITEMS.filter((i) => i.type === 'boost' || i.type === 'heal' || i.type === 'title');
     const energyCards = SHOP_ITEMS.filter((i) => i.type === 'energy').map((item) => {
-      const full = state.energy >= state.maxEnergy;
-      const can = (state.coins || 0) >= item.price && !full;
+      const full = state.energy >= state.maxEnergy && !state.adminInfinite;
+      const can = (state.adminInfinite || (state.coins || 0) >= item.price) && !full;
       return '<article class="shop-card"><div class="shop-icon">' + item.icon + '</div><div class="shop-body"><h4>' + esc(item.name) + '</h4><p>' + esc(item.desc) + '</p><div class="shop-meta"><span class="chip amber">💰 ' + item.price + '</span></div></div>' +
-        '<button class="btn ' + (can ? 'primary' : '') + '" type="button" data-act="buy-item" data-id="' + item.id + '" ' + (!can ? 'disabled' : '') + '>' + (full ? 'Полно' : can ? 'Купить' : 'Мало монет') + '</button></article>';
+        '<button class="btn ' + (can ? 'primary' : '') + '" type="button" data-act="buy-item" data-id="' + item.id + '" ' + (!can ? 'disabled' : '') + '>' + (full ? esc(t('shop_full')) : can ? esc(t('shop_buy')) : esc(t('shop_no_coins'))) + '</button></article>';
     }).join('');
     const cards = boosts.map((item) => {
-      const can = (state.coins || 0) >= item.price;
+      const can = state.adminInfinite || (state.coins || 0) >= item.price;
       const ownedTitle = item.type === 'title' && state.titles.includes(item.value);
-      return '<article class="shop-card"><div class="shop-icon">' + item.icon + '</div><div class="shop-body"><h4>' + esc(item.name) + '</h4><p>' + esc(item.desc) + '</p><div class="shop-meta"><span class="chip amber">💰 ' + item.price + '</span>' + (ownedTitle ? '<span class="chip cyan">ОТКРЫТО</span>' : '') + '</div></div>' +
-        '<button class="btn ' + (can && !ownedTitle ? 'primary' : '') + '" type="button" data-act="buy-item" data-id="' + item.id + '" ' + (!can || ownedTitle ? 'disabled' : '') + '>' + (ownedTitle ? 'Есть' : 'Купить') + '</button></article>';
+      return '<article class="shop-card"><div class="shop-icon">' + item.icon + '</div><div class="shop-body"><h4>' + esc(item.name) + '</h4><p>' + esc(item.desc) + '</p><div class="shop-meta"><span class="chip amber">💰 ' + item.price + '</span>' + (ownedTitle ? '<span class="chip cyan">' + (getLang()==='en'?'OWNED':'ОТКРЫТО') + '</span>' : '') + '</div></div>' +
+        '<button class="btn ' + (can && !ownedTitle ? 'primary' : '') + '" type="button" data-act="buy-item" data-id="' + item.id + '" ' + (!can || ownedTitle ? 'disabled' : '') + '>' + (ownedTitle ? (getLang()==='en'?'Owned':'Есть') : esc(t('shop_buy'))) + '</button></article>';
     }).join('');
     const fighterCards = FIGHTERS.map((f) => {
       const owned = state.ownedFighters.includes(f.id);
@@ -5278,14 +5354,15 @@
         '<p class="fighter-story good"><b>Свет:</b> ' + esc(f.storyGood) + '</p>' +
         '<p class="fighter-story bad"><b>Тень:</b> ' + esc(f.storyBad) + '</p>' +
         '<div class="shop-meta"><span class="chip amber">' + (f.price === 0 ? 'БЕСПЛАТНО' : '💰 ' + f.price) + '</span></div></div>' +
-        '<button class="btn ' + (selected ? '' : 'primary') + '" type="button" data-act="' + (owned ? 'select-fighter' : 'buy-fighter') + '" data-id="' + f.id + '" ' + (!owned && !can ? 'disabled' : '') + '>' + (selected ? 'Выбран' : owned ? 'Выбрать' : (can ? 'Купить' : 'Мало монет')) + '</button></article>';
+        '<button class="btn ' + (selected ? '' : 'primary') + '" type="button" data-act="' + (owned ? 'select-fighter' : 'buy-fighter') + '" data-id="' + f.id + '" ' + (!owned && !can ? 'disabled' : '') + '>' + (selected ? esc(t('shop_selected')) : owned ? esc(t('shop_choose')) : (can ? esc(t('shop_buy')) : esc(t('shop_no_coins')))) + '</button></article>';
     }).join('');
-    $('#view-shop').innerHTML = '<div class="page-head"><div><p class="kicker">ТОРГОВЫЙ УЗЕЛ</p><h2>Магазин</h2><p>Покупай энергию, бусты и бойцов за монеты. Монеты даёт любой полезный прогресс: задачи, слова, тренировки, привычки.</p></div>' +
-      '<div class="head-meta"><span class="chip amber">МОНЕТЫ ' + (state.coins || 0) + '</span><span class="chip cyan">ЭНЕРГИЯ ' + state.energy + ' / ' + state.maxEnergy + '</span></div></div>' +
-      '<div class="summary-strip"><div class="summary-card"><span>МОНЕТЫ</span><b>' + (state.coins || 0) + '</b></div><div class="summary-card"><span>ЭНЕРГИЯ</span><b>' + state.energy + ' / ' + state.maxEnergy + '</b></div><div class="summary-card"><span>X2 XP</span><b>' + (state.boosts.xp2 || 0) + '</b></div><div class="summary-card"><span>X2 СИЛА</span><b>' + (state.boosts.str2 || 0) + '</b></div><div class="summary-card"><span>X2 КОД</span><b>' + (state.boosts.code2 || 0) + '</b></div></div>' +
-      '<section class="panel"><div class="panel-head"><h3>Энергия</h3><span>МОМЕНТАЛЬНО</span></div><div class="shop-grid">' + energyCards + '</div></section>' +
-      '<section class="panel" style="margin-top:18px"><div class="panel-head"><h3>Бусты и предметы</h3><span>МОМЕНТАЛЬНО</span></div><div class="shop-grid">' + cards + '</div></section>' +
-      '<section class="panel" style="margin-top:18px"><div class="panel-head"><h3>Бойцы / скины</h3><span>' + state.ownedFighters.length + ' / ' + FIGHTERS.length + '</span></div><div class="fighter-grid">' + fighterCards + '</div></section>';
+    const eText = state.adminInfinite ? ('∞ / ' + state.maxEnergy) : (state.energy + ' / ' + state.maxEnergy);
+    $('#view-shop').innerHTML = '<div class="page-head"><div><p class="kicker">' + esc(t('shop_kicker')) + '</p><h2>' + esc(t('shop_title')) + '</h2><p>' + esc(t('shop_desc')) + '</p></div>' +
+      '<div class="head-meta"><span class="chip amber">' + esc(t('coins')) + ' ' + (state.coins || 0) + '</span><span class="chip cyan">' + esc(t('energy')) + ' ' + eText + '</span></div></div>' +
+      '<div class="summary-strip"><div class="summary-card"><span>' + esc(t('coins')) + '</span><b>' + (state.coins || 0) + '</b></div><div class="summary-card"><span>' + esc(t('energy')) + '</span><b>' + eText + '</b></div><div class="summary-card"><span>X2 XP</span><b>' + (state.boosts.xp2 || 0) + '</b></div><div class="summary-card"><span>X2 ' + (getLang()==='en'?'STR':'СИЛА') + '</span><b>' + (state.boosts.str2 || 0) + '</b></div><div class="summary-card"><span>X2 ' + (getLang()==='en'?'CODE':'КОД') + '</span><b>' + (state.boosts.code2 || 0) + '</b></div></div>' +
+      '<section class="panel"><div class="panel-head"><h3>' + esc(t('shop_energy')) + '</h3><span>' + (getLang()==='en'?'INSTANT':'МОМЕНТАЛЬНО') + '</span></div><div class="shop-grid">' + energyCards + '</div></section>' +
+      '<section class="panel" style="margin-top:18px"><div class="panel-head"><h3>' + esc(t('shop_boosts')) + '</h3><span>' + (getLang()==='en'?'INSTANT':'МОМЕНТАЛЬНО') + '</span></div><div class="shop-grid">' + cards + '</div></section>' +
+      '<section class="panel" style="margin-top:18px"><div class="panel-head"><h3>' + esc(t('shop_fighters')) + '</h3><span>' + state.ownedFighters.length + ' / ' + FIGHTERS.length + '</span></div><div class="fighter-grid">' + fighterCards + '</div></section>';
   }
 
 
@@ -5294,6 +5371,7 @@
     if (action === 'close-modal') closeModal();
     if (action === 'start-system') startSystem();
     if (action === 'save-settings') saveSettings();
+    if (action === 'apply-promo') applyPromoCode();
     if (action === 'export-save') exportSave();
     if (action === 'reset-save') resetSave();
     if (action === 'flame-claim') claimFlame();
@@ -5469,6 +5547,7 @@
     ensureRaid();
     ensureCode();
     checkAchievements();
+    applyI18n();
     bindEvents();
     const hash = (window.location.hash || '').replace('#', '');
     const allowed = ['hub', 'train', 'learn', 'boss', 'raid', 'habits', 'shop', 'fighter', 'pass'];
@@ -5477,6 +5556,19 @@
     renderView(ui.view);
     saveState();
     if (!state.onboarded) window.setTimeout(openOnboarding, 350);
+  }
+
+  function applyI18n() {
+    applyLang();
+    const nav = {
+      hub:'nav_hub', fighter:'nav_fighter', train:'nav_physical', learn:'nav_study', raid:'nav_raid', boss:'nav_bosses', profile:'nav_profile', shop:'nav_shop'
+    };
+    Object.keys(nav).forEach(k => {
+      const b = document.querySelector('.main-nav [data-view="'+k+'"] span, nav [data-view="'+k+'"] span');
+      if (b) b.textContent = t(nav[k]);
+    });
+    const brand = document.querySelector('.brand-text small');
+    if (brand) brand.textContent = getLang()==='en' ? 'real progress protocol' : 'протокол реального прогресса';
   }
 
   init();
