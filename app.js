@@ -1198,29 +1198,31 @@
 
 
   const FIGHTERS = [
-    { id:'ronin', name:'Кай Ронин', icon:'⚔', color:'#58f5cf', modelUrl:'https://threejs.org/examples/models/gltf/Soldier.glb', modelName:'Штурмовик', bodyColor:'#e0c2a0', skinColor:'#2a5a52', skin2Color:'#162826', price:0, bonus:{label:'Баланс', xp:1, str:1, code:1},
-      storyGood:'Бывший курьер, который помогал людям в районе и учился по ночам, чтобы выбраться из хаоса.',
-      storyBad:'Когда город сломался, он потерял команду и долго винил себя за чужие ошибки.',
-      skin:'linear-gradient(145deg,#112c2a,#0a1518 55%,#163f3b)' },
-    { id:'nova', name:'Нова Лис', icon:'✦', color:'#a78bfa', modelUrl:'https://threejs.org/examples/models/gltf/Michelle.glb', modelName:'Разведчица', bodyColor:'#e8c8b0', skinColor:'#4a3a78', skin2Color:'#1a1430', price:350, bonus:{label:'Разум/языки', xp:1.1, lang:1.2},
-      storyGood:'Самоучка-лингвистка, которая бесплатно учила детей читать и верила в знания.',
-      storyBad:'Её выгнали из академии за то, что она взломала закрытую базу, чтобы доказать коррупцию.',
-      skin:'linear-gradient(145deg,#26163f,#120d22 55%,#4b2d72)' },
-    { id:'brick', name:'Брик Шторм', icon:'⬣', color:'#ff8a6b', modelUrl:'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/master/2.0/BrainStem/glTF-Binary/BrainStem.glb', modelName:'Био-броня', bodyColor:'#cfa07a', skinColor:'#6a4a2a', skin2Color:'#2a1d14', price:350, bonus:{label:'Сила', xp:1, str:1.25},
-      storyGood:'Работал спасателем и вытаскивал людей из завалов после штормов.',
-      storyBad:'После предательства подрядчика потерял дом и стал драться на подпольных аренах.',
+    { id:'ronin', name:'Кай Ронин', icon:'⚔', color:'#58f5cf', modelUrl:'https://threejs.org/examples/models/gltf/Soldier.glb', modelName:'Штурмовик', bodyColor:'#e0c2a0', skinColor:'#2a5a52', skin2Color:'#162826', price:0, bonus:{label:'Баланс', xp:1, str:1, code:1}, align:'good',
+      story:'Бывший курьер, который защищает район и помогает людям выбраться из хаоса.',
+      storyGood:'Бывший курьер, который защищает район и помогает людям выбраться из хаоса.',
+      storyBad:'', skin:'linear-gradient(145deg,#112c2a,#0a1518 55%,#163f3b)' },
+    { id:'nova', name:'Нова Лис', icon:'✦', color:'#a78bfa', modelUrl:'https://threejs.org/examples/models/gltf/Michelle.glb', modelName:'Разведчица', bodyColor:'#e8c8b0', skinColor:'#4a3a78', skin2Color:'#1a1430', price:350, bonus:{label:'Разум/языки', xp:1.1, lang:1.2}, align:'good',
+      story:'Самоучка-лингвистка, которая взламывает ложь и открывает знания для людей.',
+      storyGood:'Самоучка-лингвистка, которая взламывает ложь и открывает знания для людей.',
+      storyBad:'', skin:'linear-gradient(145deg,#26163f,#120d22 55%,#4b2d72)' },
+    { id:'brick', name:'Брик Шторм', icon:'⬣', color:'#ff8a6b', modelUrl:'https://threejs.org/examples/models/gltf/RobotExpressive/RobotExpressive.glb', modelName:'Тяжёлый робот', bodyColor:'#cfa07a', skinColor:'#6a4a2a', skin2Color:'#2a1d14', price:350, bonus:{label:'Сила', xp:1, str:1.25}, align:'bad', tintStrength:0.45, emissiveStrength:0.12, modelScale:1.05,
+      story:'Бывший спасатель, ожесточённый предательством. Теперь он идёт напролом ради силы и выживания.',
+      storyGood:'',
+      storyBad:'Бывший спасатель, ожесточённый предательством. Теперь он идёт напролом ради силы и выживания.',
       skin:'linear-gradient(145deg,#3a1c16,#180d0c 55%,#7a3326)' },
-    { id:'glitch', name:'Глитч', icon:'⌁', color:'#6ee7ff', modelUrl:'https://threejs.org/examples/models/gltf/RobotExpressive/RobotExpressive.glb', modelName:'Боевой робот', bodyColor:'#d8b8c8', skinColor:'#2a5672', skin2Color:'#0f1f2e', price:500, bonus:{label:'Код', xp:1.05, code:1.3},
-      storyGood:'Создавал бесплатные инструменты для маленьких школ и мечтал открыть доступ к образованию.',
-      storyBad:'Его проект украли корпорации, а имя стерли из документов — так появился Глитч.',
-      skin:'linear-gradient(145deg,#10283a,#08131d 55%,#1f5674)' },
-    { id:'mira', name:'Мира Сейв', icon:'✚', color:'#7dffb2', modelUrl:'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/master/2.0/CesiumMan/glTF-Binary/CesiumMan.glb', modelName:'Медскафандр', bodyColor:'#e6ccb8', skinColor:'#2f6a56', skin2Color:'#16241a', price:450, bonus:{label:'Выносливость', xp:1, end:1.25},
-      storyGood:'Медик-волонтёр, которая держала людей в строю, когда системы здравоохранения рухнули.',
-      storyBad:'Она не смогла спасти близкого человека из-за нехватки ресурсов и теперь винит систему.',
-      skin:'linear-gradient(145deg,#12322a,#091614 55%,#1f6a58)' },
-    { id:'shade', name:'Шейд', icon:'◈', color:'#f472b6', modelUrl:'https://threejs.org/examples/models/gltf/Xbot.glb', modelName:'Теневой оперативник', bodyColor:'#d6c0aa', skinColor:'#5a3a72', skin2Color:'#1a1430', price:700, bonus:{label:'Дисциплина/XP', xp:1.2, dis:1.15},
-      storyGood:'Когда-то он защищал слабых в подпольных районах и верил, что порядок можно построить честно.',
-      storyBad:'Выбрал тёмные сделки ради выживания и долго жил чужими приказами, пока не сбежал.',
+    { id:'glitch', name:'Глитч', icon:'⌁', color:'#6ee7ff', modelUrl:'https://threejs.org/examples/models/gltf/Xbot.glb', modelName:'Сетевой оперативник', bodyColor:'#d8b8c8', skinColor:'#2a5672', skin2Color:'#0f1f2e', price:500, bonus:{label:'Код', xp:1.05, code:1.3}, align:'good',
+      story:'Создатель свободных инструментов. Сражается за город и за доступ к знаниям.',
+      storyGood:'Создатель свободных инструментов. Сражается за город и за доступ к знаниям.',
+      storyBad:'', skin:'linear-gradient(145deg,#10283a,#08131d 55%,#1f5674)' },
+    { id:'mira', name:'Мира Сейв', icon:'✚', color:'#7dffb2', modelUrl:'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/master/2.0/CesiumMan/glTF-Binary/CesiumMan.glb', modelName:'Медскафандр', bodyColor:'#e6ccb8', skinColor:'#2f6a56', skin2Color:'#16241a', price:450, bonus:{label:'Выносливость', xp:1, end:1.25}, align:'good',
+      story:'Медик-волонтёр, которая держит людей в строю и защищает слабых.',
+      storyGood:'Медик-волонтёр, которая держит людей в строю и защищает слабых.',
+      storyBad:'', skin:'linear-gradient(145deg,#12322a,#091614 55%,#1f6a58)' },
+    { id:'shade', name:'Шейд', icon:'◈', color:'#c084fc', modelUrl:'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/master/2.0/RiggedFigure/glTF-Binary/RiggedFigure.glb', modelName:'Теневой призрак', bodyColor:'#d6c0aa', skinColor:'#5a3a72', skin2Color:'#1a1430', price:700, bonus:{label:'Дисциплина/XP', xp:1.2, dis:1.15}, align:'bad', tintStrength:0.9, emissiveStrength:0.55, modelScale:1.2,
+      story:'Наёмник из подполья, который привык брать своё силой и не доверяет правилам.',
+      storyGood:'',
+      storyBad:'Наёмник из подполья, который привык брать своё силой и не доверяет правилам.',
       skin:'linear-gradient(145deg,#34142c,#170a16 55%,#6d2457)' }
   ];
 
@@ -2335,7 +2337,7 @@
         '<div class="boss-meta"><span class="chip">УР. ' + boss.level + '</span><span class="chip red">HP ' + boss.hp + '</span><span class="chip">АТК ' + boss.atk + '</span><span class="chip amber">+' + boss.xp + ' XP</span></div></div>' +
         '<button class="btn ' + (won ? '' : 'danger') + '" type="button" data-act="start-boss" data-id="' + boss.id + '" ' + (!unlocked ? 'disabled' : '') + '>' + (won ? 'Реванш' : unlocked ? 'В бой' : 'Нужен ур. ' + boss.level) + '</button></article>';
     }).join('');
-    $('#view-boss').innerHTML = '<div class="page-head"><div><p class="kicker">ПРОТОКОЛ ИСПЫТАНИЙ</p><h2>Стражи</h2><p>3D-бой в реальном времени: двигайся, уворачивайся и стреляй по стражу. Повторные бои доступны сразу.</p></div>' +
+    $('#view-boss').innerHTML = '<div class="page-head"><div><p class="kicker">' + (getLang()==='en'?'TRIAL PROTOCOL':'ПРОТОКОЛ ИСПЫТАНИЙ') + '</p><h2>' + (getLang()==='en'?'Guardians':'Стражи') + '</h2><p>' + (getLang()==='en'?'Real-time 3D battle. If your fighter follows the dark path, you attack the city and guardians defend it. If your fighter is a hero, you defend the city from invaders.':'3D-бой в реальном времени. Если твой боец на пути тени — ты нападаешь на город, а стражи защищают его. Если герой — защищаешь город от захватчиков.') + '</p></div>' +
       '<div class="head-meta"><span class="chip cyan">ПОВЕРЖЕНО ' + defeated + ' / ' + BOSSES.length + '</span><span class="chip amber">HP ' + Math.ceil(state.hp) + ' / ' + state.maxHp + '</span></div></div>' +
       '<div class="summary-strip"><div class="summary-card"><span>СТРАЖЕЙ ПОВЕРЖЕНО</span><b>' + defeated + '</b></div><div class="summary-card"><span>СЛЕДУЮЩИЙ</span><b>' + esc(next.name.split(' ').slice(-1)[0]) + '</b></div><div class="summary-card"><span>УРОВЕНЬ</span><b>' + state.level + ' / ' + MAX_LEVEL + '</b></div><div class="summary-card"><span>СИЛА / КОД</span><b>' + state.attrs.str + ' / ' + state.attrs.code + '</b></div></div>' +
       '<div class="boss-grid">' + cards + '</div><div class="note">Бой стоит 3 энергии. Первая победа даёт полную награду, реванш — уменьшенную. Проигрыш не отнимает прогресс, но HP останется низким.</div>';
@@ -3769,17 +3771,31 @@
     renderQuizModal();
   }
 
+  function bossForPlayer(boss) {
+    const hero = activeFighter();
+    const evil = hero.align === 'bad';
+    return {
+      ...boss,
+      name: evil ? ('Защитник: ' + boss.name.replace(/^Страж\s+/,'').replace(/^Босс\s+/,'') ) : boss.name,
+      role: evil ? 'Защищает город' : (boss.role || 'Страж зоны'),
+      taunt: evil ? 'Я не дам тебе разрушить этот город.' : boss.taunt,
+      lore: evil ? 'Этот страж защищает город. Ты выбрал путь тени — сейчас ты угроза.' : boss.lore,
+      isGood: evil
+    };
+  }
+
   function startBoss(id) {
     ensureDaily();
-    const boss = BOSSES.find((item) => item.id === id);
-    if (!boss) return;
-    if (!bossUnlocked(boss)) { showToast('Нужен уровень ' + boss.level, 'bad'); return; }
+    const base = BOSSES.find((item) => item.id === id);
+    if (!base) return;
+    if (!bossUnlocked(base)) { showToast((getLang()==='en'?'Need level ':'Нужен уровень ') + base.level, 'bad'); return; }
     if (!state.adminInfinite && state.energy < 3) { showToast(getLang()==='en' ? 'Need 3 energy for battle' : 'Для боя нужно 3 энергии', 'bad'); return; }
     if (ui.battleTimer) { clearInterval(ui.battleTimer); ui.battleTimer = 0; }
     disposeBattle3D();
     if (ui.battleRAF) { cancelAnimationFrame(ui.battleRAF); ui.battleRAF = 0; }
+    const boss = bossForPlayer(base);
     const firstClear = !bossDefeated(id);
-    state.energy -= 3;
+    if (!state.adminInfinite) state.energy -= 3;
     ui.battle = {
       bossId: id,
       boss,
@@ -3809,7 +3825,7 @@
       hudTick: 0
     };
     touchDay();
-    addLog((firstClear ? 'Начался бой' : 'Начался повторный бой') + ' со стражем «' + boss.name + '».');
+    addLog((firstClear ? 'Начался бой' : 'Начался повторный бой') + ': «' + boss.name + '».');
     if (!firstClear) showToast('Повторный бой: награда уменьшена', 'good');
     saveState();
     renderHeader();
@@ -3911,7 +3927,7 @@
         state.attrs.code += 1;
         state.hp = Math.min(state.maxHp, state.hp + 10);
         battle.rewardText = 'Противник повержен. Награда: +' + battle.boss.xp + ' XP, +2 очка навыков, +1 сила и +1 код.';
-        addLog('Страж «' + battle.boss.name + '» повержен в бою.');
+        addLog('Победа: «' + battle.boss.name + '».');
         gainXp(battle.boss.xp, 'Страж: ' + battle.boss.name);
         showToast('Страж повержен. Награда зачислена.', 'good');
       } else {
@@ -4153,7 +4169,7 @@
     const root = new THREE.Group();
     const model = SkeletonUtils.clone(gltf.scene);
     const mixer = prepareAnimatedModel(THREE, model, gltf, 1.8 * (opts.scale || 1));
-    tintModel(model, { color: opts.color }, THREE);
+    tintModel(model, { color: opts.color, tintStrength: opts.tintStrength || 0.35, emissiveStrength: opts.emissiveStrength || 0.15 }, THREE);
     model.traverse((obj) => { if (obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; } });
     root.add(model);
     const ring = new THREE.Mesh(
@@ -4166,10 +4182,11 @@
     const actions = {};
     if (mixer) {
       const pick = (re, fallback) => gltf.animations.find((a) => re.test(a.name)) || (fallback != null ? gltf.animations[fallback] : null);
-      const clips = { idle: pick(/idle|stand/i, 0), run: pick(/run|walk|dance|move/i, null), attack: pick(/attack|shoot|punch|fire/i, null) };
+      const clips = { idle: pick(/idle|stand|breath|wave|dance|survey/i, 0), run: pick(/run|walk|dance|move/i, null), attack: pick(/attack|shoot|punch|fire|thumbs|jump/i, null) };
       Object.keys(clips).forEach((k) => { if (clips[k]) actions[k] = mixer.clipAction(clips[k]); });
       if (actions.run) actions.run.timeScale = 0.78;
-      if (actions.idle) actions.idle.play();
+      const start = actions.idle || actions.run || actions.attack || (gltf.animations[0] ? mixer.clipAction(gltf.animations[0]) : null);
+      if (start) { start.enabled = true; start.setLoop(THREE.LoopRepeat); start.play(); }
     }
     let current = 'idle';
     return {
@@ -4226,15 +4243,32 @@
       accent.position.set(-8, 7, 6);
       scene.add(accent);
       const ground = new THREE.Mesh(
-        new THREE.PlaneGeometry(60, 46),
-        new THREE.MeshStandardMaterial({ color: 0x1b2a22, roughness: 0.94, metalness: 0.08 })
+        new THREE.PlaneGeometry(120, 120),
+        new THREE.MeshStandardMaterial({ color: 0x1e2a24, roughness: 0.95, metalness: 0.05 })
       );
       ground.rotation.x = -Math.PI / 2;
       ground.receiveShadow = true;
       scene.add(ground);
-      const grid = new THREE.GridHelper(60, 30, 0x456b56, 0x26372e);
+      const arena = new THREE.Mesh(
+        new THREE.CircleGeometry(22, 72),
+        new THREE.MeshStandardMaterial({ color: 0x2d3d36, roughness: 0.86, metalness: 0.1 })
+      );
+      arena.rotation.x = -Math.PI / 2;
+      arena.position.y = 0.01;
+      arena.receiveShadow = true;
+      scene.add(arena);
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0x58f5cf, transparent:true, opacity:0.28, side: THREE.DoubleSide });
+      const ring1 = new THREE.Mesh(new THREE.RingGeometry(21.2, 21.8, 90), ringMat);
+      ring1.rotation.x = -Math.PI/2; ring1.position.y = 0.03; scene.add(ring1);
+      const ring2 = new THREE.Mesh(new THREE.RingGeometry(10.2, 10.5, 90), new THREE.MeshBasicMaterial({ color: 0x7fb0ff, transparent:true, opacity:0.12, side: THREE.DoubleSide }));
+      ring2.rotation.x = -Math.PI/2; ring2.position.y = 0.03; scene.add(ring2);
+      const grid = new THREE.GridHelper(60, 30, 0x3e5b50, 0x22322c);
       grid.position.y = 0.012;
       scene.add(grid);
+      [{x:-22,z:-22,c:0x58f5cf},{x:22,z:-22,c:0xff6b81},{x:-22,z:22,c:0x7fb0ff},{x:22,z:22,c:0xffd36a}].forEach((p)=>{
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.34,2.6,18), new THREE.MeshStandardMaterial({color:p.c, emissive:p.c, emissiveIntensity:0.25, roughness:0.35, metalness:0.6}));
+        post.position.set(p.x,1.3,p.z); post.castShadow=true; post.receiveShadow=true; scene.add(post);
+      });
       const wallMat = new THREE.MeshStandardMaterial({ color: 0x263746, roughness: 0.85 });
       [[0, -23, 60, 0.5], [0, 23, 60, 0.5], [-30, 0, 0.5, 46], [30, 0, 0.5, 46]].forEach(([x, z, ww, dd]) => {
         const wall = new THREE.Mesh(new THREE.BoxGeometry(ww, 1.3, dd), wallMat);
@@ -4251,8 +4285,12 @@
         cover.castShadow = true; cover.receiveShadow = true;
         scene.add(cover);
       });
-      const playerFighter = makeBattleFighter(libs, playerGltf, { color: activeFighter().color || '#58f5cf' });
-      const enemyFighter = makeBattleFighter(libs, bossGltf, { color: '#ff6b81', scale: 1.1 });
+      const hero = activeFighter();
+      const enemyIsGood = hero.align === 'bad';
+      const enemyColor = enemyIsGood ? '#7dffb2' : '#ff5b6e';
+      const enemyScale = enemyIsGood ? 1.0 : 1.15;
+      const playerFighter = makeBattleFighter(libs, playerGltf, { color: hero.color || '#58f5cf', scale: hero.modelScale || 1, tintStrength: hero.tintStrength || 0.35, emissiveStrength: hero.emissiveStrength || 0.15 });
+      const enemyFighter = makeBattleFighter(libs, bossGltf, { color: enemyColor, scale: enemyScale, tintStrength: 0.55, emissiveStrength: 0.25 });
       playerFighter.root.position.set(b.player.x, 0, b.player.z);
       enemyFighter.root.position.set(b.enemy.x, 0, b.enemy.z);
       playerFighter.root.visible = b.cam !== 'first';
@@ -4910,13 +4948,12 @@
 
   const fighter3d = { THREE: null, GLTFLoader: null, SkeletonUtils: null, loading: null, modelLoading: {}, models: {}, model: null, viewer: null, snapshots: {}, mountId: 0 };
   const MODEL_URL = 'https://threejs.org/examples/models/gltf/Soldier.glb';
-  const BOSS_MODEL_URL = 'https://threejs.org/examples/models/gltf/Xbot.glb';
-  const ROBOT_MODEL_URL = 'https://threejs.org/examples/models/gltf/RobotExpressive/RobotExpressive.glb';
-  const BOSS_MODELS = [BOSS_MODEL_URL, ROBOT_MODEL_URL, MODEL_URL];
+  const ENEMY_MODELS = [
+    'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/master/2.0/BrainStem/glTF-Binary/BrainStem.glb'
+  ];
 
   function bossModelUrl(boss) {
-    const idx = BOSSES.indexOf(boss);
-    return BOSS_MODELS[(idx < 0 ? 0 : idx) % BOSS_MODELS.length];
+    return 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/master/2.0/BrainStem/glTF-Binary/BrainStem.glb';
   }
 
   function loadThree() {
@@ -5123,7 +5160,9 @@
   }
 
   function tintModel(root, f, THREE) {
-    const tint = new THREE.Color(f.color || '#58f5cf');
+    const tint = new THREE.Color((f && f.color) || '#58f5cf');
+    const strength = (f && f.tintStrength) || 0.35;
+    const emissive = (f && f.emissiveStrength) || 0.15;
     root.traverse((obj) => {
       if (!obj.isMesh) return;
       obj.castShadow = true; obj.receiveShadow = true;
@@ -5132,10 +5171,11 @@
       const copied = mats.map((mat) => {
         if (!mat || !mat.color) return mat;
         const name = ((obj.name||'') + ' ' + (mat.name||'')).toLowerCase();
-        if (name.includes('skin') || name.includes('head') || name.includes('hand') || name.includes('face')) return mat;
+        const isSkin = name.includes('skin') || name.includes('head') || name.includes('hand') || name.includes('face');
         const next = mat.clone();
-        next.color.lerp(tint, 0.35);
-        if (next.emissive) { next.emissive.lerp(tint, 0.15); next.emissiveIntensity = Math.max(next.emissiveIntensity || 0, 0.15); }
+        next.color.lerp(tint, isSkin ? strength * 0.25 : strength);
+        if (next.emissive) { next.emissive.lerp(tint, emissive); next.emissiveIntensity = Math.max(next.emissiveIntensity || 0, emissive); }
+        else { next.emissive = tint.clone().multiplyScalar(0.2); next.emissiveIntensity = emissive; }
         next.needsUpdate = true;
         return next;
       });
@@ -5178,7 +5218,7 @@
       const ring = new THREE.Mesh(ringGeo, ringMat); ring.rotation.x = -Math.PI/2; ring.position.y = 0.01; scene.add(ring);
 
       const model = SkeletonUtils.clone(gltf.scene);
-      const mixer = prepareAnimatedModel(THREE, model, gltf, 1.8);
+      const mixer = prepareAnimatedModel(THREE, model, gltf, 1.8 * (f.modelScale || 1));
       tintModel(model, f, THREE);
       scene.add(model);
 
@@ -5325,8 +5365,7 @@
       '</div><p class="muted-note">Мышь: вращение. Колесо: приблизить/отдалить.</p></div>' +
       '<div class="fighter-hero-body"><p class="kicker">ПРОФИЛЬ</p><h3 style="margin:6px 0 8px;font-size:34px;color:' + f.color + '">' + esc(f.name) + '</h3>' +
       '<p class="lead">Модель: ' + esc(f.modelName || 'Боец') + ' · Бонус: ' + esc(f.bonus.label) + '</p>' +
-      '<div class="story-block good"><b>Хорошая история</b><p>' + esc(f.storyGood) + '</p></div>' +
-      '<div class="story-block bad"><b>Плохая история</b><p>' + esc(f.storyBad) + '</p></div>' +
+      '<div class="story-block ' + (f.align==='bad'?'bad':'good') + '"><b>' + (f.align==='bad'?(getLang()==='en'?'Dark path':'Путь тени'):(getLang()==='en'?'Hero path':'Путь героя')) + '</b><p>' + esc(f.story || f.storyGood || f.storyBad || '') + '</p></div>' +
       '<div class="hero-actions">' + action + '<button class="btn" type="button" data-view="shop">В магазин</button></div></div></section>';
     const mount = document.getElementById('fighterModel3d');
     mountFighter3D(mount, f);
@@ -5351,8 +5390,7 @@
       const can = (state.coins || 0) >= f.price;
       return '<article class="fighter-card ' + (selected ? 'selected' : '') + '"><div class="fighter-skin" style="background:' + f.skin + '"><span class="fighter-icon" style="color:' + f.color + '">' + f.icon + '</span><span class="fighter-badge">' + (selected ? 'ВЫБРАН' : owned ? 'ОТКРЫТ' : 'ЗАКРЫТ') + '</span></div>' +
         '<div class="fighter-body"><h4>' + esc(f.name) + '</h4><p class="fighter-bonus">Бонус: ' + esc(f.bonus.label) + '</p>' +
-        '<p class="fighter-story good"><b>Свет:</b> ' + esc(f.storyGood) + '</p>' +
-        '<p class="fighter-story bad"><b>Тень:</b> ' + esc(f.storyBad) + '</p>' +
+        '<p class="fighter-story ' + (f.align==='bad'?'bad':'good') + '"><b>' + (f.align==='bad'?(getLang()==='en'?'Dark path:':'Путь тени:'):(getLang()==='en'?'Hero path:':'Путь героя:')) + '</b> ' + esc(f.story || f.storyGood || f.storyBad || '') + '</p>' +
         '<div class="shop-meta"><span class="chip amber">' + (f.price === 0 ? 'БЕСПЛАТНО' : '💰 ' + f.price) + '</span></div></div>' +
         '<button class="btn ' + (selected ? '' : 'primary') + '" type="button" data-act="' + (owned ? 'select-fighter' : 'buy-fighter') + '" data-id="' + f.id + '" ' + (!owned && !can ? 'disabled' : '') + '>' + (selected ? esc(t('shop_selected')) : owned ? esc(t('shop_choose')) : (can ? esc(t('shop_buy')) : esc(t('shop_no_coins')))) + '</button></article>';
     }).join('');
