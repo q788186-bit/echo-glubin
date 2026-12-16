@@ -1229,7 +1229,9 @@
     { id:'xp2_10', name:'x2 XP (10 использований)', desc:'Большой заряд двойного опыта.', price:320, type:'boost', key:'xp2', amount:10, icon:'⚡' },
     { id:'str2_5', name:'x2 к силе (5 тренировок)', desc:'Удваивает бонус силы за тренировку.', price:150, type:'boost', key:'str2', amount:5, icon:'💪' },
     { id:'code2_5', name:'x2 к коду (5 задач)', desc:'Удваивает бонус кода/XP от задач.', price:150, type:'boost', key:'code2', amount:5, icon:'⌘' },
-    { id:'energy', name:'Энергетик', desc:'Мгновенно +3 энергии (не выше максимума).', price:80, type:'energy', amount:3, icon:'🔋' },
+    { id:'energy', name:'Энергия +3', desc:'Мгновенно +3 энергии (не выше максимума).', price:80, type:'energy', amount:3, icon:'🔋' },
+    { id:'energy10', name:'Энергия +10', desc:'Большой заряд энергии для тренировок и рейдов.', price:220, type:'energy', amount:10, icon:'🔋' },
+    { id:'energyfull', name:'Полное восстановление', desc:'Сразу восстановить энергию до максимума.', price:320, type:'energy', amount:'full', icon:'⚡' },
     { id:'heal', name:'Ремкомплект', desc:'Мгновенно +25 HP (не выше максимума).', price:90, type:'heal', amount:25, icon:'✚' },
     { id:'title', name:'Титул "Свой путь"', desc:'Открывает особый титул.', price:200, type:'title', value:'Свой путь', icon:'🏷' }
   ];
@@ -4782,15 +4784,17 @@
     const item = SHOP_ITEMS.find((x) => x.id === id);
     if (!item) return;
     if ((state.coins || 0) < item.price) { showToast('Не хватает монет', 'bad'); return; }
+    if (item.type === 'energy' && state.energy >= state.maxEnergy) { showToast('Энергия уже полная', 'bad'); return; }
     state.coins -= item.price;
     if (item.type === 'boost') {
       state.boosts[item.key] = (state.boosts[item.key] || 0) + item.amount;
       addLog('Покупка: ' + item.name + '.');
       showToast('Куплено: ' + item.name, 'good');
     } else if (item.type === 'energy') {
-      state.energy = Math.min(state.maxEnergy, state.energy + item.amount);
-      addLog('Использовано: ' + item.name + ' +' + item.amount + ' энергии.');
-      showToast('+' + item.amount + ' энергии', 'good');
+      const gained = item.amount === 'full' ? state.maxEnergy - state.energy : item.amount;
+      state.energy = Math.min(state.maxEnergy, state.energy + gained);
+      addLog('Использовано: ' + item.name + ' +' + gained + ' энергии.');
+      showToast('+' + gained + ' энергии', 'good');
     } else if (item.type === 'heal') {
       state.hp = Math.min(state.maxHp, state.hp + item.amount);
       addLog('Использовано: ' + item.name + ' +' + item.amount + ' HP.');
@@ -5252,7 +5256,13 @@
     mountFighter3D(mount, f);
   }
   function renderShop() {
-    const boosts = SHOP_ITEMS.filter((i) => i.type === 'boost' || i.type === 'energy' || i.type === 'heal' || i.type === 'title');
+    const boosts = SHOP_ITEMS.filter((i) => i.type === 'boost' || i.type === 'heal' || i.type === 'title');
+    const energyCards = SHOP_ITEMS.filter((i) => i.type === 'energy').map((item) => {
+      const full = state.energy >= state.maxEnergy;
+      const can = (state.coins || 0) >= item.price && !full;
+      return '<article class="shop-card"><div class="shop-icon">' + item.icon + '</div><div class="shop-body"><h4>' + esc(item.name) + '</h4><p>' + esc(item.desc) + '</p><div class="shop-meta"><span class="chip amber">💰 ' + item.price + '</span></div></div>' +
+        '<button class="btn ' + (can ? 'primary' : '') + '" type="button" data-act="buy-item" data-id="' + item.id + '" ' + (!can ? 'disabled' : '') + '>' + (full ? 'Полно' : can ? 'Купить' : 'Мало монет') + '</button></article>';
+    }).join('');
     const cards = boosts.map((item) => {
       const can = (state.coins || 0) >= item.price;
       const ownedTitle = item.type === 'title' && state.titles.includes(item.value);
@@ -5270,10 +5280,11 @@
         '<div class="shop-meta"><span class="chip amber">' + (f.price === 0 ? 'БЕСПЛАТНО' : '💰 ' + f.price) + '</span></div></div>' +
         '<button class="btn ' + (selected ? '' : 'primary') + '" type="button" data-act="' + (owned ? 'select-fighter' : 'buy-fighter') + '" data-id="' + f.id + '" ' + (!owned && !can ? 'disabled' : '') + '>' + (selected ? 'Выбран' : owned ? 'Выбрать' : (can ? 'Купить' : 'Мало монет')) + '</button></article>';
     }).join('');
-    $('#view-shop').innerHTML = '<div class="page-head"><div><p class="kicker">ТОРГОВЫЙ УЗЕЛ</p><h2>Магазин</h2><p>Трать монеты на бусты и бойцов. Монеты даёт любой полезный прогресс: задачи, слова, тренировки, привычки.</p></div>' +
-      '<div class="head-meta"><span class="chip amber">МОНЕТЫ ' + (state.coins || 0) + '</span><span class="chip cyan">X2 XP ' + (state.boosts.xp2 || 0) + '</span></div></div>' +
-      '<div class="summary-strip"><div class="summary-card"><span>МОНЕТЫ</span><b>' + (state.coins || 0) + '</b></div><div class="summary-card"><span>X2 XP</span><b>' + (state.boosts.xp2 || 0) + '</b></div><div class="summary-card"><span>X2 СИЛА</span><b>' + (state.boosts.str2 || 0) + '</b></div><div class="summary-card"><span>X2 КОД</span><b>' + (state.boosts.code2 || 0) + '</b></div></div>' +
-      '<section class="panel"><div class="panel-head"><h3>Бусты и предметы</h3><span>МОМЕНТАЛЬНО</span></div><div class="shop-grid">' + cards + '</div></section>' +
+    $('#view-shop').innerHTML = '<div class="page-head"><div><p class="kicker">ТОРГОВЫЙ УЗЕЛ</p><h2>Магазин</h2><p>Покупай энергию, бусты и бойцов за монеты. Монеты даёт любой полезный прогресс: задачи, слова, тренировки, привычки.</p></div>' +
+      '<div class="head-meta"><span class="chip amber">МОНЕТЫ ' + (state.coins || 0) + '</span><span class="chip cyan">ЭНЕРГИЯ ' + state.energy + ' / ' + state.maxEnergy + '</span></div></div>' +
+      '<div class="summary-strip"><div class="summary-card"><span>МОНЕТЫ</span><b>' + (state.coins || 0) + '</b></div><div class="summary-card"><span>ЭНЕРГИЯ</span><b>' + state.energy + ' / ' + state.maxEnergy + '</b></div><div class="summary-card"><span>X2 XP</span><b>' + (state.boosts.xp2 || 0) + '</b></div><div class="summary-card"><span>X2 СИЛА</span><b>' + (state.boosts.str2 || 0) + '</b></div><div class="summary-card"><span>X2 КОД</span><b>' + (state.boosts.code2 || 0) + '</b></div></div>' +
+      '<section class="panel"><div class="panel-head"><h3>Энергия</h3><span>МОМЕНТАЛЬНО</span></div><div class="shop-grid">' + energyCards + '</div></section>' +
+      '<section class="panel" style="margin-top:18px"><div class="panel-head"><h3>Бусты и предметы</h3><span>МОМЕНТАЛЬНО</span></div><div class="shop-grid">' + cards + '</div></section>' +
       '<section class="panel" style="margin-top:18px"><div class="panel-head"><h3>Бойцы / скины</h3><span>' + state.ownedFighters.length + ' / ' + FIGHTERS.length + '</span></div><div class="fighter-grid">' + fighterCards + '</div></section>';
   }
 
