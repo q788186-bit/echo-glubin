@@ -3891,7 +3891,7 @@
         '</div>' +
         '<div id="battleFeedback">' + (battle.feedback ? '<div class="battle-feedback ' + esc(battle.feedbackType||'') + '">' + esc(battle.feedback) + '</div>' : '') + '</div>' +
         '<div class="battle-actions"><button class="btn ghost" type="button" data-act="close-modal">Выйти</button></div>';
-    openModal('<div class="battle sf2"><div class="battle-top"><div class="battle-boss"><span class="battle-sym">' + battle.boss.sym + '</span><div><h3>' + esc(battle.boss.name) + '<small>ДУЭЛЬ · ' + esc(f.name) + '</small></h3></div></div>' +
+    openModal('<div class="battle sf2"><div class="battle-top"><div class="battle-boss"><span class="battle-sym">' + battle.boss.sym + '</span><div><h3>' + esc(battle.boss.name) + '<small>ДУЭЛЬ · ' + esc(f.name) + ' (' + esc(f.modelName || f.name) + ')</small></h3></div></div>' +
       '<div class="battle-bars"><div><div class="battle-bar-label"><span>ПРОТИВНИК</span><span id="battleBossHp">' + Math.max(0,Math.ceil(battle.bossHp)) + ' / ' + battle.bossMaxHp + '</span></div><div class="battle-bar"><i id="battleBossBar" style="width:' + bossPct + '%"></i></div></div>' +
       '<div><div class="battle-bar-label"><span>ТЫ</span><span id="battlePlayerHp">' + Math.max(0,Math.ceil(battle.playerHp)) + ' / ' + battle.playerMaxHp + '</span></div><div class="battle-bar player"><i id="battlePlayerBar" style="width:' + playerPct + '%"></i></div></div></div></div>' +
       '<div class="battle-canvas-wrap sf2"><canvas id="battle3dCanvas"></canvas><div class="battle-overlay-ui"><span class="chip">A/D — движение</span><span class="chip">W — прыжок</span><span class="chip">J/K — удар</span></div></div>' +
@@ -3970,11 +3970,97 @@
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
     if (ro) ro.observe(wrap);
     b.scene3d = { type:'sf2', canvas, ctx: canvas.getContext('2d'), resize, ro, enemyIsGood: !!b.boss.isGood };
+    prepareBattleSkins(b);
     window.addEventListener('resize', resize);
     b._resize = resize;
     bindBattle3DInputs();
     if (ui.battleRAF) cancelAnimationFrame(ui.battleRAF);
     ui.battleRAF = requestAnimationFrame(battle3DLoop);
+  }
+
+  function prepareBattleSkins(b) {
+    const s = b && b.scene3d;
+    if (!s) return;
+    const f = activeFighter();
+    const enemy = b.boss;
+    if (f && f.id) loadFighterModel(f.modelUrl === 'shadow' ? MODEL_URL : (f.modelUrl || MODEL_URL)).catch(() => {});
+    if (fighter3d.viewer && fighter3d.viewer.renderer) {
+      try { fighter3d.snapshots[f.id] = fighter3d.viewer.renderer.domElement.toDataURL('image/png'); } catch (e) {}
+    }
+    s.playerSkin = {
+      id: f.id, name: f.name, modelName: f.modelName || f.name, color: f.color || '#58f5cf',
+      bodyColor: f.bodyColor || '#d8b8c8', skinColor: f.skinColor || '#17202c',
+      skin2Color: f.skin2Color || '#10141d', weapon: f.weapon || '', skinStyle: f.skinStyle || '',
+      icon: f.icon || '◆', snapshot: fighter3d.snapshots[f.id] || ''
+    };
+    s.enemySkin = {
+      name: enemy.name, color: s.enemyIsGood ? '#7dffb2' : '#ff6b81',
+      bodyColor: '#d8b8c8', skinColor: '#2a1b24', skin2Color: '#141016',
+      weapon: 'blade', skinStyle: 'shadow', icon: enemy.sym || '◆'
+    };
+    if (!s.playerSkin.snapshot) generateBattleSkinSnapshot(f, s.playerSkin).catch(() => {});
+  }
+
+  function generateBattleSkinSnapshot(f, skin) {
+    return loadThree().then(({ THREE, SkeletonUtils }) => {
+      const modelPromise = f.modelUrl === 'shadow' ? Promise.resolve(null) : loadFighterModel(f.modelUrl || MODEL_URL);
+      return modelPromise.then((gltf) => {
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+        renderer.setSize(420, 360);
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(45, 420/360, 0.1, 100);
+        camera.position.set(0, 1.6, 3.8); camera.lookAt(0, 0.95, 0);
+        scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+        const key = new THREE.DirectionalLight(0xffffff, 1.2); key.position.set(2.5,4,3); scene.add(key);
+        const rim = new THREE.DirectionalLight(new THREE.Color(f.color || '#58f5cf'), 1.3); rim.position.set(-3,2.5,-3); scene.add(rim);
+        const floor = new THREE.Mesh(new THREE.CircleGeometry(1.3,48), new THREE.MeshStandardMaterial({ color:0x0f1626, roughness:0.9 }));
+        floor.rotation.x = -Math.PI/2; floor.position.y = 0; scene.add(floor);
+        const ring = new THREE.Mesh(new THREE.RingGeometry(1.15,1.24,64), new THREE.MeshBasicMaterial({ color:new THREE.Color(f.color || '#58f5cf'), transparent:true, opacity:.7, side:THREE.DoubleSide }));
+        ring.rotation.x = -Math.PI/2; ring.position.y = 0.01; scene.add(ring);
+        let model;
+        if (gltf) { model = SkeletonUtils.clone(gltf.scene); prepareAnimatedModel(THREE, model, gltf, 1.8*(f.modelScale||1)); tintModel(model, f, THREE); }
+        else { model = makeShadowFighter(THREE, { color:f.color, dark:f.skinColor || '#11151d', weapon:f.weapon || 'blade' }).root; }
+        scene.add(model);
+        renderer.render(scene, camera);
+        skin.snapshot = renderer.domElement.toDataURL('image/png');
+        fighter3d.snapshots[f.id] = skin.snapshot;
+        skin.image = null;
+        renderer.dispose();
+      });
+    });
+  }
+
+  function battleSkinImage(skin) {
+    if (!skin) return null;
+    if (!skin.snapshot) return null;
+    if (!skin.image) { skin.image = new Image(); skin.image.src = skin.snapshot; }
+    return skin.image.complete && skin.image.naturalWidth ? skin.image : null;
+  }
+
+  function drawBattleSkinBadge(ctx, skin, x, y, color, label) {
+    if (!skin || !ctx) return;
+    const w = 62, h = 62;
+    ctx.save();
+    ctx.translate(x - w/2, y);
+    ctx.fillStyle = 'rgba(8,10,16,.82)';
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(0,0,w,h,12) : ctx.rect(0,0,w,h); ctx.fill(); ctx.stroke();
+    const img = battleSkinImage(skin);
+    if (img) {
+      ctx.save(); ctx.beginPath(); ctx.rect(2,2,w-4,h-4); ctx.clip();
+      try { ctx.drawImage(img, -14, -18, w+28, h+36); } catch (e) {}
+      ctx.restore();
+    } else {
+      ctx.fillStyle = skin.skinColor || '#17202c'; ctx.fillRect(4,4,w-8,h-8);
+      ctx.fillStyle = skin.bodyColor || '#d8b8c8'; ctx.beginPath(); ctx.arc(w/2,25,14,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle = color; ctx.fillRect(w/2-14,40,28,18);
+      ctx.font='bold 24px sans-serif'; ctx.textAlign='center'; ctx.fillStyle=color; ctx.fillText(skin.icon || '◆', w/2, 52);
+    }
+    ctx.font='bold 11px sans-serif'; ctx.textAlign='center'; ctx.fillStyle='rgba(255,255,255,.95)';
+    ctx.fillText(label || skin.name || '', w/2, -6);
+    ctx.restore();
   }
 
   function disposeBattle3D() {
@@ -4131,7 +4217,7 @@
     ui.battleRAF = requestAnimationFrame(battle3DLoop);
   }
 
-  function drawSilhouette(ctx, ch, color, name) {
+  function drawSilhouette(ctx, ch, color, name, roleLabel, fighter) {
     const x = ch.x, yBase = (ui.battle ? ui.battle.groundY : 360) + ch.y;
     const dir = ch.dir || 1;
     ctx.save();
@@ -4147,13 +4233,16 @@
     const kick = ch.pose==='kick';
     const hit = ch.pose==='hit';
     const block = ch.pose==='block';
-    const jump = !ch.onGround;
     const bob = Math.sin(t)*(moving?5:2);
     const legA = moving ? Math.sin(t*1.6)*0.8 : (kick?0.2:0.08);
     const armA = moving ? Math.sin(t*1.6)*0.8 : (punch?-1.2:0.2);
 
+    const suit = fighter ? (fighter.skinStyle === 'shadow' ? '#10131b' : (fighter.skinColor || '#17202c')) : '#0b0d12';
+    const trim = fighter ? (fighter.bodyColor || color) : '#0b0d12';
+    const suitGrad = ctx.createLinearGradient(0,-180+bob,10+bob,0);
+    suitGrad.addColorStop(0, trim); suitGrad.addColorStop(0.22, suit); suitGrad.addColorStop(1, '#080a0f');
     ctx.lineCap='round'; ctx.lineJoin='round';
-    ctx.strokeStyle = '#0b0d12'; ctx.fillStyle = '#0b0d12';
+    ctx.strokeStyle = suitGrad; ctx.fillStyle = suitGrad;
     ctx.lineWidth = 18;
 
     // legs
@@ -4174,6 +4263,12 @@
     ctx.beginPath(); ctx.moveTo(0, hipY); ctx.lineTo(0, -150+bob); ctx.stroke();
     // hips
     ctx.beginPath(); ctx.ellipse(0, hipY+2, 20, 12, 0, 0, Math.PI*2); ctx.fill();
+    // chest plate / skin accent
+    if (fighter) {
+      ctx.save(); ctx.fillStyle = color; ctx.globalAlpha = 0.22;
+      ctx.beginPath(); ctx.moveTo(-12,-142+bob); ctx.lineTo(12,-142+bob); ctx.lineTo(16,-108+bob); ctx.lineTo(-16,-108+bob); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
 
     // arms
     const shY = -136 + bob;
@@ -4183,33 +4278,60 @@
       const hx = Math.sin(a)*(punchArm?62:28) + (punchArm?95:0);
       const hy = shY + 52 + (punchArm?-18:10);
       ctx.beginPath(); ctx.moveTo(0,shY); ctx.quadraticCurveTo(ex*0.5, (shY+ey)/2, ex, ey); ctx.quadraticCurveTo((ex+hx)/2,(ey+hy)/2+6,hx,hy); ctx.stroke();
-      // glow fist
-      ctx.save(); ctx.fillStyle = color; ctx.shadowColor = color; ctx.shadowBlur = 14; ctx.beginPath(); ctx.arc(hx,hy,6,0,Math.PI*2); ctx.fill(); ctx.restore();
+      ctx.save(); ctx.fillStyle = fighter ? trim : color; ctx.shadowColor = color; ctx.shadowBlur = fighter ? 8 : 14; ctx.beginPath(); ctx.arc(hx,hy,6,0,Math.PI*2); ctx.fill(); ctx.restore();
     };
     drawArm(armA, punch); drawArm(-armA*0.6, false);
 
-    // head
+    // head + hair / mask
     ctx.beginPath(); ctx.arc(0, -168+bob, 18, 0, Math.PI*2); ctx.fill();
-    // scarf/hair
-    ctx.strokeStyle = '#0b0d12'; ctx.lineWidth = 8;
+    ctx.strokeStyle = fighter ? suit : '#0b0d12'; ctx.lineWidth = 8;
     ctx.beginPath(); ctx.moveTo(-8,-164+bob); ctx.quadraticCurveTo(-38,-152+bob,-52,-138+bob+(moving?Math.sin(t*2)*8:0)); ctx.stroke();
+    if (fighter) {
+      ctx.strokeStyle = suit; ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.arc(0,-172+bob,19,Math.PI*0.95,Math.PI*2.05); ctx.stroke();
+    }
     // eyes
     ctx.fillStyle = color; ctx.shadowColor=color; ctx.shadowBlur=18;
     ctx.fillRect(4, -172+bob, 8, 3);
     // belt glow
     ctx.shadowBlur=0; ctx.fillStyle=color; ctx.globalAlpha=0.9; ctx.fillRect(-12, -108+bob, 24, 4); ctx.globalAlpha=1;
+    // aura
+    ctx.strokeStyle = color; ctx.globalAlpha=fighter?0.35:0.22; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(0,-120+bob,52,0,Math.PI*2); ctx.stroke(); ctx.globalAlpha=1;
 
-    // weapon hint
-    if (name === 'Глитч') {
+    // weapon / skin signature
+    const weapon = fighter && fighter.weapon;
+    const fid = fighter && fighter.id;
+    if (weapon === 'staff' || name === 'Глитч') {
       ctx.strokeStyle = color; ctx.lineWidth=4; ctx.shadowColor=color; ctx.shadowBlur=10;
       ctx.beginPath(); ctx.moveTo(25,-150+bob); ctx.lineTo(85,-40+bob); ctx.stroke();
-    }
-    if (name === 'Шейд') {
-      ctx.strokeStyle = color; ctx.lineWidth=4; ctx.shadowColor=color; ctx.shadowBlur=10;
+      ctx.fillStyle=color; ctx.beginPath(); ctx.arc(85,-40+bob,6,0,Math.PI*2); ctx.fill(); ctx.shadowBlur=0;
+    } else if (weapon === 'blade' || name === 'Шейд') {
+      ctx.strokeStyle = '#d7dde6'; ctx.lineWidth=5; ctx.shadowColor=color; ctx.shadowBlur=10;
       ctx.beginPath(); ctx.moveTo(30,-120+bob); ctx.lineTo(105,-85+bob); ctx.stroke();
+      ctx.strokeStyle=color; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(105,-85+bob); ctx.lineTo(120,-80+bob); ctx.stroke(); ctx.shadowBlur=0;
+    } else if (fid === 'nova' || name === 'Нова') {
+      ctx.strokeStyle = color; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(25,-130+bob,18,0,Math.PI*2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(25,-148+bob); ctx.lineTo(25,-112+bob); ctx.stroke();
+    } else if (fid === 'brick' || name === 'Брик') {
+      ctx.fillStyle=color; ctx.globalAlpha=0.7; ctx.fillRect(-38,-155+bob,10,50); ctx.fillRect(28,-155+bob,10,50); ctx.globalAlpha=1;
+      ctx.strokeStyle='#0b0d12'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(0,-168+bob,18,0,Math.PI*2); ctx.stroke();
+    } else if (fid === 'mira' || name === 'Мира') {
+      ctx.fillStyle='#e8f7ef'; ctx.fillRect(10,-172+bob,12,8);
+      ctx.strokeStyle=color; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(-20,-190+bob); ctx.lineTo(25,-205+bob); ctx.lineTo(45,-175+bob); ctx.stroke();
+    } else if (fid === 'ronin' || name === 'Кай Ронин') {
+      ctx.strokeStyle=color; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(18,-145+bob); ctx.lineTo(100,-150+bob); ctx.stroke();
+      ctx.strokeStyle='#e0c2a0'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(-18,-178+bob); ctx.lineTo(18,-178+bob); ctx.stroke();
     }
     if (hit) { ctx.fillStyle='rgba(255,80,80,.25)'; ctx.beginPath(); ctx.arc(0,-120+bob,60,0,Math.PI*2); ctx.fill(); }
     if (block) { ctx.strokeStyle='rgba(120,200,255,.7)'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(30,-120+bob,28,0,Math.PI*2); ctx.stroke(); }
+
+    // name tag (unscaled back so text reads)
+    ctx.save();
+    ctx.scale(dir,1);
+    ctx.font='bold 13px sans-serif'; ctx.textAlign='center'; ctx.fillStyle='rgba(255,255,255,.92)';
+    ctx.fillText(name || '', 0, -214+bob);
+    if (roleLabel) { ctx.font='11px sans-serif'; ctx.fillStyle=color; ctx.fillText(roleLabel, 0, -198+bob); }
+    ctx.restore();
     ctx.restore();
   }
 
@@ -4249,8 +4371,11 @@
       // face each other
       p.dir = (e.x >= p.x) ? 1 : -1;
       e.dir = (p.x >= e.x) ? 1 : -1;
-      drawSilhouette(ctx, e, s.enemyIsGood ? '#7dffb2' : '#ff6b81', b.boss.name);
-      drawSilhouette(ctx, p, activeFighter().color || '#58f5cf', activeFighter().name);
+      drawSilhouette(ctx, e, s.enemySkin.color, b.boss.name, s.enemyIsGood ? 'СТРАЖ' : 'ВРАГ', s.enemySkin);
+      drawSilhouette(ctx, p, s.playerSkin.color, s.playerSkin.name, 'ТЫ · ' + s.playerSkin.modelName, s.playerSkin);
+      const scale = (window.devicePixelRatio || 1);
+      drawBattleSkinBadge(ctx, s.playerSkin, 50*scale, 72*scale, s.playerSkin.color, 'МОЙ СКИН');
+      drawBattleSkinBadge(ctx, s.enemySkin, W - 50*scale, 72*scale, s.enemySkin.color, 'ПРОТИВНИК');
     }
 
     // fx
@@ -4936,7 +5061,7 @@
       container.innerHTML = '';
       const width = container.clientWidth || 420;
       const height = container.clientHeight || 360;
-      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(width, height);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -4971,7 +5096,7 @@
       }
       scene.add(model);
 
-      const st = { yaw: Math.PI * 0.85, pitch: 0.12, dist: 3.8, dragging:false, px:0, py:0, targetY: 0.95 };
+      const st = { yaw: 0, pitch: 0.12, dist: 3.8, dragging:false, px:0, py:0, targetY: 0.95 };
       const applyCam = () => {
         const pitch = clamp(st.pitch, -0.35, 1.1);
         const y = st.targetY + Math.sin(pitch) * st.dist * 0.35;
@@ -5020,7 +5145,7 @@
       container.innerHTML = '';
       const width = container.clientWidth || 420;
       const height = container.clientHeight || 360;
-      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(width, height);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -5036,7 +5161,7 @@
       ring.rotation.x = -Math.PI/2; ring.position.y = 0.01; scene.add(ring);
       const model = makeHumanoid(THREE, f);
       model.position.y = 0; scene.add(model);
-      const st = { yaw: Math.PI*0.85, pitch:0.12, dist:3.8, dragging:false, px:0, py:0, targetY:1.15 };
+      const st = { yaw: 0, pitch:0.12, dist:3.8, dragging:false, px:0, py:0, targetY:1.15 };
       const applyCam = () => {
         const pitch = clamp(st.pitch, -0.35, 1.1);
         const y = st.targetY + Math.sin(pitch)*st.dist*0.35;

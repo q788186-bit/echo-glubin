@@ -655,15 +655,12 @@ label{display:block;margin-bottom:6px;font-family:var(--mono);font-size:8px;lett
 @keyframes bossHit{0%{transform:translateX(0)}30%{transform:translateX(10px)}100%{transform:translateX(0)}}
 @keyframes heroDodge{0%{transform:translateX(0)}40%{transform:translateX(-22px) translateY(-2px)}100%{transform:translateX(0)}}
 
-/* 3D battle */
+/* 2D side-view duel */
 .battle-canvas-wrap{position:relative;border:1px solid rgba(120,160,220,.16);border-radius:14px;overflow:hidden;background:#0a1018;margin:10px 0}
-#battle3dCanvas{display:block;width:100%;height:440px;touch-action:none;cursor:crosshair;background:#0a1218}
+#battle3dCanvas{display:block;width:100%;height:440px;touch-action:none;cursor:default;background:#0a1218}
+.battle-3d-webgl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 .battle-overlay-ui{position:absolute;left:10px;bottom:10px;display:flex;gap:8px;flex-wrap:wrap;z-index:2;pointer-events:none}
 .battle-overlay-ui .chip{background:rgba(0,0,0,.55)}
-.battle-crosshair{position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;z-index:2;pointer-events:none;opacity:.75}
-.battle-crosshair:before,.battle-crosshair:after{content:"";position:absolute;background:#ffe08a;box-shadow:0 0 8px rgba(255,224,138,.7)}
-.battle-crosshair:before{left:50%;top:0;width:2px;height:24px;margin-left:-1px}
-.battle-crosshair:after{top:50%;left:0;height:2px;width:24px;margin-top:-1px}
 .battle-mobile{display:none;gap:8px;margin-top:8px;flex-wrap:wrap}
 .battle-mobile .btn{min-width:70px}
 .battle-tip{font-size:12px;color:#9aa8c7;margin:8px 0}
