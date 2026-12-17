@@ -1198,32 +1198,50 @@
 
 
   const FIGHTERS = [
-    { id:'ronin', name:'Кай Ронин', icon:'⚔', color:'#58f5cf', modelUrl:'https://threejs.org/examples/models/gltf/Soldier.glb', modelName:'Штурмовик', bodyColor:'#e0c2a0', skinColor:'#2a5a52', skin2Color:'#162826', price:0, bonus:{label:'Баланс', xp:1, str:1, code:1}, align:'good',
-      story:'Бывший курьер, который защищает район и помогает людям выбраться из хаоса.',
-      storyGood:'Бывший курьер, который защищает район и помогает людям выбраться из хаоса.',
+    { id:'ronin', name:'Кай Ронин', icon:'⚔', color:'#58f5cf', modelUrl:'shadow', modelName:'Самурай изгнанник', bodyColor:'#d7c1a7', skinColor:'#18322d', skin2Color:'#0d1718', price:0, bonus:{label:'Баланс', xp:1, str:1, code:1}, align:'good', skinStyle:'shadow', weapon:'katana',
+      story:'Бывший курьер спецканала, вынесший из-под обстрела архив района. Его клинок слушается не ярости, а дисциплине: каждый удар — защита тех, кто не может ответить.',
+      storyGood:'Бывший курьер спецканала, вынесший из-под обстрела архив района. Его клинок слушается не ярости, а дисциплине: каждый удар — защита тех, кто не может ответить.',
       storyBad:'', skin:'linear-gradient(145deg,#112c2a,#0a1518 55%,#163f3b)' },
-    { id:'nova', name:'Нова Лис', icon:'✦', color:'#a78bfa', modelUrl:'https://threejs.org/examples/models/gltf/Michelle.glb', modelName:'Разведчица', bodyColor:'#e8c8b0', skinColor:'#4a3a78', skin2Color:'#1a1430', price:350, bonus:{label:'Разум/языки', xp:1.1, lang:1.2}, align:'good',
-      story:'Самоучка-лингвистка, которая взламывает ложь и открывает знания для людей.',
-      storyGood:'Самоучка-лингвистка, которая взламывает ложь и открывает знания для людей.',
+    { id:'nova', name:'Нова Лис', icon:'✦', color:'#a78bfa', modelUrl:'shadow', modelName:'Пси-охотница', bodyColor:'#e8c8b0', skinColor:'#3a2a66', skin2Color:'#17122a', price:650, bonus:{label:'Разум/языки', xp:1.1, lang:1.2}, align:'good', skinStyle:'shadow', weapon:'psi',
+      story:'Лингвистка-разведчица, которая научилась слышать ложь в голосе и коде. Её пси-лезвия режут иллюзии, а не людей, и открывают путь к правде.',
+      storyGood:'Лингвистка-разведчица, которая научилась слышать ложь в голосе и коде. Её пси-лезвия режут иллюзии, а не людей, и открывают путь к правде.',
       storyBad:'', skin:'linear-gradient(145deg,#26163f,#120d22 55%,#4b2d72)' },
-    { id:'brick', name:'Брик Шторм', icon:'⬣', color:'#ff8a6b', modelUrl:'https://threejs.org/examples/models/gltf/RobotExpressive/RobotExpressive.glb', modelName:'Тяжёлый робот', bodyColor:'#cfa07a', skinColor:'#6a4a2a', skin2Color:'#2a1d14', price:350, bonus:{label:'Сила', xp:1, str:1.25}, align:'bad', tintStrength:0.45, emissiveStrength:0.12, modelScale:1.05,
-      story:'Бывший спасатель, ожесточённый предательством. Теперь он идёт напролом ради силы и выживания.',
+    { id:'brick', name:'Брик Шторм', icon:'⬣', color:'#ff8a6b', modelUrl:'shadow', modelName:'Тяжёлый киберкулак', bodyColor:'#cfa07a', skinColor:'#5a2e22', skin2Color:'#1d1210', price:900, bonus:{label:'Сила', xp:1, str:1.25}, align:'bad', skinStyle:'shadow', weapon:'gauntlet',
+      story:'Бывший спасатель, переживший предательство отряда и ночной пожар завода. Теперь он верит только силе и ломает любые двери — даже если за ними город.',
       storyGood:'',
-      storyBad:'Бывший спасатель, ожесточённый предательством. Теперь он идёт напролом ради силы и выживания.',
+      storyBad:'Бывший спасатель, переживший предательство отряда и ночной пожар завода. Теперь он верит только силе и ломает любые двери — даже если за ними город.',
       skin:'linear-gradient(145deg,#3a1c16,#180d0c 55%,#7a3326)' },
-    { id:'glitch', name:'Глитч', icon:'⌁', color:'#6ee7ff', modelUrl:'shadow', modelName:'Неоновый ниндзя', bodyColor:'#d8b8c8', skinColor:'#11151d', skin2Color:'#0f1f2e', price:500, bonus:{label:'Код', xp:1.05, code:1.3}, align:'good', skinStyle:'shadow', weapon:'staff',
-      story:'Создатель свободных инструментов. Сражается за город и за доступ к знаниям.',
-      storyGood:'Создатель свободных инструментов. Сражается за город и за доступ к знаниям.',
+    { id:'glitch', name:'Глитч', icon:'⌁', color:'#6ee7ff', modelUrl:'shadow', modelName:'Неоновый ниндзя', bodyColor:'#d8b8c8', skinColor:'#11151d', skin2Color:'#0f1f2e', price:1200, bonus:{label:'Код', xp:1.05, code:1.3}, align:'good', skinStyle:'shadow', weapon:'staff',
+      story:'Хакер-руфраннер, выросший на крышах серверных башен. Его посох собран из антенн и света, а цель проста: вернуть людям свободный доступ к знаниям.',
+      storyGood:'Хакер-руфраннер, выросший на крышах серверных башен. Его посох собран из антенн и света, а цель проста: вернуть людям свободный доступ к знаниям.',
       storyBad:'', skin:'linear-gradient(145deg,#10283a,#08131d 55%,#1f5674)' },
-    { id:'mira', name:'Мира Сейв', icon:'✚', color:'#7dffb2', modelUrl:'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/master/2.0/CesiumMan/glTF-Binary/CesiumMan.glb', modelName:'Медскафандр', bodyColor:'#e6ccb8', skinColor:'#2f6a56', skin2Color:'#16241a', price:450, bonus:{label:'Выносливость', xp:1, end:1.25}, align:'good',
-      story:'Медик-волонтёр, которая держит людей в строю и защищает слабых.',
-      storyGood:'Медик-волонтёр, которая держит людей в строю и защищает слабых.',
+    { id:'mira', name:'Мира Сейв', icon:'✚', color:'#7dffb2', modelUrl:'shadow', modelName:'Боевой медик', bodyColor:'#e6ccb8', skinColor:'#1f5a4a', skin2Color:'#10231b', price:1500, bonus:{label:'Выносливость', xp:1, end:1.25}, align:'good', skinStyle:'shadow', weapon:'scalpel',
+      story:'Полевой медик подпольных убежищ. Она видела, как город гаснет без помощи, и превратила хирургическую точность в стиль боя, где каждое движение спасает жизнь.',
+      storyGood:'Полевой медик подпольных убежищ. Она видела, как город гаснет без помощи, и превратила хирургическую точность в стиль боя, где каждое движение спасает жизнь.',
       storyBad:'', skin:'linear-gradient(145deg,#12322a,#091614 55%,#1f6a58)' },
-    { id:'shade', name:'Шейд', icon:'◈', color:'#d46bff', modelUrl:'shadow', modelName:'Теневой клинок', bodyColor:'#d6c0aa', skinColor:'#121018', skin2Color:'#1a1430', price:700, bonus:{label:'Дисциплина/XP', xp:1.2, dis:1.15}, align:'bad', skinStyle:'shadow', weapon:'blade',
-      story:'Наёмник из подполья, который привык брать своё силой и не доверяет правилам.',
+    { id:'shade', name:'Шейд', icon:'◈', color:'#d46bff', modelUrl:'shadow', modelName:'Теневой клинок', bodyColor:'#d6c0aa', skinColor:'#121018', skin2Color:'#1a1430', price:1800, bonus:{label:'Дисциплина/XP', xp:1.2, dis:1.15}, align:'bad', skinStyle:'shadow', weapon:'blade',
+      story:'Наёмник из нижних кварталов, продавший имя ради свободы. Он не верит героям и корпорациям — только контракту, скорости и холодному лезвию в темноте.',
       storyGood:'',
-      storyBad:'Наёмник из подполья, который привык брать своё силой и не доверяет правилам.',
-      skin:'linear-gradient(145deg,#34142c,#170a16 55%,#6d2457)' }
+      storyBad:'Наёмник из нижних кварталов, продавший имя ради свободы. Он не верит героям и корпорациям — только контракту, скорости и холодному лезвию в темноте.',
+      skin:'linear-gradient(145deg,#34142c,#170a16 55%,#6d2457)' },
+    { id:'viper', name:'Вайпер', icon:'☠', color:'#8cff5a', modelUrl:'shadow', modelName:'Ядовитый ассасин', bodyColor:'#c9d7b0', skinColor:'#243313', skin2Color:'#0f160a', price:2400, bonus:{label:'Скорость/XP', xp:1.15, str:1.05}, align:'bad', skinStyle:'shadow', weapon:'daggers',
+      story:'Охотница за долгами из токсичных трущоб. Её клинки смазаны нейротоксином, а улыбка — предупреждение: Вайпер приходит, когда кто-то думает, что спрятался.',
+      storyGood:'',
+      storyBad:'Охотница за долгами из токсичных трущоб. Её клинки смазаны нейротоксином, а улыбка — предупреждение: Вайпер приходит, когда кто-то думает, что спрятался.',
+      skin:'linear-gradient(145deg,#1d2f16,#0a1208 55%,#4a7a2d)' },
+    { id:'titan', name:'Титан', icon:'⛨', color:'#ffd36a', modelUrl:'shadow', modelName:'Стальной страж', bodyColor:'#ead7b8', skinColor:'#5a4a1f', skin2Color:'#211b0d', price:3200, bonus:{label:'Защита/HP', xp:1.05, end:1.35}, align:'good', skinStyle:'shadow', weapon:'hammer',
+      story:'Инженер оборонных стен, который остался один, когда башни пали. Его молот — это сердце старого генератора, а броня хранит клятву не отступать ни на шаг.',
+      storyGood:'Инженер оборонных стен, который остался один, когда башни пали. Его молот — это сердце старого генератора, а броня хранит клятву не отступать ни на шаг.',
+      storyBad:'', skin:'linear-gradient(145deg,#3a2e12,#171309 55%,#8a6a2a)' },
+    { id:'ember', name:'Эмбер Фэнг', icon:'🔥', color:'#ff5f6d', modelUrl:'shadow', modelName:'Огненная дуэлянтка', bodyColor:'#e9c3b5', skinColor:'#5a1f24', skin2Color:'#1f0f12', price:4200, bonus:{label:'Атака', xp:1.1, str:1.2}, align:'bad', skinStyle:'shadow', weapon:'twinblade',
+      story:'Артистка арены, которая сожгла собственное прошлое вместе с контрактом на кровь. Её огненные клинки танцуют красиво — и именно поэтому соперники ошибаются.',
+      storyGood:'',
+      storyBad:'Артистка арены, которая сожгла собственное прошлое вместе с контрактом на кровь. Её огненные клинки танцуют красиво — и именно поэтому соперники ошибаются.',
+      skin:'linear-gradient(145deg,#3e171a,#170b0d 55%,#a63a44)' },
+    { id:'oracle', name:'Оракул Нуль', icon:'◉', color:'#7fd7ff', modelUrl:'shadow', modelName:'Кибер-жрец', bodyColor:'#d8e4ee', skinColor:'#1d3552', skin2Color:'#0c1420', price:5500, bonus:{label:'Код/разум', xp:1.15, code:1.2, lang:1.1}, align:'good', skinStyle:'shadow', weapon:'orb',
+      story:'Архитектор старой сети, который видел будущее города в симуляциях. Он сражается холодно и точно, превращая данные в щит и световой посох в приговор тьме.',
+      storyGood:'Архитектор старой сети, который видел будущее города в симуляциях. Он сражается холодно и точно, превращая данные в щит и световой посох в приговор тьме.',
+      storyBad:'', skin:'linear-gradient(145deg,#16283f,#0a121d 55%,#2f6ea0)' }
   ];
 
   const SHOP_ITEMS = [
@@ -1463,16 +1481,16 @@
   ];
 
   const RAID_BOSSES = [
-    { name: 'Разлом Пепла', sym: '◉' },
-    { name: 'Хор Пустоты', sym: '◎' },
-    { name: 'Клык Бури', sym: '⌁' },
-    { name: 'Тень Меридиана', sym: '◈' }
+    { name: 'Разлом Пепла', sym: '◉', lore:'Древний титан, который питается выгоранием людей. Чем больше город сдаётся, тем выше его пепельный трон.', reward:'Свиток силы и редкая награда отряда.' },
+    { name: 'Хор Пустоты', sym: '◎', lore:'Коллективный разум из потерянных голосов. Он стирает память и заставляет забыть, зачем ты начал.', reward:'Ядро опыта и монеты отряда.' },
+    { name: 'Клык Бури', sym: '⌁', lore:'Зверь из грозового разлома, разгоняющий хаос по улицам. Его удары ломают ритм и дисциплину.', reward:'Энергетический буст и монеты.' },
+    { name: 'Тень Меридиана', sym: '◈', lore:'Страж сломанного времени, который крадёт будущие дни. Победа над ним возвращает городу надежду.', reward:'Большой XP и титульная слава рейда.' }
   ];
 
   const RAID_ALLIES = [
-    { name: 'Нора', role: 'щит отряда', min: 11, max: 20 },
-    { name: 'Кай', role: 'тактик', min: 14, max: 24 },
-    { name: 'Лира', role: 'стрелок', min: 12, max: 22 }
+    { name: 'Нора', role: 'щит отряда', min: 40, max: 90 },
+    { name: 'Кай', role: 'тактик', min: 55, max: 110 },
+    { name: 'Лира', role: 'стрелок', min: 50, max: 105 }
   ];
 
   const DEFAULT_HABITS = [
@@ -1639,14 +1657,21 @@
     return DEFAULT_HABITS.map((habit) => ({ ...habit, days: [] }));
   }
 
+  function raidMaxHp() {
+    return 8000 + (state ? state.level : 1) * 900;
+  }
+  function raidRewardXp() {
+    return 800 + (state ? state.level : 1) * 20;
+  }
   function defaultRaid() {
     const boss = RAID_BOSSES[hashStr(weekKey()) % RAID_BOSSES.length];
+    const maxHp = 8000 + 900;
     return {
       week: weekKey(),
       bossName: boss.name,
       bossSym: boss.sym,
-      bossHp: 920 + 220,
-      maxHp: 920 + 220,
+      bossHp: maxHp,
+      maxHp: maxHp,
       strikesUsed: 0,
       lastDay: todayKey(),
       damage: 0,
@@ -1912,19 +1937,24 @@
 
   function ensureRaid() {
     const week = weekKey();
+    const targetMax = raidMaxHp();
     if (state.raid.week !== week || !state.raid.maxHp) {
       const boss = RAID_BOSSES[hashStr(week) % RAID_BOSSES.length];
       state.raid = {
         week,
         bossName: boss.name,
         bossSym: boss.sym,
-        bossHp: 920 + state.level * 220,
-        maxHp: 920 + state.level * 220,
+        bossHp: targetMax,
+        maxHp: targetMax,
         strikesUsed: 0,
         lastDay: todayKey(),
         damage: 0,
         claimed: false
       };
+    } else if (state.raid.maxHp < targetMax) {
+      const missing = targetMax - state.raid.maxHp;
+      state.raid.maxHp = targetMax;
+      if (!state.raid.claimed && state.raid.bossHp > 0) state.raid.bossHp = Math.min(targetMax, state.raid.bossHp + missing);
     }
     if (state.raid.lastDay !== todayKey()) {
       state.raid.strikesUsed = 0;
@@ -2337,10 +2367,10 @@
         '<div class="boss-meta"><span class="chip">УР. ' + boss.level + '</span><span class="chip red">HP ' + boss.hp + '</span><span class="chip">АТК ' + boss.atk + '</span><span class="chip amber">+' + boss.xp + ' XP</span></div></div>' +
         '<button class="btn ' + (won ? '' : 'danger') + '" type="button" data-act="start-boss" data-id="' + boss.id + '" ' + (!unlocked ? 'disabled' : '') + '>' + (won ? 'Реванш' : unlocked ? 'В бой' : 'Нужен ур. ' + boss.level) + '</button></article>';
     }).join('');
-    $('#view-boss').innerHTML = '<div class="page-head"><div><p class="kicker">' + (getLang()==='en'?'TRIAL PROTOCOL':'ПРОТОКОЛ ИСПЫТАНИЙ') + '</p><h2>' + (getLang()==='en'?'Guardians':'Стражи') + '</h2><p>' + (getLang()==='en'?'Real-time 3D battle. If your fighter follows the dark path, you attack the city and guardians defend it. If your fighter is a hero, you defend the city from invaders.':'3D-бой в реальном времени. Если твой боец на пути тени — ты нападаешь на город, а стражи защищают его. Если герой — защищаешь город от захватчиков.') + '</p></div>' +
+    $('#view-boss').innerHTML = '<div class="page-head"><div><p class="kicker">' + (getLang()==='en'?'TRIAL PROTOCOL':'ПРОТОКОЛ ИСПЫТАНИЙ') + '</p><h2>' + (getLang()==='en'?'Guardians':'Стражи') + '</h2><p>' + (getLang()==='en'?'Real-time duel in Shadow Fight style. If your fighter follows the dark path, you attack the city and guardians defend it. If your fighter is a hero, you defend the city from invaders.':'Дуэль в стиле Shadow Fight: движение, прыжок, удары, блок. Если твой боец на пути тени — ты нападаешь на город, а стражи защищают его. Если герой — защищаешь город от захватчиков.') + '</p></div>' +
       '<div class="head-meta"><span class="chip cyan">ПОВЕРЖЕНО ' + defeated + ' / ' + BOSSES.length + '</span><span class="chip amber">HP ' + Math.ceil(state.hp) + ' / ' + state.maxHp + '</span></div></div>' +
       '<div class="summary-strip"><div class="summary-card"><span>СТРАЖЕЙ ПОВЕРЖЕНО</span><b>' + defeated + '</b></div><div class="summary-card"><span>СЛЕДУЮЩИЙ</span><b>' + esc(next.name.split(' ').slice(-1)[0]) + '</b></div><div class="summary-card"><span>УРОВЕНЬ</span><b>' + state.level + ' / ' + MAX_LEVEL + '</b></div><div class="summary-card"><span>СИЛА / КОД</span><b>' + state.attrs.str + ' / ' + state.attrs.code + '</b></div></div>' +
-      '<div class="boss-grid">' + cards + '</div><div class="note">Бой стоит 3 энергии. Первая победа даёт полную награду, реванш — уменьшенную. Проигрыш не отнимает прогресс, но HP останется низким.</div>';
+      '<div class="boss-grid">' + cards + '</div><div class="note">Бой стоит 3 энергии. Первая победа даёт полную награду, реванш — уменьшенную. Каждый боец показывает свой скин и оружие прямо в дуэли.</div>';
   }
 
   function renderRaid() {
@@ -2349,17 +2379,18 @@
     const strikesLeft = Math.max(0, 3 - state.raid.strikesUsed);
     const canStrike = raidsCanStrike();
     const defeated = state.raid.bossHp <= 0;
+    const bossMeta = RAID_BOSSES.find((b)=>b.name===state.raid.bossName) || RAID_BOSSES[0];
     const allies = RAID_ALLIES.map((ally) => '<div class="ally"><b>' + esc(ally.name) + '</b><span>' + esc(ally.role) + ' · ' + ally.min + '-' + ally.max + ' урона</span></div>').join('');
     const action = defeated
       ? (state.raid.claimed ? '<button class="btn" type="button" disabled>Награда получена</button>' : '<button class="btn primary" type="button" data-act="raid-claim">Забрать награду</button>')
       : '<button class="btn primary" type="button" data-act="raid-strike" ' + (canStrike ? '' : 'disabled') + '>' + (strikesLeft <= 0 ? 'Удары на сегодня исчерпаны' : (!state.adminInfinite && state.energy < 5) ? 'Нужно 5 энергии' : (state.adminInfinite ? 'Ударить · ∞ энергии' : 'Ударить · 5 энергии')) + '</button>';
-    $('#view-raid').innerHTML = '<div class="page-head"><div><p class="kicker">НЕДЕЛЬНЫЙ РЕЙД</p><h2>Рейд отряда</h2><p>Один босс на неделю. Три удара в день, каждый удар тратит 5 энергии. Союзники наносят урон вместе с тобой.</p></div>' +
+    $('#view-raid').innerHTML = '<div class="page-head"><div><p class="kicker">НЕДЕЛЬНЫЙ РЕЙД</p><h2>Рейд отряда</h2><p>Элитный босс на неделю. У него много HP, но и награды большие. Три удара в день, союзники бьют вместе с тобой.</p></div>' +
       '<div class="head-meta"><span class="chip violet">НЕДЕЛЯ ' + esc(state.raid.week) + '</span><span class="chip amber">ЭНЕРГИЯ ' + state.energy + ' / ' + state.maxEnergy + '</span></div></div>' +
-      '<section class="raid-hero"><div><span class="teaser-sym" style="margin-bottom:12px">' + state.raid.bossSym + '</span><h2>' + esc(state.raid.bossName) + '</h2><p>' + (defeated ? 'Босс недели повержен. Награда ждёт отряд.' : 'Босс питается хаосом. Наноси удары, пока энергия и дневной лимит позволяют.') + '</p><div class="raid-bars"><div><div class="raid-bar-label"><span>HP БОССА</span><span>' + formatNumber(state.raid.bossHp) + ' / ' + formatNumber(state.raid.maxHp) + '</span></div><div class="raid-bar"><i style="width:' + pct + '%"></i></div></div></div>' +
+      '<section class="raid-hero"><div><span class="teaser-sym" style="margin-bottom:12px">' + state.raid.bossSym + '</span><h2>' + esc(state.raid.bossName) + '</h2><p>' + (defeated ? 'Босс недели повержен. Забери большую награду отряда.' : esc(bossMeta.lore || 'Босс питается хаосом. Наноси удары, пока энергия и дневной лимит позволяют.')) + '</p><div class="raid-bars"><div><div class="raid-bar-label"><span>HP БОССА</span><span>' + formatNumber(state.raid.bossHp) + ' / ' + formatNumber(state.raid.maxHp) + '</span></div><div class="raid-bar"><i style="width:' + pct + '%"></i></div></div></div>' +
       '<div class="raid-allies">' + allies + '</div><div class="hero-actions" style="margin-top:16px">' + action + '</div></div>' +
-      '<div><div class="summary-card"><span>УРОН ЗА НЕДЕЛЮ</span><b>' + formatNumber(state.raid.damage) + '</b></div><div class="summary-card" style="margin-top:10px"><span>УДАРЫ СЕГОДНЯ</span><b>' + state.raid.strikesUsed + ' / 3</b></div><div class="summary-card" style="margin-top:10px"><span>ЭНЕРГИЯ</span><b>' + state.energy + ' / ' + state.maxEnergy + '</b></div></div></section>' +
-      '<div class="summary-strip"><div class="summary-card"><span>УРОН ОТРЯДА</span><b>' + formatNumber(state.raid.damage) + '</b></div><div class="summary-card"><span>УДАРОВ ОСТАЛОСЬ</span><b>' + strikesLeft + '</b></div><div class="summary-card"><span>СОЮЗНИКОВ</span><b>3</b></div><div class="summary-card"><span>НАГРАДА</span><b>300 XP</b></div></div>' +
-      '<div class="note">Рейд работает как локальная симуляция отряда: у проекта нет сервера и общего мультиплеера. Все расчёты и прогресс хранятся в браузере.</div>';
+      '<div><div class="summary-card"><span>УРОН ЗА НЕДЕЛЮ</span><b>' + formatNumber(state.raid.damage) + '</b></div><div class="summary-card" style="margin-top:10px"><span>УДАРЫ СЕГОДНЯ</span><b>' + state.raid.strikesUsed + ' / 3</b></div><div class="summary-card" style="margin-top:10px"><span>НАГРАДА</span><b>' + formatNumber(raidRewardXp()) + ' XP + 600💰</b></div></div></section>' +
+      '<div class="summary-strip"><div class="summary-card"><span>УРОН ОТРЯДА</span><b>' + formatNumber(state.raid.damage) + '</b></div><div class="summary-card"><span>УДАРОВ ОСТАЛОСЬ</span><b>' + strikesLeft + '</b></div><div class="summary-card"><span>СОЮЗНИКОВ</span><b>3</b></div><div class="summary-card"><span>БОНУС</span><b>+3 SP / +10 MAX HP</b></div></div>' +
+      '<div class="note">Это локальная симуляция рейда: прогресс хранится в браузере. Босс специально жирный, чтобы победа ощущалась как событие.</div>';
   }
 
   function renderHabits() {
@@ -3983,7 +4014,6 @@
     if (!s) return;
     const f = activeFighter();
     const enemy = b.boss;
-    if (f && f.id) loadFighterModel(f.modelUrl === 'shadow' ? MODEL_URL : (f.modelUrl || MODEL_URL)).catch(() => {});
     if (fighter3d.viewer && fighter3d.viewer.renderer) {
       try { fighter3d.snapshots[f.id] = fighter3d.viewer.renderer.domElement.toDataURL('image/png'); } catch (e) {}
     }
@@ -4019,7 +4049,7 @@
         const ring = new THREE.Mesh(new THREE.RingGeometry(1.15,1.24,64), new THREE.MeshBasicMaterial({ color:new THREE.Color(f.color || '#58f5cf'), transparent:true, opacity:.7, side:THREE.DoubleSide }));
         ring.rotation.x = -Math.PI/2; ring.position.y = 0.01; scene.add(ring);
         let model;
-        if (gltf) { model = SkeletonUtils.clone(gltf.scene); prepareAnimatedModel(THREE, model, gltf, 1.8*(f.modelScale||1)); tintModel(model, f, THREE); }
+        if (gltf && f.modelUrl !== 'shadow') { model = SkeletonUtils.clone(gltf.scene); prepareAnimatedModel(THREE, model, gltf, 1.8*(f.modelScale||1)); tintModel(model, f, THREE); }
         else { model = makeShadowFighter(THREE, { color:f.color, dark:f.skinColor || '#11151d', weapon:f.weapon || 'blade' }).root; }
         scene.add(model);
         renderer.render(scene, camera);
@@ -4237,13 +4267,14 @@
     const legA = moving ? Math.sin(t*1.6)*0.8 : (kick?0.2:0.08);
     const armA = moving ? Math.sin(t*1.6)*0.8 : (punch?-1.2:0.2);
 
-    const suit = fighter ? (fighter.skinStyle === 'shadow' ? '#10131b' : (fighter.skinColor || '#17202c')) : '#0b0d12';
+    const fid = fighter && fighter.id;
+    const suit = fighter ? (fighter.skinStyle === 'shadow' ? (fighter.skinColor || '#10131b') : (fighter.skinColor || '#17202c')) : '#0b0d12';
     const trim = fighter ? (fighter.bodyColor || color) : '#0b0d12';
     const suitGrad = ctx.createLinearGradient(0,-180+bob,10+bob,0);
     suitGrad.addColorStop(0, trim); suitGrad.addColorStop(0.22, suit); suitGrad.addColorStop(1, '#080a0f');
     ctx.lineCap='round'; ctx.lineJoin='round';
     ctx.strokeStyle = suitGrad; ctx.fillStyle = suitGrad;
-    ctx.lineWidth = 18;
+    ctx.lineWidth = (fid==='brick'||fid==='titan') ? 22 : (fid==='nova'||fid==='viper') ? 15 : 18;
 
     // legs
     const hipY = -92 + bob;
@@ -4300,27 +4331,48 @@
 
     // weapon / skin signature
     const weapon = fighter && fighter.weapon;
-    const fid = fighter && fighter.id;
-    if (weapon === 'staff' || name === 'Глитч') {
+    if (weapon === 'staff' || fid === 'glitch') {
       ctx.strokeStyle = color; ctx.lineWidth=4; ctx.shadowColor=color; ctx.shadowBlur=10;
       ctx.beginPath(); ctx.moveTo(25,-150+bob); ctx.lineTo(85,-40+bob); ctx.stroke();
       ctx.fillStyle=color; ctx.beginPath(); ctx.arc(85,-40+bob,6,0,Math.PI*2); ctx.fill(); ctx.shadowBlur=0;
-    } else if (weapon === 'blade' || name === 'Шейд') {
+    } else if (weapon === 'blade' || fid === 'shade') {
       ctx.strokeStyle = '#d7dde6'; ctx.lineWidth=5; ctx.shadowColor=color; ctx.shadowBlur=10;
       ctx.beginPath(); ctx.moveTo(30,-120+bob); ctx.lineTo(105,-85+bob); ctx.stroke();
       ctx.strokeStyle=color; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(105,-85+bob); ctx.lineTo(120,-80+bob); ctx.stroke(); ctx.shadowBlur=0;
-    } else if (fid === 'nova' || name === 'Нова') {
-      ctx.strokeStyle = color; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(25,-130+bob,18,0,Math.PI*2); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(25,-148+bob); ctx.lineTo(25,-112+bob); ctx.stroke();
-    } else if (fid === 'brick' || name === 'Брик') {
+    } else if (weapon === 'katana' || fid === 'ronin') {
+      ctx.strokeStyle='#d7dde6'; ctx.lineWidth=4; ctx.shadowColor=color; ctx.shadowBlur=8;
+      ctx.beginPath(); ctx.moveTo(18,-145+bob); ctx.lineTo(105,-152+bob); ctx.stroke();
+      ctx.strokeStyle=color; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(15,-145+bob); ctx.lineTo(30,-145+bob); ctx.stroke(); ctx.shadowBlur=0;
+      ctx.strokeStyle='#2a1a12'; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(-5,-140+bob); ctx.lineTo(15,-145+bob); ctx.stroke();
+    } else if (weapon === 'psi' || fid === 'nova') {
+      ctx.strokeStyle = color; ctx.lineWidth=3; ctx.shadowColor=color; ctx.shadowBlur=10;
+      ctx.beginPath(); ctx.arc(28,-128+bob,18,0,Math.PI*2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(28,-146+bob); ctx.lineTo(28,-110+bob); ctx.stroke();
+      ctx.fillStyle=color; ctx.globalAlpha=0.35; ctx.beginPath(); ctx.arc(-45,-120+bob,14,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1; ctx.shadowBlur=0;
+    } else if (weapon === 'gauntlet' || fid === 'brick') {
+      ctx.fillStyle='#6f7a8a'; ctx.fillRect(-62,-132+bob,22,22); ctx.fillRect(40,-132+bob,22,22);
+      ctx.fillStyle=color; ctx.globalAlpha=0.8; ctx.fillRect(-58,-128+bob,14,4); ctx.fillRect(44,-128+bob,14,4); ctx.globalAlpha=1;
       ctx.fillStyle=color; ctx.globalAlpha=0.7; ctx.fillRect(-38,-155+bob,10,50); ctx.fillRect(28,-155+bob,10,50); ctx.globalAlpha=1;
-      ctx.strokeStyle='#0b0d12'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(0,-168+bob,18,0,Math.PI*2); ctx.stroke();
-    } else if (fid === 'mira' || name === 'Мира') {
+    } else if (weapon === 'scalpel' || fid === 'mira') {
       ctx.fillStyle='#e8f7ef'; ctx.fillRect(10,-172+bob,12,8);
+      ctx.strokeStyle='#d7dde6'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(22,-130+bob); ctx.lineTo(78,-118+bob); ctx.stroke();
       ctx.strokeStyle=color; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(-20,-190+bob); ctx.lineTo(25,-205+bob); ctx.lineTo(45,-175+bob); ctx.stroke();
-    } else if (fid === 'ronin' || name === 'Кай Ронин') {
-      ctx.strokeStyle=color; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(18,-145+bob); ctx.lineTo(100,-150+bob); ctx.stroke();
-      ctx.strokeStyle='#e0c2a0'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(-18,-178+bob); ctx.lineTo(18,-178+bob); ctx.stroke();
+    } else if (weapon === 'daggers' || fid === 'viper') {
+      ctx.strokeStyle='#d7dde6'; ctx.lineWidth=3; ctx.shadowColor=color; ctx.shadowBlur=8;
+      ctx.beginPath(); ctx.moveTo(28,-135+bob); ctx.lineTo(90,-95+bob); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-28,-135+bob); ctx.lineTo(-78,-95+bob); ctx.stroke(); ctx.shadowBlur=0;
+      ctx.strokeStyle=color; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(-10,-180+bob); ctx.lineTo(18,-180+bob); ctx.stroke();
+    } else if (weapon === 'hammer' || fid === 'titan') {
+      ctx.strokeStyle='#8a7a60'; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(18,-140+bob); ctx.lineTo(88,-70+bob); ctx.stroke();
+      ctx.fillStyle='#7a6a45'; ctx.fillRect(72,-92+bob,34,28); ctx.fillStyle=color; ctx.globalAlpha=0.8; ctx.fillRect(82,-86+bob,14,16); ctx.globalAlpha=1;
+    } else if (weapon === 'twinblade' || fid === 'ember') {
+      ctx.strokeStyle='#ffd3a0'; ctx.lineWidth=4; ctx.shadowColor=color; ctx.shadowBlur=12;
+      ctx.beginPath(); ctx.moveTo(26,-140+bob); ctx.lineTo(100,-90+bob); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-20,-140+bob); ctx.lineTo(-92,-96+bob); ctx.stroke(); ctx.shadowBlur=0;
+    } else if (weapon === 'orb' || fid === 'oracle') {
+      ctx.strokeStyle='#9bb0c9'; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(25,-150+bob); ctx.lineTo(75,-45+bob); ctx.stroke();
+      ctx.fillStyle=color; ctx.shadowColor=color; ctx.shadowBlur=16; ctx.beginPath(); ctx.arc(78,-40+bob,14,0,Math.PI*2); ctx.fill(); ctx.shadowBlur=0;
+      ctx.strokeStyle=color; ctx.globalAlpha=0.6; ctx.beginPath(); ctx.arc(0,-205+bob,16,0,Math.PI*2); ctx.stroke(); ctx.globalAlpha=1;
     }
     if (hit) { ctx.fillStyle='rgba(255,80,80,.25)'; ctx.beginPath(); ctx.arc(0,-120+bob,60,0,Math.PI*2); ctx.fill(); }
     if (block) { ctx.strokeStyle='rgba(120,200,255,.7)'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(30,-120+bob,28,0,Math.PI*2); ctx.stroke(); }
@@ -4343,23 +4395,31 @@
     const g = b.groundY;
     ctx.save();
     ctx.clearRect(0,0,W,H);
-    // bg
+    const themes = {
+      inertia:  {sky:['#2a1830','#5b3a3a','#2a2f2b','#121614'], sun:'#ffdca0', ground:['#6b5842','#4a3e32','#1b1918'], hills:'#1d1a22', build:'#17161a', glow:'rgba(255,210,120,.18)'},
+      syntax:   {sky:['#0f1d3a','#2d3f6a','#1a2433','#0c1018'], sun:'#9fd7ff', ground:['#5a6272','#3a404c','#171a20'], hills:'#141a24', build:'#10141c', glow:'rgba(120,190,255,.16)'},
+      fog:      {sky:['#2c2c34','#6a6762','#3b3a36','#171716'], sun:'#ffe6b0', ground:['#6a6258','#47413b','#1a1816'], hills:'#232220', build:'#1a1918', glow:'rgba(255,230,170,.12)'},
+      pattern:  {sky:['#1a1030','#5a2f5f','#2a1e35','#120d18'], sun:'#ffb0f0', ground:['#5f4a66','#3d3142','#18131b'], hills:'#1f1626', build:'#17111d', glow:'rgba(255,140,230,.14)'},
+      default:  {sky:['#2a1830','#5b3a3a','#2a2f2b','#121614'], sun:'#ffdca0', ground:['#6b5842','#4a3e32','#1b1918'], hills:'#1d1a22', build:'#17161a', glow:'rgba(255,210,120,.18)'}
+    };
+    const t = themes[b.bossId] || themes.default;
     const sky = ctx.createLinearGradient(0,0,0,H);
-    sky.addColorStop(0,'#2a1830'); sky.addColorStop(0.45,'#5b3a3a'); sky.addColorStop(0.7,'#2a2f2b'); sky.addColorStop(1,'#121614');
+    sky.addColorStop(0,t.sky[0]); sky.addColorStop(0.45,t.sky[1]); sky.addColorStop(0.7,t.sky[2]); sky.addColorStop(1,t.sky[3]);
     ctx.fillStyle = sky; ctx.fillRect(0,0,W,H);
-    // sun/moon
-    ctx.fillStyle='rgba(255,210,120,.18)'; ctx.beginPath(); ctx.arc(W*0.72,H*0.28,90,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle='rgba(255,230,170,.75)'; ctx.beginPath(); ctx.arc(W*0.72,H*0.28,46,0,Math.PI*2); ctx.fill();
-    // mountains
-    ctx.fillStyle='#1d1a22'; ctx.beginPath(); ctx.moveTo(0,g-120); ctx.lineTo(W*0.15,g-260); ctx.lineTo(W*0.32,g-150); ctx.lineTo(W*0.5,g-300); ctx.lineTo(W*0.7,g-170); ctx.lineTo(W*0.86,g-260); ctx.lineTo(W,g-140); ctx.lineTo(W,g); ctx.lineTo(0,g); ctx.closePath(); ctx.fill();
-    // pagodas / city silhouettes
-    ctx.fillStyle='#17161a';
-    for (let i=0;i<7;i++){ const bx=i*W/6; ctx.fillRect(bx+10,g-180-i%2*30,90,180+i%2*30); ctx.fillRect(bx+30,g-220-i%2*30,50,40); }
-    // ground
+    ctx.fillStyle=t.glow; ctx.beginPath(); ctx.arc(W*0.72,H*0.28,90,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle=t.sun; ctx.globalAlpha=0.75; ctx.beginPath(); ctx.arc(W*0.72,H*0.28,46,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1;
+    ctx.fillStyle=t.hills; ctx.beginPath(); ctx.moveTo(0,g-120); ctx.lineTo(W*0.15,g-260); ctx.lineTo(W*0.32,g-150); ctx.lineTo(W*0.5,g-300); ctx.lineTo(W*0.7,g-170); ctx.lineTo(W*0.86,g-260); ctx.lineTo(W,g-140); ctx.lineTo(W,g); ctx.lineTo(0,g); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=t.build;
+    for (let i=0;i<7;i++){ const bx=i*W/6; const bh=180+i%2*30; ctx.fillRect(bx+10,g-bh,90,bh); ctx.fillRect(bx+30,g-bh-40,50,40); 
+      ctx.fillStyle='rgba(255,220,150,.08)'; for(let wy=g-bh+18; wy<g-20; wy+=28){ for(let wx=bx+18; wx<bx+90; wx+=22){ if(((i+wx+wy)|0)%3===0) ctx.fillRect(wx,wy,8,10); } }
+      ctx.fillStyle=t.build;
+    }
     const grd = ctx.createLinearGradient(0,g-20,0,H);
-    grd.addColorStop(0,'#6b5842'); grd.addColorStop(0.2,'#4a3e32'); grd.addColorStop(1,'#1b1918');
+    grd.addColorStop(0,t.ground[0]); grd.addColorStop(0.2,t.ground[1]); grd.addColorStop(1,t.ground[2]);
     ctx.fillStyle=grd; ctx.fillRect(0,g,W,H-g);
     ctx.strokeStyle='rgba(255,220,150,.18)'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(0,g); ctx.lineTo(W,g); ctx.stroke();
+    // arena mist
+    ctx.fillStyle='rgba(0,0,0,.12)'; for(let i=0;i<5;i++){ ctx.beginPath(); ctx.ellipse(W*(0.15+i*0.18), g+28, 160, 18, 0, 0, Math.PI*2); ctx.fill(); }
 
     // shake
     const shake = b.shake || 0;
@@ -4406,14 +4466,14 @@
       showToast('Лимит ударов на сегодня исчерпан', 'bad');
       return;
     }
-    if (state.energy < 5) {
+    if (!state.adminInfinite && state.energy < 5) {
       showToast('Для удара нужно 5 энергии', 'bad');
       return;
     }
     ensureDaily();
-    state.energy -= 5;
+    if (!state.adminInfinite) state.energy -= 5;
     state.raid.strikesUsed += 1;
-    let damage = 24 + state.attrs.str * 2 + Math.floor(state.attrs.end * 1.5) + rnd(16);
+    let damage = 90 + state.attrs.str * 8 + Math.floor(state.attrs.end * 4) + state.level * 12 + rnd(60);
     RAID_ALLIES.forEach((ally) => {
       damage += ally.min + rnd(ally.max - ally.min + 1);
     });
@@ -4421,7 +4481,7 @@
     state.raid.damage += damage;
     addLog('Рейд: отряд нанёс ' + damage + ' урона. Осталось ' + Math.max(0, 3 - state.raid.strikesUsed) + ' удара сегодня.');
     touchDay();
-    gainXp(32, 'Удар по рейду', { quiet: true });
+    gainXp(80, 'Удар по рейду', { quiet: true, coinBonus: 12 });
     if (state.raid.bossHp <= 0) {
       showToast('Босс недели повержен. Забери награду!', 'good');
       addLog('Босс рейда «' + state.raid.bossName + '» повержен.');
@@ -4445,9 +4505,12 @@
     }
     state.raid.claimed = true;
     state.stats.raids += 1;
-    state.sp += 2;
-    addLog('Награда рейда получена: +300 XP и +2 очка навыков.');
-    gainXp(300, 'Награда рейда');
+    state.sp += 3;
+    state.coins = (state.coins || 0) + 600;
+    state.maxHp += 10;
+    state.hp = state.maxHp;
+    addLog('Награда рейда получена: +' + raidRewardXp() + ' XP, +600 монет, +3 очка навыков, +10 MAX HP.');
+    gainXp(raidRewardXp(), 'Награда рейда', { coinBonus: 40 });
     checkAchievements();
     saveState();
     refresh();
@@ -5021,15 +5084,62 @@
       return {shinG};
     };
     const LL = mkLeg(legL), RL = mkLeg(legR);
-    if (opts.weapon === 'blade') {
-      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.08,1.35,0.02), new THREE.MeshStandardMaterial({color:'#d7dde6',metalness:0.9,roughness:0.2,emissive:new THREE.Color(color),emissiveIntensity:0.2}));
-      blade.position.set(0,-0.78,0.08); blade.rotation.z = -0.2; Rm.fore.add(blade);
+    const weapon = opts.weapon || 'blade';
+    const metal = new THREE.MeshStandardMaterial({color:'#d7dde6',metalness:0.9,roughness:0.2,emissive:new THREE.Color(color),emissiveIntensity:0.15});
+    const darkMetal = new THREE.MeshStandardMaterial({color:'#6f7a8a',metalness:0.75,roughness:0.28});
+    if (weapon === 'blade') {
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.08,1.35,0.02), metal); blade.position.set(0,-0.78,0.08); blade.rotation.z=-0.2; Rm.fore.add(blade);
       const hilt = new THREE.Mesh(new THREE.BoxGeometry(0.24,0.06,0.06), glow); hilt.position.set(0,-0.15,0.08); Rm.fore.add(hilt);
-    } else {
-      const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,2.0,12), new THREE.MeshStandardMaterial({color:'#a9b4c4',metalness:0.7,roughness:0.25}));
-      staff.position.set(0,-0.45,0.06); staff.rotation.z = -0.15; Rm.fore.add(staff);
+    } else if (weapon === 'staff') {
+      const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,2.0,12), darkMetal); staff.position.set(0,-0.45,0.06); staff.rotation.z=-0.15; Rm.fore.add(staff);
       const tip1 = new THREE.Mesh(new THREE.SphereGeometry(0.09,12,12), glow); tip1.position.set(0,0.55,0.06); Rm.fore.add(tip1);
       const tip2 = new THREE.Mesh(new THREE.SphereGeometry(0.07,12,12), glow); tip2.position.set(0,-1.45,0.06); Rm.fore.add(tip2);
+    } else if (weapon === 'katana') {
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.055,1.45,0.018), metal); blade.position.set(0.02,-0.85,0.08); blade.rotation.z=-0.24; Rm.fore.add(blade);
+      const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,0.34,10), new THREE.MeshStandardMaterial({color:'#2a1a12',roughness:0.8})); hilt.position.set(0,-0.05,0.08); hilt.rotation.z=-0.24; Rm.fore.add(hilt);
+      const guard = new THREE.Mesh(new THREE.TorusGeometry(0.07,0.018,8,18), glow); guard.position.set(0,-0.22,0.08); guard.rotation.y=Math.PI/2; guard.rotation.x=0.2; Rm.fore.add(guard);
+      const sheath = new THREE.Mesh(new THREE.BoxGeometry(0.07,1.25,0.04), new THREE.MeshStandardMaterial({color:'#1b1f26',roughness:0.7})); sheath.position.set(-0.18,-0.35,-0.18); sheath.rotation.z=0.55; torso.add(sheath);
+    } else if (weapon === 'psi') {
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.16,18,18), new THREE.MeshStandardMaterial({color,emissive:new THREE.Color(color),emissiveIntensity:2.2,transparent:true,opacity:0.75})); orb.position.set(-0.1,-0.65,0.25); L.fore.add(orb);
+      const ring1 = new THREE.Mesh(new THREE.TorusGeometry(0.28,0.02,8,32), glow); ring1.position.set(-0.1,-0.65,0.25); ring1.rotation.y=Math.PI/2; L.fore.add(ring1);
+      const blade = new THREE.Mesh(new THREE.ConeGeometry(0.06,0.9,6), new THREE.MeshStandardMaterial({color,emissive:new THREE.Color(color),emissiveIntensity:1.8,transparent:true,opacity:0.85})); blade.position.set(0,-0.72,0.12); blade.rotation.z=-0.2; Rm.fore.add(blade);
+      add(new THREE.BoxGeometry(0.28,0.08,0.34), mat, 0,2.18,-0.02); // visor crown
+    } else if (weapon === 'gauntlet') {
+      const g1 = new THREE.Mesh(new THREE.BoxGeometry(0.34,0.34,0.34), darkMetal); g1.position.set(0,-0.45,0.06); Rm.fore.add(g1);
+      const g2 = new THREE.Mesh(new THREE.BoxGeometry(0.34,0.34,0.34), darkMetal); g2.position.set(0,-0.45,0.06); L.fore.add(g2);
+      const spike1 = new THREE.Mesh(new THREE.ConeGeometry(0.06,0.28,6), glow); spike1.position.set(0,-0.7,0.12); Rm.fore.add(spike1);
+      const spike2 = new THREE.Mesh(new THREE.ConeGeometry(0.06,0.28,6), glow); spike2.position.set(0,-0.7,0.12); L.fore.add(spike2);
+      add(new THREE.BoxGeometry(0.7,0.18,0.5), mat, 0,1.82,-0.05); // shoulders
+    } else if (weapon === 'scalpel') {
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.04,0.9,0.015), metal); blade.position.set(0,-0.62,0.08); blade.rotation.z=-0.15; Rm.fore.add(blade);
+      const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,0.26,10), new THREE.MeshStandardMaterial({color:'#d7efe4',roughness:0.4})); hilt.position.set(0,-0.12,0.08); hilt.rotation.z=-0.15; Rm.fore.add(hilt);
+      const pack = new THREE.Mesh(new THREE.BoxGeometry(0.32,0.42,0.16), new THREE.MeshStandardMaterial({color:'#e8f7ef',roughness:0.6})); pack.position.set(-0.32,1.35,-0.08); root.add(pack);
+      const cross = new THREE.Mesh(new THREE.BoxGeometry(0.18,0.05,0.02), glow); cross.position.set(-0.32,1.42,0.01); root.add(cross);
+    } else if (weapon === 'daggers') {
+      for (const side of [-1,1]) {
+        const fore = side===1 ? Rm.fore : L.fore;
+        const d = new THREE.Mesh(new THREE.BoxGeometry(0.05,0.75,0.02), metal); d.position.set(0,-0.58,0.1); d.rotation.z = side*0.18; fore.add(d);
+        const h = new THREE.Mesh(new THREE.BoxGeometry(0.14,0.05,0.05), new THREE.MeshStandardMaterial({color:'#2b3a1a',roughness:0.8})); h.position.set(0,-0.22,0.1); fore.add(h);
+      }
+      add(new THREE.BoxGeometry(0.25,0.1,0.3), mat, 0,2.2,-0.02); // hood
+    } else if (weapon === 'hammer') {
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,1.7,10), darkMetal); handle.position.set(0,-0.35,0.08); handle.rotation.z=-0.18; Rm.fore.add(handle);
+      const headm = new THREE.Mesh(new THREE.BoxGeometry(0.55,0.35,0.35), new THREE.MeshStandardMaterial({color:'#7a6a45',metalness:0.5,roughness:0.45})); headm.position.set(0.05,-1.1,0.08); headm.rotation.z=-0.18; Rm.fore.add(headm);
+      const core = new THREE.Mesh(new THREE.BoxGeometry(0.18,0.18,0.38), glow); core.position.set(0.05,-1.1,0.08); core.rotation.z=-0.18; Rm.fore.add(core);
+      add(new THREE.BoxGeometry(0.8,0.2,0.55), darkMetal, 0,1.86,-0.03); // heavy shoulders
+    } else if (weapon === 'twinblade') {
+      for (const side of [-1,1]) {
+        const fore = side===1 ? Rm.fore : L.fore;
+        const b = new THREE.Mesh(new THREE.BoxGeometry(0.07,1.05,0.018), metal); b.position.set(side*0.02,-0.72,0.1); b.rotation.z = side*0.28; fore.add(b);
+        const g = new THREE.Mesh(new THREE.BoxGeometry(0.16,0.04,0.05), glow); g.position.set(side*0.01,-0.2,0.1); fore.add(g);
+      }
+      add(new THREE.CylinderGeometry(0.32,0.2,0.18,12), mat, 0,2.2,-0.02); // crown
+    } else if (weapon === 'orb') {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,1.7,10), darkMetal); pole.position.set(0,-0.5,0.06); pole.rotation.z=-0.12; Rm.fore.add(pole);
+      const o = new THREE.Mesh(new THREE.SphereGeometry(0.18,18,18), new THREE.MeshStandardMaterial({color,emissive:new THREE.Color(color),emissiveIntensity:2.0,transparent:true,opacity:0.8})); o.position.set(0,-1.35,0.06); Rm.fore.add(o);
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(0.3,0.02,8,40), glow); halo.position.set(0,2.18,0.02); halo.rotation.x=Math.PI/2; root.add(halo);
+    } else {
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.08,1.35,0.02), metal); blade.position.set(0,-0.78,0.08); blade.rotation.z=-0.2; Rm.fore.add(blade);
     }
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.72,0.86,40), new THREE.MeshBasicMaterial({ color:new THREE.Color(color), transparent:true, opacity:0.55, side:THREE.DoubleSide, depthWrite:false }));
     ring.rotation.x = -Math.PI/2; ring.position.y = 0.02; root.add(ring);
