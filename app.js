@@ -2,6 +2,12 @@
   'use strict';
 
   const SAVE_KEY = 'sistema_rosta_save_v1';
+  const AUTH_KEY = 'echo_glubin_auth_v1';
+  const SOCIAL_KEY = 'echo_glubin_social_v1';
+  const HINT_KEY = 'echo_glubin_hints_v1';
+  const API_URL = (typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) ? '' : 'https://echo-glubin-api.onrender.com';
+  const WORDS_URL = API_URL + '/data/language-words.json';
+  const LANG_DATA = { loaded: false, words: null, loading: null };
   const PASS_STEP = 160;
   const MAX_LEVEL = 100;
   const MP_BASE = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
@@ -30,6 +36,49 @@
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const rnd = (n) => Math.floor(Math.random() * n);
+
+  function loadAuth() {
+    try {
+      const raw = localStorage.getItem(AUTH_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      return parsed && typeof parsed === 'object' ? parsed : { username:'', session:'' };
+    } catch (error) {
+      return { username:'', session:'' };
+    }
+  }
+  function saveAuth() {
+    try { localStorage.setItem(AUTH_KEY, JSON.stringify(auth)); } catch (error) { /* ignore */ }
+  }
+  function currentSaveKey() {
+    return auth.username ? SAVE_KEY + '__' + auth.username.toLowerCase() : SAVE_KEY;
+  }
+  function loadSocialCache() {
+    try {
+      const raw = localStorage.getItem(SOCIAL_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      return parsed && typeof parsed === 'object' ? parsed : { users:[], friends:[], chats:{} };
+    } catch (error) {
+      return { users:[], friends:[], chats:{} };
+    }
+  }
+  function saveSocialCache() {
+    try { localStorage.setItem(SOCIAL_KEY, JSON.stringify(social)); } catch (error) { /* ignore */ }
+  }
+  function loadHints() {
+    try {
+      const raw = localStorage.getItem(HINT_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (error) {
+      return {};
+    }
+  }
+  function saveHints(hints) {
+    try { localStorage.setItem(HINT_KEY, JSON.stringify(hints)); } catch (error) { /* ignore */ }
+  }
+  let hintsShown = loadHints();
+  let auth = loadAuth();
+  let social = loadSocialCache();
 
   const ATTRS = {
     str: { name: 'Сила', short: 'СИЛ', color: '#ff8a6b' },
@@ -1094,154 +1143,99 @@
 
   const LEVEL_LABELS = { beginner: 'Новичок', intermediate: 'Средний', advanced: 'Продвинутый' };
   const DECKS = {
-    en: { code:'EN', name:'English', words:[
-      {l:'beginner',word:'hello',translation:'привет',example:'Hello, I am ready.'},
-      {l:'beginner',word:'friend',translation:'друг',example:'My friend helps me.'},
-      {l:'beginner',word:'water',translation:'вода',example:'Drink water every day.'},
-      {l:'beginner',word:'food',translation:'еда',example:'Healthy food gives energy.'},
-      {l:'intermediate',word:'growth',translation:'рост',example:'Small steps create real growth.'},
-      {l:'intermediate',word:'habit',translation:'привычка',example:'A habit is stronger than motivation.'},
-      {l:'intermediate',word:'focus',translation:'концентрация',example:'Focus on the next small action.'},
-      {l:'intermediate',word:'courage',translation:'смелость',example:'Courage is action despite fear.'},
-      {l:'advanced',word:'resilience',translation:'устойчивость',example:'Resilience turns failure into fuel.'},
-      {l:'advanced',word:'consistency',translation:'последовательность',example:'Consistency beats intensity over time.'},
-      {l:'advanced',word:'accountability',translation:'ответственность',example:'Accountability makes goals real.'},
-      {l:'advanced',word:'deliberate',translation:'осознанный',example:'Deliberate practice builds mastery.'}
-    ]},
-    es: { code:'ES', name:'Español', words:[
-      {l:'beginner',word:'hola',translation:'привет',example:'Hola, ¿cómo estás?'},
-      {l:'beginner',word:'amigo',translation:'друг',example:'Mi amigo me ayuda.'},
-      {l:'beginner',word:'agua',translation:'вода',example:'Bebo agua cada día.'},
-      {l:'beginner',word:'comida',translation:'еда',example:'La comida sana da energía.'},
-      {l:'intermediate',word:'crecimiento',translation:'рост',example:'El crecimiento requiere paciencia.'},
-      {l:'intermediate',word:'hábito',translation:'привычка',example:'Un hábito pequeño cambia el día.'},
-      {l:'intermediate',word:'fuerza',translation:'сила',example:'La fuerza se construye cada día.'},
-      {l:'intermediate',word:'enfoque',translation:'концентрация',example:'El enfoque vence la distracción.'},
-      {l:'advanced',word:'resiliencia',translation:'устойчивость',example:'La resiliencia convierte el dolor en fuerza.'},
-      {l:'advanced',word:'constancia',translation:'постоянство',example:'La constancia supera al talento.'},
-      {l:'advanced',word:'responsabilidad',translation:'ответственность',example:'La responsabilidad crea libertad.'},
-      {l:'advanced',word:'disciplina',translation:'дисциплина',example:'La disciplina crea resultados.'}
-    ]},
-    de: { code:'DE', name:'Deutsch', words:[
-      {l:'beginner',word:'hallo',translation:'привет',example:'Hallo, ich bin bereit.'},
-      {l:'beginner',word:'Freund',translation:'друг',example:'Mein Freund hilft mir.'},
-      {l:'beginner',word:'Wasser',translation:'вода',example:'Ich trinke jeden Tag Wasser.'},
-      {l:'beginner',word:'Essen',translation:'еда',example:'Gutes Essen gibt Energie.'},
-      {l:'intermediate',word:'Wachstum',translation:'рост',example:'Wachstum braucht Zeit.'},
-      {l:'intermediate',word:'Gewohnheit',translation:'привычка',example:'Eine Gewohnheit formt den Tag.'},
-      {l:'intermediate',word:'Kraft',translation:'сила',example:'Kraft kommt durch Übung.'},
-      {l:'intermediate',word:'Fokus',translation:'фокус',example:'Fokus bringt Ergebnisse.'},
-      {l:'advanced',word:'Belastbarkeit',translation:'устойчивость',example:'Belastbarkeit wächst durch Herausforderungen.'},
-      {l:'advanced',word:'Beständigkeit',translation:'постоянство',example:'Beständigkeit schlägt Talent.'},
-      {l:'advanced',word:'Verantwortung',translation:'ответственность',example:'Verantwortung schafft Freiheit.'},
-      {l:'advanced',word:'Entschlossenheit',translation:'решимость',example:'Entschlossenheit führt zum Ziel.'}
-    ]},
-    fr: { code:'FR', name:'Français', words:[
-      {l:'beginner',word:'bonjour',translation:'привет',example:'Bonjour, je suis prêt.'},
-      {l:'beginner',word:'ami',translation:'друг',example:'Mon ami m’aide.'},
-      {l:'beginner',word:'eau',translation:'вода',example:'Je bois de l’eau chaque jour.'},
-      {l:'beginner',word:'nourriture',translation:'еда',example:'La bonne nourriture donne de l’énergie.'},
-      {l:'intermediate',word:'croissance',translation:'рост',example:'La croissance demande du temps.'},
-      {l:'intermediate',word:'habitude',translation:'привычка',example:'Une habitude change la vie.'},
-      {l:'intermediate',word:'force',translation:'сила',example:'La force vient avec la pratique.'},
-      {l:'intermediate',word:'courage',translation:'смелость',example:'Le courage commence maintenant.'},
-      {l:'advanced',word:'résilience',translation:'устойчивость',example:'La résilience transforme l’échec en force.'},
-      {l:'advanced',word:'constance',translation:'постоянство',example:'La constance bat le talent.'},
-      {l:'advanced',word:'responsabilité',translation:'ответственность',example:'La responsabilité crée la liberté.'},
-      {l:'advanced',word:'détermination',translation:'решимость',example:'La détermination ouvre la voie.'}
-    ]},
-    ja: { code:'JA', name:'日本語', words:[
-      {l:'beginner',word:'こんにちは',translation:'привет',example:'こんにちは、元気ですか。'},
-      {l:'beginner',word:'友達',translation:'друг',example:'友達が助けてくれる。'},
-      {l:'beginner',word:'水',translation:'вода',example:'毎日水を飲む。'},
-      {l:'beginner',word:'食べ物',translation:'еда',example:'良い食べ物は力になる。'},
-      {l:'intermediate',word:'成長',translation:'рост',example:'成長には時間が必要です。'},
-      {l:'intermediate',word:'習慣',translation:'привычка',example:'小さな習慣が力になる。'},
-      {l:'intermediate',word:'集中',translation:'фокус',example:'集中すると結果が出る。'},
-      {l:'intermediate',word:'勇気',translation:'смелость',example:'勇気は一歩から始まる。'},
-      {l:'advanced',word:'回復力',translation:'устойчивость',example:'回復力は困難から生まれる。'},
-      {l:'advanced',word:'継続',translation:'постоянство',example:'継続は才能に勝つ。'},
-      {l:'advanced',word:'責任',translation:'ответственность',example:'責任は自由を作る。'},
-      {l:'advanced',word:'決意',translation:'решимость',example:'決意が道を開く。'}
-    ]},
-    ko: { code:'KO', name:'한국어', words:[
-      {l:'beginner',word:'안녕',translation:'привет',example:'안녕, 잘 지내?'},
-      {l:'beginner',word:'친구',translation:'друг',example:'친구가 나를 도와준다.'},
-      {l:'beginner',word:'물',translation:'вода',example:'매일 물을 마신다.'},
-      {l:'beginner',word:'음식',translation:'еда',example:'좋은 음식은 힘이 된다.'},
-      {l:'intermediate',word:'성장',translation:'рост',example:'성장은 시간이 필요하다.'},
-      {l:'intermediate',word:'습관',translation:'привычка',example:'작은 습관이 큰 변화를 만든다.'},
-      {l:'intermediate',word:'집중',translation:'фокус',example:'집중하면 실력이 는다.'},
-      {l:'intermediate',word:'용기',translation:'смелость',example:'용기는 한 걸음에서 시작된다.'},
-      {l:'advanced',word:'회복력',translation:'устойчивость',example:'회복력은 어려움에서 자란다.'},
-      {l:'advanced',word:'꾸준함',translation:'постоянство',example:'꾸준함은 재능을 이긴다.'},
-      {l:'advanced',word:'책임',translation:'ответственность',example:'책임은 자유를 만든다.'},
-      {l:'advanced',word:'결의',translation:'решимость',example:'결의가 길을 연다.'}
-    ]},
-    pt: { code:'PT', name:'Português', words:[
-      {l:'beginner',word:'olá',translation:'привет',example:'Olá, tudo bem?'},
-      {l:'beginner',word:'amigo',translation:'друг',example:'Meu amigo me ajuda.'},
-      {l:'beginner',word:'água',translation:'вода',example:'Eu bebo água todos os dias.'},
-      {l:'intermediate',word:'crescimento',translation:'рост',example:'O crescimento exige paciência.'},
-      {l:'intermediate',word:'hábito',translation:'привычка',example:'Um hábito pequeno muda o dia.'},
-      {l:'advanced',word:'resiliência',translation:'устойчивость',example:'A resiliência transforma dor em força.'}
-    ]},
-    tr: { code:'TR', name:'Türkçe', words:[
-      {l:'beginner',word:'merhaba',translation:'привет',example:'Merhaba, nasılsın?'},
-      {l:'beginner',word:'arkadaş',translation:'друг',example:'Arkadaşım bana yardım eder.'},
-      {l:'beginner',word:'su',translation:'вода',example:'Her gün su içerim.'},
-      {l:'intermediate',word:'gelişim',translation:'рост',example:'Gelişim sabır ister.'},
-      {l:'intermediate',word:'alışkanlık',translation:'привычка',example:'Küçük bir alışkanlık günü değiştirir.'},
-      {l:'advanced',word:'dayanıklılık',translation:'устойчивость',example:'Dayanıklılık zorluklardan doğar.'}
-    ]}
+    en: { code:'EN', name:'English', words:[] },
+    es: { code:'ES', name:'Español', words:[] },
+    de: { code:'DE', name:'Deutsch', words:[] },
+    fr: { code:'FR', name:'Français', words:[] },
+    ja: { code:'JA', name:'日本語', words:[] },
+    ko: { code:'KO', name:'한국어', words:[] },
+    pt: { code:'PT', name:'Português', words:[] },
+    tr: { code:'TR', name:'Türkçe', words:[] }
+  };
+  const DEFAULT_DECK_WORDS = {
+    en:[['hello','привет','Hello, I am ready.'],['friend','друг','My friend helps me.'],['water','вода','Drink water every day.'],['food','еда','Healthy food gives energy.']],
+    es:[['hola','привет','Hola, ¿cómo estás?'],['amigo','друг','Mi amigo me ayuda.'],['agua','вода','Bebo agua cada día.'],['comida','еда','La comida sana da energía.']],
+    de:[['hallo','привет','Hallo, ich bin bereit.'],['Freund','друг','Mein Freund hilft mir.'],['Wasser','вода','Ich trinke jeden Tag Wasser.'],['Essen','еда','Gutes Essen gibt Energie.']],
+    fr:[['bonjour','привет','Bonjour, je suis prêt.'],['ami','друг','Mon ami m’aide.'],['eau','вода','Je bois de l’eau chaque jour.'],['nourriture','еда','La bonne nourriture donne de l’énergie.']],
+    ja:[['こんにちは','привет','こんにちは、元気ですか。'],['友達','друг','友達が助けてくれる。'],['水','вода','毎日水を飲む。'],['食べ物','еда','良い食べ物は力になる。']],
+    ko:[['안녕','привет','안녕, 잘 지내?'],['친구','друг','친구가 나를 도와준다.'],['물','вода','매일 물을 마신다.'],['음식','еда','좋은 음식은 힘이 된다.']],
+    pt:[['olá','привет','Olá, tudo bem?'],['amigo','друг','Meu amigo me ajuda.'],['água','вода','Eu bebo água todos os dias.'],['comida','еда','A comida dá energia.']],
+    tr:[['merhaba','привет','Merhaba, nasılsın?'],['arkadaş','друг','Arkadaşım bana yardım eder.'],['su','вода','Her gün su içerim.'],['yiyecek','еда','İyi yiyecek enerji verir.']]
   };
 
 
+
   const FIGHTERS = [
-    { id:'ronin', name:'Кай Ронин', icon:'⚔', color:'#58f5cf', modelUrl:'shadow', modelName:'Самурай изгнанник', bodyColor:'#d7c1a7', skinColor:'#18322d', skin2Color:'#0d1718', price:0, bonus:{label:'Баланс', xp:1, str:1, code:1}, align:'good', skinStyle:'shadow', weapon:'katana',
-      story:'Бывший курьер спецканала, вынесший из-под обстрела архив района. Его клинок слушается не ярости, а дисциплине: каждый удар — защита тех, кто не может ответить.',
-      storyGood:'Бывший курьер спецканала, вынесший из-под обстрела архив района. Его клинок слушается не ярости, а дисциплине: каждый удар — защита тех, кто не может ответить.',
+    { id:'ronin', name:'Кай Ронин', icon:'⚔', color:'#58f5cf', modelUrl:'shadow', modelName:'Самурай изгнанник', bodyColor:'#d7c1a7', skinColor:'#18322d', skin2Color:'#0d1718', price:0, bonus:{label:'Баланс', xp:1, str:1, code:1}, align:'good', skinStyle:'shadow', weapon:'katana', outfit:'ronin', skinName:'Бродяга Ronin', rarity:'Common',
+      story:'Кай рос в портовом районе, где законы писали банды. Он был курьером спецканала и однажды вынес из-под обстрела архив с именами пропавших. После этого его объявили предателем, но он не сломался. Теперь Ронин ходит по городу как тихий судья: его клинок слушается дисциплины, а не ярости.',
+      storyGood:'Кай рос в портовом районе, где законы писали банды. Он был курьером спецканала и однажды вынес из-под обстрела архив с именами пропавших. После этого его объявили предателем, но он не сломался. Теперь Ронин ходит по городу как тихий судья: его клинок слушается дисциплины, а не ярости.',
       storyBad:'', skin:'linear-gradient(145deg,#112c2a,#0a1518 55%,#163f3b)' },
-    { id:'nova', name:'Нова Лис', icon:'✦', color:'#a78bfa', modelUrl:'shadow', modelName:'Пси-охотница', bodyColor:'#e8c8b0', skinColor:'#3a2a66', skin2Color:'#17122a', price:650, bonus:{label:'Разум/языки', xp:1.1, lang:1.2}, align:'good', skinStyle:'shadow', weapon:'psi',
-      story:'Лингвистка-разведчица, которая научилась слышать ложь в голосе и коде. Её пси-лезвия режут иллюзии, а не людей, и открывают путь к правде.',
-      storyGood:'Лингвистка-разведчица, которая научилась слышать ложь в голосе и коде. Её пси-лезвия режут иллюзии, а не людей, и открывают путь к правде.',
+    { id:'nova', name:'Нова Лис', icon:'✦', color:'#a78bfa', modelUrl:'shadow', modelName:'Пси-охотница', bodyColor:'#e8c8b0', skinColor:'#3a2a66', skin2Color:'#17122a', price:650, bonus:{label:'Разум/языки', xp:1.1, lang:1.2}, align:'good', skinStyle:'shadow', weapon:'psi', outfit:'nova', skinName:'Neon Psi', rarity:'Rare',
+      story:'Нова когда-то переводила переговоры корпораций и слышала, как красивыми словами прячут грязные приказы. Она собрала запрещённый словарь лжи и ушла в подполье. Её пси-клинки режут иллюзии, а не людей. Там, где другие видят шум, Нова видит смысл и выводит команду к правде.',
+      storyGood:'Нова когда-то переводила переговоры корпораций и слышала, как красивыми словами прячут грязные приказы. Она собрала запрещённый словарь лжи и ушла в подполье. Её пси-клинки режут иллюзии, а не людей. Там, где другие видят шум, Нова видит смысл и выводит команду к правде.',
       storyBad:'', skin:'linear-gradient(145deg,#26163f,#120d22 55%,#4b2d72)' },
-    { id:'brick', name:'Брик Шторм', icon:'⬣', color:'#ff8a6b', modelUrl:'shadow', modelName:'Тяжёлый киберкулак', bodyColor:'#cfa07a', skinColor:'#5a2e22', skin2Color:'#1d1210', price:900, bonus:{label:'Сила', xp:1, str:1.25}, align:'bad', skinStyle:'shadow', weapon:'gauntlet',
-      story:'Бывший спасатель, переживший предательство отряда и ночной пожар завода. Теперь он верит только силе и ломает любые двери — даже если за ними город.',
+    { id:'brick', name:'Брик Шторм', icon:'⬣', color:'#ff8a6b', modelUrl:'shadow', modelName:'Тяжёлый киберкулак', bodyColor:'#cfa07a', skinColor:'#5a2e22', skin2Color:'#1d1210', price:900, bonus:{label:'Сила', xp:1, str:1.25}, align:'bad', skinStyle:'shadow', weapon:'gauntlet', outfit:'brick', skinName:'Heavy Breacher', rarity:'Rare',
+      story:'Брик таскал людей из огня, пока его отряд не продал район за деньги. Завод сгорел, а вместе с ним — вера в приказы. Он вживил в руки ударные сервоприводы и перестал просить. Для Брика мир прост: либо ты пробиваешь стену, либо стена ломает тебя. Город для него теперь — поле силы.',
       storyGood:'',
-      storyBad:'Бывший спасатель, переживший предательство отряда и ночной пожар завода. Теперь он верит только силе и ломает любые двери — даже если за ними город.',
+      storyBad:'Брик таскал людей из огня, пока его отряд не продал район за деньги. Завод сгорел, а вместе с ним — вера в приказы. Он вживил в руки ударные сервоприводы и перестал просить. Для Брика мир прост: либо ты пробиваешь стену, либо стена ломает тебя. Город для него теперь — поле силы.',
       skin:'linear-gradient(145deg,#3a1c16,#180d0c 55%,#7a3326)' },
-    { id:'glitch', name:'Глитч', icon:'⌁', color:'#6ee7ff', modelUrl:'shadow', modelName:'Неоновый ниндзя', bodyColor:'#d8b8c8', skinColor:'#11151d', skin2Color:'#0f1f2e', price:1200, bonus:{label:'Код', xp:1.05, code:1.3}, align:'good', skinStyle:'shadow', weapon:'staff',
-      story:'Хакер-руфраннер, выросший на крышах серверных башен. Его посох собран из антенн и света, а цель проста: вернуть людям свободный доступ к знаниям.',
-      storyGood:'Хакер-руфраннер, выросший на крышах серверных башен. Его посох собран из антенн и света, а цель проста: вернуть людям свободный доступ к знаниям.',
+    { id:'glitch', name:'Глитч', icon:'⌁', color:'#6ee7ff', modelUrl:'shadow', modelName:'Неоновый ниндзя', bodyColor:'#d8b8c8', skinColor:'#11151d', skin2Color:'#0f1f2e', price:1200, bonus:{label:'Код', xp:1.05, code:1.3}, align:'good', skinStyle:'shadow', weapon:'staff', outfit:'glitch', skinName:'Street Runner', rarity:'Epic',
+      story:'Глитч вырос на крышах серверных башен, где интернет был дороже еды. Он взламывал замки не ради кражи, а чтобы открыть детям доступ к урокам и картам эвакуации. Его посох — антенна и оружие одновременно. В бою он двигается как ошибка в системе, которую никто не успевает поймать.',
+      storyGood:'Глитч вырос на крышах серверных башен, где интернет был дороже еды. Он взламывал замки не ради кражи, а чтобы открыть детям доступ к урокам и картам эвакуации. Его посох — антенна и оружие одновременно. В бою он двигается как ошибка в системе, которую никто не успевает поймать.',
       storyBad:'', skin:'linear-gradient(145deg,#10283a,#08131d 55%,#1f5674)' },
-    { id:'mira', name:'Мира Сейв', icon:'✚', color:'#7dffb2', modelUrl:'shadow', modelName:'Боевой медик', bodyColor:'#e6ccb8', skinColor:'#1f5a4a', skin2Color:'#10231b', price:1500, bonus:{label:'Выносливость', xp:1, end:1.25}, align:'good', skinStyle:'shadow', weapon:'scalpel',
-      story:'Полевой медик подпольных убежищ. Она видела, как город гаснет без помощи, и превратила хирургическую точность в стиль боя, где каждое движение спасает жизнь.',
-      storyGood:'Полевой медик подпольных убежищ. Она видела, как город гаснет без помощи, и превратила хирургическую точность в стиль боя, где каждое движение спасает жизнь.',
+    { id:'mira', name:'Мира Сейв', icon:'✚', color:'#7dffb2', modelUrl:'shadow', modelName:'Боевой медик', bodyColor:'#e6ccb8', skinColor:'#1f5a4a', skin2Color:'#10231b', price:1500, bonus:{label:'Выносливость', xp:1, end:1.25}, align:'good', skinStyle:'shadow', weapon:'scalpel', outfit:'mira', skinName:'Combat Medic', rarity:'Epic',
+      story:'Мира работала в ночной клинике, куда приносили тех, о ком «забывали» службы. Когда убежище накрыли рейдом, она вынесла раненых по вентиляции и клятву — не терять своих. Её стиль боя точный и холодный: скальпель, импульсный дефиб, ни одного лишнего движения. Она бьёт, чтобы жить.',
+      storyGood:'Мира работала в ночной клинике, куда приносили тех, о ком «забывали» службы. Когда убежище накрыли рейдом, она вынесла раненых по вентиляции и клятву — не терять своих. Её стиль боя точный и холодный: скальпель, импульсный дефиб, ни одного лишнего движения. Она бьёт, чтобы жить.',
       storyBad:'', skin:'linear-gradient(145deg,#12322a,#091614 55%,#1f6a58)' },
-    { id:'shade', name:'Шейд', icon:'◈', color:'#d46bff', modelUrl:'shadow', modelName:'Теневой клинок', bodyColor:'#d6c0aa', skinColor:'#121018', skin2Color:'#1a1430', price:1800, bonus:{label:'Дисциплина/XP', xp:1.2, dis:1.15}, align:'bad', skinStyle:'shadow', weapon:'blade',
-      story:'Наёмник из нижних кварталов, продавший имя ради свободы. Он не верит героям и корпорациям — только контракту, скорости и холодному лезвию в темноте.',
+    { id:'shade', name:'Шейд', icon:'◈', color:'#d46bff', modelUrl:'shadow', modelName:'Теневой клинок', bodyColor:'#d6c0aa', skinColor:'#121018', skin2Color:'#1a1430', price:1800, bonus:{label:'Дисциплина/XP', xp:1.2, dis:1.15}, align:'bad', skinStyle:'shadow', weapon:'blade', outfit:'shade', skinName:'Night Contract', rarity:'Epic',
+      story:'Шейд был призраком аукционов: имя стерто, лицо в базе — шум. Его нанимали, когда нужно было закончить дело без следов. Он не верит в героев, потому что видел, как герои продаются. Но в клинке Шейда есть кодекс — он никогда не бьёт в спину тому, кто готов смотреть в глаза.',
       storyGood:'',
-      storyBad:'Наёмник из нижних кварталов, продавший имя ради свободы. Он не верит героям и корпорациям — только контракту, скорости и холодному лезвию в темноте.',
+      storyBad:'Шейд был призраком аукционов: имя стерто, лицо в базе — шум. Его нанимали, когда нужно было закончить дело без следов. Он не верит в героев, потому что видел, как герои продаются. Но в клинке Шейда есть кодекс — он никогда не бьёт в спину тому, кто готов смотреть в глаза.',
       skin:'linear-gradient(145deg,#34142c,#170a16 55%,#6d2457)' },
-    { id:'viper', name:'Вайпер', icon:'☠', color:'#8cff5a', modelUrl:'shadow', modelName:'Ядовитый ассасин', bodyColor:'#c9d7b0', skinColor:'#243313', skin2Color:'#0f160a', price:2400, bonus:{label:'Скорость/XP', xp:1.15, str:1.05}, align:'bad', skinStyle:'shadow', weapon:'daggers',
-      story:'Охотница за долгами из токсичных трущоб. Её клинки смазаны нейротоксином, а улыбка — предупреждение: Вайпер приходит, когда кто-то думает, что спрятался.',
+    { id:'viper', name:'Вайпер', icon:'☠', color:'#8cff5a', modelUrl:'shadow', modelName:'Ядовитый ассасин', bodyColor:'#c9d7b0', skinColor:'#243313', skin2Color:'#0f160a', price:2400, bonus:{label:'Скорость/XP', xp:1.15, str:1.05}, align:'bad', skinStyle:'shadow', weapon:'daggers', outfit:'viper', skinName:'Toxic Hunt', rarity:'Legendary',
+      story:'Вайпер выжила в токсичных трущобах, где воздух стоил монет. Она научилась двигаться бесшумно и бить быстро — один раз и точно. Её клинки покрыты нейрогелем, а маска фильтрует яд и страх. Говорят, если услышал её смех в темноте, значит бой уже проигран.',
       storyGood:'',
-      storyBad:'Охотница за долгами из токсичных трущоб. Её клинки смазаны нейротоксином, а улыбка — предупреждение: Вайпер приходит, когда кто-то думает, что спрятался.',
+      storyBad:'Вайпер выжила в токсичных трущобах, где воздух стоил монет. Она научилась двигаться бесшумно и бить быстро — один раз и точно. Её клинки покрыты нейрогелем, а маска фильтрует яд и страх. Говорят, если услышал её смех в темноте, значит бой уже проигран.',
       skin:'linear-gradient(145deg,#1d2f16,#0a1208 55%,#4a7a2d)' },
-    { id:'titan', name:'Титан', icon:'⛨', color:'#ffd36a', modelUrl:'shadow', modelName:'Стальной страж', bodyColor:'#ead7b8', skinColor:'#5a4a1f', skin2Color:'#211b0d', price:3200, bonus:{label:'Защита/HP', xp:1.05, end:1.35}, align:'good', skinStyle:'shadow', weapon:'hammer',
-      story:'Инженер оборонных стен, который остался один, когда башни пали. Его молот — это сердце старого генератора, а броня хранит клятву не отступать ни на шаг.',
-      storyGood:'Инженер оборонных стен, который остался один, когда башни пали. Его молот — это сердце старого генератора, а броня хранит клятву не отступать ни на шаг.',
+    { id:'titan', name:'Титан', icon:'⛨', color:'#ffd36a', modelUrl:'shadow', modelName:'Стальной страж', bodyColor:'#ead7b8', skinColor:'#5a4a1f', skin2Color:'#211b0d', price:3200, bonus:{label:'Защита/HP', xp:1.05, end:1.35}, align:'good', skinStyle:'shadow', weapon:'hammer', outfit:'titan', skinName:'Bastion Guard', rarity:'Legendary',
+      story:'Титан строил оборонные стены, когда город ещё верил в завтра. Башни пали, но он остался держать ворота, пока уходили последние семьи. Его молот — сердце старого генератора, броня собрана из плит убежища. Он медленный, но каждый шаг — обещание: «Здесь не пройдут».',
+      storyGood:'Титан строил оборонные стены, когда город ещё верил в завтра. Башни пали, но он остался держать ворота, пока уходили последние семьи. Его молот — сердце старого генератора, броня собрана из плит убежища. Он медленный, но каждый шаг — обещание: «Здесь не пройдут».',
       storyBad:'', skin:'linear-gradient(145deg,#3a2e12,#171309 55%,#8a6a2a)' },
-    { id:'ember', name:'Эмбер Фэнг', icon:'🔥', color:'#ff5f6d', modelUrl:'shadow', modelName:'Огненная дуэлянтка', bodyColor:'#e9c3b5', skinColor:'#5a1f24', skin2Color:'#1f0f12', price:4200, bonus:{label:'Атака', xp:1.1, str:1.2}, align:'bad', skinStyle:'shadow', weapon:'twinblade',
-      story:'Артистка арены, которая сожгла собственное прошлое вместе с контрактом на кровь. Её огненные клинки танцуют красиво — и именно поэтому соперники ошибаются.',
+    { id:'ember', name:'Эмбер Фэнг', icon:'🔥', color:'#ff5f6d', modelUrl:'shadow', modelName:'Огненная дуэлянтка', bodyColor:'#e9c3b5', skinColor:'#5a1f24', skin2Color:'#1f0f12', price:4200, bonus:{label:'Атака', xp:1.1, str:1.2}, align:'bad', skinStyle:'shadow', weapon:'twinblade', outfit:'ember', skinName:'Arena Blaze', rarity:'Legendary',
+      story:'Эмбер была звездой нелегальных арен, где ставки делали на кровь. Её держали на контракте, пока она не сожгла сцену и не ушла сквозь пламя. Теперь её парные клинки светятся как факелы. Она дерётся красиво и жестоко — чтобы никто больше не решал, кому гореть.',
       storyGood:'',
-      storyBad:'Артистка арены, которая сожгла собственное прошлое вместе с контрактом на кровь. Её огненные клинки танцуют красиво — и именно поэтому соперники ошибаются.',
+      storyBad:'Эмбер была звездой нелегальных арен, где ставки делали на кровь. Её держали на контракте, пока она не сожгла сцену и не ушла сквозь пламя. Теперь её парные клинки светятся как факелы. Она дерётся красиво и жестоко — чтобы никто больше не решал, кому гореть.',
       skin:'linear-gradient(145deg,#3e171a,#170b0d 55%,#a63a44)' },
-    { id:'oracle', name:'Оракул Нуль', icon:'◉', color:'#7fd7ff', modelUrl:'shadow', modelName:'Кибер-жрец', bodyColor:'#d8e4ee', skinColor:'#1d3552', skin2Color:'#0c1420', price:5500, bonus:{label:'Код/разум', xp:1.15, code:1.2, lang:1.1}, align:'good', skinStyle:'shadow', weapon:'orb',
-      story:'Архитектор старой сети, который видел будущее города в симуляциях. Он сражается холодно и точно, превращая данные в щит и световой посох в приговор тьме.',
-      storyGood:'Архитектор старой сети, который видел будущее города в симуляциях. Он сражается холодно и точно, превращая данные в щит и световой посох в приговор тьме.',
-      storyBad:'', skin:'linear-gradient(145deg,#16283f,#0a121d 55%,#2f6ea0)' }
+    { id:'oracle', name:'Оракул Нуль', icon:'◉', color:'#7fd7ff', modelUrl:'shadow', modelName:'Кибер-жрец', bodyColor:'#d8e4ee', skinColor:'#1d3552', skin2Color:'#0c1420', price:5500, bonus:{label:'Код/разум', xp:1.15, code:1.2, lang:1.1}, align:'good', skinStyle:'shadow', weapon:'orb', outfit:'oracle', skinName:'Zero Protocol', rarity:'Mythic',
+      story:'Оракул проектировал нейросеть города и увидел в симуляциях тысячу плохих концовок. Он стёр себе имя, оставив только сигнал «Нуль». Его посох — ядро данных, а плащ скрывает броню из серверных пластин. Оракул сражается холодно: он уже проиграл эту войну в расчётах и теперь меняет исход.',
+      storyGood:'Оракул проектировал нейросеть города и увидел в симуляциях тысячу плохих концовок. Он стёр себе имя, оставив только сигнал «Нуль». Его посох — ядро данных, а плащ скрывает броню из серверных пластин. Оракул сражается холодно: он уже проиграл эту войну в расчётах и теперь меняет исход.',
+      storyBad:'', skin:'linear-gradient(145deg,#16283f,#0a121d 55%,#2f6ea0)' },
+    { id:'frost', name:'Фростбайт', icon:'❄', color:'#9be7ff', modelUrl:'shadow', modelName:'Крио-рейнджер', bodyColor:'#d6e7f2', skinColor:'#24475f', skin2Color:'#101c26', price:6800, bonus:{label:'Контроль/END', xp:1.1, end:1.2}, align:'good', skinStyle:'shadow', weapon:'iceaxe', outfit:'frost', skinName:'Arctic Ops', rarity:'Mythic',
+      story:'Фростбайт охранял северный периметр, когда метель отрезала базу от мира. Он выжил один, слушая только треск льда и радио-помехи. Его топор из криосплава замораживает металл и волю противника. Он говорит мало, но если встал на твоей стороне — зима будет воевать за тебя.',
+      storyGood:'Фростбайт охранял северный периметр, когда метель отрезала базу от мира. Он выжил один, слушая только треск льда и радио-помехи. Его топор из криосплава замораживает металл и волю противника. Он говорит мало, но если встал на твоей стороне — зима будет воевать за тебя.',
+      storyBad:'', skin:'linear-gradient(145deg,#1a3447,#0b141c 55%,#4b8fb3)' },
+    { id:'reaper', name:'Жнец-9', icon:'☣', color:'#c6ff6a', modelUrl:'shadow', modelName:'Токсичный охотник', bodyColor:'#cfd8c0', skinColor:'#39421f', skin2Color:'#171a0d', price:8200, bonus:{label:'Урон/STR', xp:1.1, str:1.3}, align:'bad', skinStyle:'shadow', weapon:'scythe', outfit:'reaper', skinName:'Hazmat Reaper', rarity:'Mythic',
+      story:'Жнец-9 был номером в программе зачистки — без имени, без прошлого, только миссии. Когда система приказала сжечь лагерь беженцев, он впервые сорвал маску и увидел, кто он на самом деле. Теперь он охотится на своих создателей. Его коса пахнет химией и старой местью.',
+      storyGood:'',
+      storyBad:'Жнец-9 был номером в программе зачистки — без имени, без прошлого, только миссии. Когда система приказала сжечь лагерь беженцев, он впервые сорвал маску и увидел, кто он на самом деле. Теперь он охотится на своих создателей. Его коса пахнет химией и старой местью.',
+      skin:'linear-gradient(145deg,#2d3318,#12150a 55%,#7a8f3a)' },
+    { id:'volt', name:'Вольт', icon:'⚡', color:'#ffe36a', modelUrl:'shadow', modelName:'Штурмовик молний', bodyColor:'#eadfbe', skinColor:'#4f4522', skin2Color:'#1d1a0d', price:9800, bonus:{label:'Скорость/XP', xp:1.25, dis:1.1}, align:'good', skinStyle:'shadow', weapon:'spear', outfit:'volt', skinName:'Storm Strike', rarity:'Mythic',
+      story:'Вольт был уличным гонщиком дронов, пока не увидел, как молния ударила в вышку и оживила весь квартал. Он собрал копьё-катушку и стал живым разрядом. Он быстр, дерзок и громкий по характеру, но за вспышками скрыта простая цель — дать городу искру, чтобы он снова поднялся. Там, где другие видят шторм, Вольт видит шанс.',
+      storyGood:'Вольт был уличным гонщиком дронов, пока не увидел, как молния ударила в вышку и оживила весь квартал. Он собрал копьё-катушку и стал живым разрядом. Он быстр, дерзок и громкий по характеру, но за вспышками скрыта простая цель — дать городу искру, чтобы он снова поднялся. Там, где другие видят шторм, Вольт видит шанс.',
+      storyBad:'', skin:'linear-gradient(145deg,#3c3318,#17140a 55%,#a58a2f)' },
+    { id:'phantom', name:'Фантом', icon:'👁', color:'#b8a7ff', modelUrl:'shadow', modelName:'Спецназ-призрак', bodyColor:'#d9d2c8', skinColor:'#2a2638', skin2Color:'#121018', price:12500, bonus:{label:'Крит/XP', xp:1.2, str:1.15}, align:'bad', skinStyle:'shadow', weapon:'karambit', outfit:'phantom', skinName:'Black Ops Ghost', rarity:'Mythic',
+      story:'Фантома готовили для операций, которых «не существует». Ему стирали память после каждой миссии, пока однажды он не спрятал флешку с собственным досье. Теперь он охотится за теми, кто нажимает кнопки из тени. Его броня глушит звук, маска скрывает тепло, а карамбит появляется там, где враг ещё уверен, что один.',
+      storyGood:'',
+      storyBad:'Фантома готовили для операций, которых «не существует». Ему стирали память после каждой миссии, пока однажды он не спрятал флешку с собственным досье. Теперь он охотится за теми, кто нажимает кнопки из тени. Его броня глушит звук, маска скрывает тепло, а карамбит появляется там, где враг ещё уверен, что один.',
+      skin:'linear-gradient(145deg,#1f1b2d,#0d0c14 55%,#5a4f86)' },
+    { id:'bulldog', name:'Бульдог', icon:'🛡', color:'#8fb3ff', modelUrl:'shadow', modelName:'Тяжёлый штурмовик', bodyColor:'#d2c2ad', skinColor:'#314055', skin2Color:'#141b24', price:15000, bonus:{label:'Танк/HP', xp:1.05, end:1.45}, align:'good', skinStyle:'shadow', weapon:'shotgun', outfit:'bulldog', skinName:'Urban Riot', rarity:'Legendary',
+      story:'Бульдог вёл штурмовую группу по эвакуации метро, когда городские стены начали рушиться. Он вынес на броне двоих и вернулся за третьим — под обвал. После этого он перестал верить в «невозможно». Его тяжёлый бронежилет, шлем с забралом и дробовик делают его похожим на ходовую стену. Там, где Бульдог встал, линия фронта не двигается.',
+      storyGood:'Бульдог вёл штурмовую группу по эвакуации метро, когда городские стены начали рушиться. Он вынес на броне двоих и вернулся за третьим — под обвал. После этого он перестал верить в «невозможно». Его тяжёлый бронежилет, шлем с забралом и дробовик делают его похожим на ходовую стену. Там, где Бульдог встал, линия фронта не двигается.',
+      storyBad:'', skin:'linear-gradient(145deg,#223047,#101720 55%,#5d7ea8)' },
+    { id:'lynx', name:'Линкс', icon:'⌖', color:'#ff9ad5', modelUrl:'shadow', modelName:'Снайпер-диверсант', bodyColor:'#e6d0bf', skinColor:'#4a2740', skin2Color:'#1a1018', price:18000, bonus:{label:'Точность/CODE', xp:1.15, code:1.15}, align:'good', skinStyle:'shadow', weapon:'rifle', outfit:'lynx', skinName:'Pink Recon', rarity:'Legendary',
+      story:'Линкс росла на границе пустых секторов и научилась считать ветер, расстояние и чужое дыхание. Её выгнали из академии за «слишком самостоятельные методы», а потом те же методы спасли отряд. Её скин — лёгкая разведброня, шарф-маска и дальнобойная винтовка. Она не любит шумных побед. Линкс делает один выстрел — и меняет исход боя.',
+      storyGood:'Линкс росла на границе пустых секторов и научилась считать ветер, расстояние и чужое дыхание. Её выгнали из академии за «слишком самостоятельные методы», а потом те же методы спасли отряд. Её скин — лёгкая разведброня, шарф-маска и дальнобойная винтовка. Она не любит шумных побед. Линкс делает один выстрел — и меняет исход боя.',
+      storyBad:'', skin:'linear-gradient(145deg,#3b2034,#160d15 55%,#a04d7e)' }
   ];
 
   const SHOP_ITEMS = [
@@ -1760,7 +1754,7 @@
   function loadState() {
     const base = defaultState();
     try {
-      const raw = localStorage.getItem(SAVE_KEY);
+      const raw = localStorage.getItem(currentSaveKey());
       if (!raw) return base;
       const saved = JSON.parse(raw);
       const merged = {
@@ -1804,6 +1798,10 @@
     learnTab: 'code',
     deck: (state.learn && state.learn.lang) || 'en',
     langReveal: false,
+    wordPage: 0,
+    storyReveal: false,
+    socialFriend: '',
+    challengeSolutionShown: false,
     quiz: null,
     battle: null,
     workout: null,
@@ -1817,9 +1815,123 @@
 
   function saveState() {
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      localStorage.setItem(currentSaveKey(), JSON.stringify(state));
     } catch (error) {
       showToast('Не удалось сохранить прогресс в браузере', 'bad');
+    }
+  }
+
+  async function apiRequest(path, options) {
+    const opts = options || {};
+    const headers = Object.assign({}, opts.headers || {});
+    if (opts.body) headers['Content-Type'] = 'application/json';
+    if (auth.username && auth.session) {
+      headers['X-Username'] = auth.username;
+      headers['X-Session'] = auth.session;
+    }
+    const response = await fetch(API_URL + path, { method: opts.method || 'GET', headers, body: opts.body });
+    let payload;
+    try { payload = await response.json(); } catch (error) { payload = { ok:false, error:'Сервер вернул некорректный ответ' }; }
+    if (!response.ok || !payload.ok) throw new Error(payload.error || ('Ошибка сервера ' + response.status));
+    return payload;
+  }
+
+  function renderSocial() {
+    const logged = Boolean(auth.username && auth.session);
+    if (!logged) {
+      $('#view-social').innerHTML = '<div class="page-head"><div><p class="kicker">СОЦИАЛЬНЫЙ МОДУЛЬ</p><h2>Друзья</h2><p>Войди в аккаунт, чтобы добавлять друзей, отправлять сообщения и зажигать огонёк вместе.</p></div></div><section class="panel panel-pad"><button class="btn primary" type="button" data-act="account">Войти или создать аккаунт</button></section>';
+      return;
+    }
+    const users = (social.users || []).filter((name) => name !== auth.username);
+    const friends = social.friends || [];
+    const friendName = ui.socialFriend && users.includes(ui.socialFriend) ? ui.socialFriend : (users[0] || '');
+    const chats = social.chats || {};
+    const messages = chats[friendName] || [];
+    const userButtons = users.map((name) => {
+      const streak = friends.find((item) => item.username === name);
+      return '<button class="social-user ' + (friendName === name ? 'active' : '') + '" type="button" data-act="social-select" data-friend="' + esc(name) + '"><div><b>' + esc(name) + '</b><span>' + (streak ? '🔥 ' + streak.count + ' · огонёк' : 'Написать первым') + '</span></div></button>';
+    }).join('');
+    const chatHtml = messages.map((item) => '<div class="chat-msg ' + (item.from === auth.username ? 'mine' : '') + '"><b>' + esc(item.from) + '</b><span>' + esc(item.text) + '</span><small>' + new Date(item.at).toLocaleTimeString('ru-RU', { hour:'2-digit', minute:'2-digit' }) + '</small></div>').join('');
+    $('#view-social').innerHTML = '<div class="page-head"><div><p class="kicker">СОЦИАЛЬНЫЙ МОДУЛЬ</p><h2>Друзья и чат</h2><p>Уникальные имена, личные сообщения и общий огонёк: каждый день общения ++ к серии.</p></div><div class="head-meta"><span class="chip cyan">ВЫ: ' + esc(auth.username) + '</span><span class="chip amber">ДРУЗЕЙ ' + friends.length + '</span></div></div>' +
+      '<div class="social-grid"><section class="panel panel-pad social-list"><div class="panel-head"><h3>Участники</h3><span>' + users.length + '</span></div>' + (userButtons || '<div class="empty">Пока нет других аккаунтов.</div>') +
+      '<form class="social-form" data-form="social-add"><input name="friend" maxlength="24" placeholder="Имя друга" aria-label="Имя друга"><button class="btn" type="submit">Найти</button></form></section>' +
+      '<section class="panel panel-pad chat-panel"><div class="panel-head"><h3>' + (friendName ? esc(friendName) : 'Чат') + '</h3><span>LIVE</span></div>' +
+      '<div class="chat-log">' + (chatHtml || '<div class="empty">Сообщений пока нет.</div>') + '</div>' +
+      (friendName ? '<div class="hero-actions"><button class="btn primary" type="button" data-act="social-flame" data-friend="' + esc(friendName) + '">Зажечь огонёк 🔥</button></div><form class="social-form" data-form="social-message"><input name="message" maxlength="500" placeholder="Написать сообщение" aria-label="Сообщение"><button class="btn primary" type="submit">Отправить</button></form>' : '') + '</section></div>';
+  }
+
+  function openAccount() {
+    if (auth.username && auth.session) {
+      openModal('<h2 id="modalTitle">Аккаунт</h2><p class="lead">Вы вошли как <b>' + esc(auth.username) + '</b>. Прогресс этого аккаунта хранится отдельно от гостевого.</p><div class="form-actions"><button class="btn primary" type="button" data-act="social">Друзья и чат</button><button class="btn danger" type="button" data-act="account-logout">Выйти</button></div>');
+      return;
+    }
+    openModal('<h2 id="modalTitle">Аккаунт</h2><p class="lead">Создай уникальный логин и пароль. Один и тот же логин не может занять другой игрок.</p><div class="field"><label for="authUsername">Логин</label><input id="authUsername" maxlength="24" autocomplete="username" placeholder="best"></div><div class="field"><label for="authPassword">Пароль</label><input id="authPassword" type="password" maxlength="64" autocomplete="current-password" placeholder="123"></div><div class="form-actions"><button class="btn primary" type="button" data-act="account-register">Создать</button><button class="btn" type="button" data-act="account-login">Войти</button></div><div class="modal-note">Пример: логин best и пароль 123. Если best уже занят, сервер не даст зарегистрировать его повторно.</div>');
+  }
+
+  async function submitAuth(mode) {
+    const usernameInput = $('#authUsername');
+    const passwordInput = $('#authPassword');
+    const username = usernameInput ? usernameInput.value.trim() : '';
+    const password = passwordInput ? passwordInput.value : '';
+    if (username.length < 3 || password.length < 3) { showToast('Логин и пароль от 3 символов', 'bad'); return; }
+    try {
+      saveState();
+      const payload = await apiRequest('/api/auth/' + (mode === 'register' ? 'register' : 'login'), { method:'POST', body:JSON.stringify({ username, password }) });
+      auth = { username: payload.username, session: payload.session };
+      saveAuth();
+      state = loadState();
+      state.name = payload.username;
+      state.onboarded = true;
+      ensureDaily(); ensureRaid(); ensureCode(); ensureFlame();
+      closeModal();
+      refresh();
+      showToast(mode === 'register' ? 'Аккаунт создан' : 'Вход выполнен', 'good');
+      syncSocial();
+    } catch (error) {
+      showToast(error.message, 'bad');
+    }
+  }
+
+  async function logoutAccount() {
+    try { await apiRequest('/api/auth/logout', { method:'POST' }); } catch (error) { /* ignore */ }
+    saveState();
+    auth = { username:'', session:'' };
+    saveAuth();
+    state = loadState();
+    ensureDaily(); ensureRaid(); ensureCode(); ensureFlame();
+    closeModal();
+    refresh();
+    showToast('Вы вышли из аккаунта', 'good');
+  }
+
+  async function socialFlame(friend) {
+    if (!friend) return;
+    try {
+      const payload = await apiRequest('/api/social/flame', { method:'POST', body:JSON.stringify({ friend }) });
+      showToast(payload.already ? 'Огонёк уже зажжён сегодня' : 'Огонёк зажжён: ' + payload.count, 'good');
+      await syncSocial();
+    } catch (error) { showToast(error.message, 'bad'); }
+  }
+
+  async function socialMessage(friend, text) {
+    if (!friend || !text.trim()) return;
+    try {
+      await apiRequest('/api/social/message', { method:'POST', body:JSON.stringify({ friend, text:text.trim() }) });
+      await syncSocial();
+    } catch (error) { showToast(error.message, 'bad'); }
+  }
+
+  async function syncSocial() {
+    if (!auth.username || !auth.session) return false;
+    try {
+      const payload = await apiRequest('/api/social/state');
+      social = { users: payload.users || [], friends: payload.friends || [], chats: payload.chats || {} };
+      saveSocialCache();
+      if (ui.view === 'social') renderView('social');
+      return true;
+    } catch (error) {
+      showToast('Не удалось обновить друзей: ' + error.message, 'bad');
+      return false;
     }
   }
 
@@ -2065,18 +2177,56 @@
     return (state.passXp || 0) >= tier.tier * PASS_STEP;
   }
 
+  function ensureLangData() {
+    if (LANG_DATA.loaded || LANG_DATA.loading) return LANG_DATA.loading || Promise.resolve();
+    LANG_DATA.loading = fetch(WORDS_URL)
+      .then((response) => {
+        if (!response.ok) throw new Error('language words unavailable');
+        return response.json();
+      })
+      .then((payload) => {
+        if (!payload || typeof payload !== 'object') return;
+        LANG_DATA.words = payload;
+        Object.keys(DECKS).forEach((key) => {
+          const rows = payload[key];
+          if (!Array.isArray(rows)) return;
+          DECKS[key].words = rows.map((row) => ({
+            l: row[3],
+            word: row[0],
+            translation: row[1],
+            example: row[2],
+            roman: row[4] || ''
+          }));
+        });
+        LANG_DATA.loaded = true;
+        if (ui.view === 'learn') renderView('learn');
+      })
+      .catch(() => {
+        Object.keys(DECKS).forEach((key) => {
+          if (DECKS[key].words.length) return;
+          const fallback = DEFAULT_DECK_WORDS[key] || DEFAULT_DECK_WORDS.en;
+          DECKS[key].words = fallback.map((row, index) => ({ l: index < 2 ? 'beginner' : 'intermediate', word: row[0], translation: row[1], example: row[2], roman: '' }));
+        });
+        LANG_DATA.loaded = true;
+        if (ui.view === 'learn') renderView('learn');
+      });
+    return LANG_DATA.loading;
+  }
+
   function wordsFor(deckKey, level) {
     const deck = DECKS[deckKey] || DECKS.en;
-    return deck.words.filter((w) => w.l === level);
+    let list = deck.words.filter((w) => w.l === level);
+    if (!list.length) list = deck.words;
+    return list;
   }
 
   function todayWord() {
     const deckKey = state.learn && DECKS[state.learn.lang] ? state.learn.lang : ui.deck;
     const level = state.learn && LEVEL_LABELS[state.learn.level] ? state.learn.level : 'beginner';
-    const deck = DECKS[deckKey] || DECKS.en;
-    const pool = wordsFor(deckKey, level);
-    const list = pool.length ? pool : deck.words;
-    const index = hashStr(todayKey() + deckKey + level) % list.length;
+    const pool = wordsFor(deckKey, level).filter((item) => !state.wordsKnown.includes(deckKey + ':' + item.word));
+    const list = pool.length ? pool : wordsFor(deckKey, level);
+    if (!list.length) return { word:'—', translation:'—', example:'Слова загружаются…', roman:'' };
+    const index = hashStr(todayKey() + deckKey + level + (ui.wordPage || 0) + state.wordsKnown.length) % list.length;
     return list[index];
   }
 
@@ -2148,6 +2298,7 @@
     if (target === 'shop') renderShop();
     if (target === 'fighter') renderFighter();
     if (target === 'pass') renderPass();
+    if (target === 'social') renderSocial();
   }
 
   function refresh() {
@@ -2158,7 +2309,7 @@
   }
 
   function switchView(view) {
-    const allowed = ['hub', 'train', 'learn', 'boss', 'raid', 'habits', 'shop', 'fighter', 'pass'];
+    const allowed = ['hub', 'train', 'learn', 'boss', 'raid', 'habits', 'shop', 'fighter', 'pass', 'social'];
     if (!allowed.includes(view)) view = 'hub';
     ui.view = view;
     renderHeader();
@@ -2287,7 +2438,7 @@
   function renderLearn() {
     ensureDaily();
     ensureCode();
-    const tabs = '<div class="tabs"><button class="tab ' + (ui.learnTab === 'code' ? 'active' : '') + '" type="button" data-act="learn-tab" data-tab="code">Код и задачи</button><button class="tab ' + (ui.learnTab === 'lang' ? 'active' : '') + '" type="button" data-act="learn-tab" data-tab="lang">Языки</button></div>';
+    const tabs = '<div class="tabs"><button class="tab ' + (ui.learnTab === 'code' ? 'active' : '') + '" type="button" data-act="learn-tab" data-tab="code">Код и задачи</button><button class="tab ' + (ui.learnTab === 'lang' ? 'active' : '') + '" type="button" data-act="learn-tab" data-tab="lang">Языки общения</button></div>';
     if (ui.learnTab === 'lang') {
       const deckKey = state.learn && DECKS[state.learn.lang] ? state.learn.lang : ui.deck;
       const level = state.learn && LEVEL_LABELS[state.learn.level] ? state.learn.level : 'beginner';
@@ -2297,26 +2448,38 @@
       const deck = DECKS[deckKey];
       const word = todayWord();
       const known = state.wordsKnown.includes(deckKey + ':' + word.word);
-      const deckButtons = Object.keys(DECKS).map((key) => '<button class="deck ' + (deckKey === key ? 'active' : '') + '" type="button" data-act="deck-select" data-deck="' + key + '">' + DECKS[key].code + ' · ' + DECKS[key].name + '</button>').join('');
+      const deckButtons = Object.keys(DECKS).map((key) => '<button class="deck ' + (deckKey === key ? 'active' : '') + '" type="button" data-act="deck-select" data-deck="' + key + '">' + DECKS[key].code + ' · ' + DECKS[key].name + ' · ' + formatNumber(DECKS[key].words.length) + '</button>').join('');
       const levelButtons = Object.keys(LEVEL_LABELS).map((key) => '<button class="tab ' + (level === key ? 'active' : '') + '" type="button" data-act="lang-level" data-level="' + key + '">' + LEVEL_LABELS[key] + '</button>').join('');
       const pool = wordsFor(deckKey, level);
-      const vocab = pool.map((item) => {
+      const knownInDeck = pool.filter((item) => state.wordsKnown.includes(deckKey + ':' + item.word)).length;
+      const pageSize = 36;
+      ui.wordPage = clamp(Number(ui.wordPage) || 0, 0, Math.max(0, Math.ceil(pool.length / pageSize) - 1));
+      const pageItems = pool.slice(ui.wordPage * pageSize, (ui.wordPage + 1) * pageSize);
+      const vocab = pageItems.map((item) => {
         const isKnown = state.wordsKnown.includes(deckKey + ':' + item.word);
-        return '<button class="vocab-item ' + (isKnown ? 'known' : '') + '" type="button" data-act="know-word" data-deck="' + deckKey + '" data-word="' + esc(item.word) + '"><b>' + esc(item.word) + '</b><span>' + (isKnown ? 'изучено' : 'открыть') + '</span></button>';
+        return '<button class="vocab-item ' + (isKnown ? 'known' : '') + '" type="button" data-act="know-word" data-deck="' + deckKey + '" data-word="' + esc(item.word) + '"><b>' + esc(item.word) + '</b><span>' + (isKnown ? 'изучено' : esc(item.translation)) + '</span>' + (item.roman ? '<small>' + esc(item.roman) + '</small>' : '') + '</button>';
       }).join('');
-      $('#view-learn').innerHTML = '<div class="page-head"><div><p class="kicker">ЯЗЫКОВОЙ МОДУЛЬ</p><h2>Знания</h2><p>Выбери язык и уровень: новичок, средний или продвинутый. Слова меняются по дню и уровню.</p></div>' +
+      const pages = Math.max(1, Math.ceil(pool.length / pageSize));
+      const pageButtons = pages > 1 ? '<div class="deck-list" style="margin-top:12px"><button class="deck" type="button" data-act="word-page" data-page="' + (ui.wordPage - 1) + '" ' + (ui.wordPage === 0 ? 'disabled' : '') + '>←</button><span class="chip">' + (ui.wordPage + 1) + ' / ' + pages + '</span><button class="deck" type="button" data-act="word-page" data-page="' + (ui.wordPage + 1) + '" ' + (ui.wordPage === pages - 1 ? 'disabled' : '') + '>→</button></div>' : '';
+      const story = buildStory(deckKey, level);
+      $('#view-learn').innerHTML = '<div class="page-head"><div><p class="kicker">ЯЗЫКОВОЙ МОДУЛЬ · ОБЩЕНИЕ</p><h2>Знания</h2><p>5000 слов на каждый язык, тексты по выученным словам, перевод и квиз с честными наградами. Очки даются только за новое слово и правильный ответ без подсказки.</p></div>' +
         '<div class="head-meta"><span class="chip amber">СЛОВ ИЗУЧЕНО ' + state.stats.words + '</span><span class="chip cyan">ЯЗЫК ' + state.attrs.lang + '</span></div></div>' +
         tabs +
         '<div class="deck-list" style="margin:10px 0 8px">' + deckButtons + '</div>' +
         '<div class="tabs" style="margin:0 0 14px">' + levelButtons + '</div>' +
         '<div class="lang-hero"><section class="lang-card"><p class="kicker">СЛОВО ДНЯ · ' + deck.code + ' · ' + LEVEL_LABELS[level] + '</p><div class="word">' + esc(word.word) + '</div>' +
+        (word.roman ? '<div class="example">' + esc(word.roman) + '</div>' : '') +
         '<div class="translation">' + (ui.langReveal ? esc(word.translation) : '••••••') + '</div>' +
         '<div class="example">' + (ui.langReveal ? esc(word.example) : 'Открой перевод, произнеси слово вслух и составь свою фразу.') + '</div>' +
         '<div class="hero-actions"><button class="btn" type="button" data-act="reveal-word">' + (ui.langReveal ? 'Скрыть перевод' : 'Показать перевод') + '</button>' +
         '<button class="btn primary" type="button" data-act="know-word" data-deck="' + deckKey + '" data-word="' + esc(word.word) + '" ' + (known ? 'disabled' : '') + '>' + (known ? 'Слово изучено' : 'Знаю слово') + '</button>' +
         '<button class="btn violet" type="button" data-act="quiz-start">Мини-квиз</button></div></section>' +
-        '<section class="panel panel-pad"><div class="panel-head" style="padding:0"><h3>Колода ' + deck.code + ' · ' + LEVEL_LABELS[level] + '</h3><span>' + pool.length + ' СЛОВ</span></div>' +
-        '<div class="vocab">' + vocab + '</div><div class="note">За новое слово: XP и +2 монеты. Выбирай любой язык и уровень — прогресс сохраняется.</div></section></div>';
+        '<section class="panel panel-pad"><div class="panel-head" style="padding:0"><h3>Текст по твоим словам · ' + deck.code + '</h3><span>' + story.known + ' ИЗ ' + story.words.length + '</span></div>' +
+        '<div class="story-text">' + story.body + '</div>' +
+        '<div class="hero-actions"><button class="btn" type="button" data-act="story-reveal">' + (ui.storyReveal ? 'Скрыть перевод текста' : 'Показать перевод текста') + '</button><button class="btn violet" type="button" data-act="story-quiz">Вопросы по тексту</button></div>' +
+        (ui.storyReveal ? '<div class="note">' + esc(story.translation) + '</div>' : '') + '</section></div>' +
+        '<section class="panel panel-pad" style="margin-top:16px"><div class="panel-head" style="padding:0"><h3>Колода ' + deck.code + ' · ' + LEVEL_LABELS[level] + '</h3><span>' + formatNumber(pool.length) + ' СЛОВ · ' + formatNumber(knownInDeck) + ' ИЗУЧЕНО</span></div>' +
+        '<div class="vocab">' + vocab + '</div>' + pageButtons + '<div class="note">За новое слово: XP и +2 монеты. Повторное нажатие и подсмотренный ответ очков не дают.</div></section>';
       return;
     }
 
@@ -2356,6 +2519,24 @@
       '<div class="note">Сложность: задачи 1-150 лёгкие, 151-350 средние, 351-500 сложные. Первые 20 уровней даются легко, дальше XP-требования резко растут. Задачи можно решать повторно, но награда за задачу выдаётся один раз.</div>';
   }
 
+  function maskedExample(item) {
+    const example = String(item.example || '');
+    const separator = ' — ';
+    const index = example.indexOf(separator);
+    if (index < 0) return example;
+    return example.slice(0, index + separator.length) + (ui.storyReveal ? example.slice(index + separator.length) : '•••');
+  }
+
+  function buildStory(deckKey, level) {
+    const pool = wordsFor(deckKey, level);
+    const known = pool.filter((item) => state.wordsKnown.includes(deckKey + ':' + item.word));
+    const source = known.length >= 4 ? known : pool.slice(0, 8);
+    const picked = shuffled(source).slice(0, 8);
+    const title = picked.map((item) => item.word).join(' · ') || '—';
+    const body = picked.map((item) => '<p><b>' + esc(item.word) + '</b> ' + esc(maskedExample(item)) + (item.roman ? ' <small>' + esc(item.roman) + '</small>' : '') + '</p>').join('');
+    const translation = picked.map((item) => item.word + ' — ' + item.translation).join(' · ');
+    return { words: source, known: known.length, title, body, translation };
+  }
   function renderBoss() {
     const defeated = BOSSES.filter((boss) => bossDefeated(boss.id)).length;
     const next = currentBoss();
@@ -3555,14 +3736,47 @@
     const challenge = getTaskById(id);
     if (!challenge) return;
     ui.challenge = id;
+    ui.challengeSolutionShown = Boolean(hintsShown[id]);
     const already = challengeDoneToday(id);
     const detail = (challenge.tests ? 'Название функции: ' + challenge.fnName + '. Результат проверяется автоматическими тестами.' : 'Задача проверяется по ключевым конструкциям.') + (already ? ' Награда за сегодня уже получена, но можно решать повторно.' : '');
     openModal('<h2 id="modalTitle">' + esc(challenge.title) + '</h2><p class="lead">' + esc(challenge.desc) + '</p>' +
       '<div class="challenge-meta"><span class="chip violet">' + challenge.lang + '</span><span class="chip cyan">+' + challenge.xp + ' XP</span><span class="chip">' + esc(challenge.task || 'Проверка конструкции') + '</span></div>' +
       '<div class="code-wrap"><label for="codeAnswer">Твой код</label><textarea class="code-editor" id="codeAnswer" spellcheck="false">' + esc(challenge.starter) + '</textarea></div>' +
       '<div class="hint-box">' + esc(detail) + '</div>' +
-      '<div class="form-actions"><button class="btn primary" id="runChallengeBtn" type="button" data-act="run-challenge">Проверить</button></div>' +
+      '<div class="form-actions"><button class="btn primary" id="runChallengeBtn" type="button" data-act="run-challenge">Проверить</button><button class="btn" type="button" data-act="challenge-solution">Показать ответ без очков</button></div>' +
       '<div class="code-result" id="codeResult"></div>');
+  }
+
+  function challengeSolution() {
+    const challenge = getTaskById(ui.challenge);
+    if (!challenge) return;
+    ui.challengeSolutionShown = true;
+    hintsShown[challenge.id] = true;
+    saveHints(hintsShown);
+    const root = $('#codeResult');
+    if (root) root.innerHTML = '<p class="bad">Ответ показан. Если решишь задачу после подсказки, XP и монеты не будут начислены.</p><pre>' + esc(buildChallengeSolution(challenge)) + '</pre>';
+  }
+
+  function buildChallengeSolution(challenge) {
+    if (challenge.solution) return challenge.solution;
+    if (challenge.fnName) {
+      const tests = challenge.tests || [];
+      const first = tests[0] || {};
+      const args = Array.isArray(first.args) ? first.args : [];
+      const expected = first.expected;
+      const snippets = {
+        double: 'function double(n) {\n  return n * 2;\n}',
+        maxOf: 'function maxOf(a, b) {\n  return a > b ? a : b;\n}',
+        isEven: 'function isEven(n) {\n  return n % 2 === 0;\n}',
+        countItems: 'function countItems(arr) {\n  return arr.length;\n}',
+        sumArray: 'function sumArray(arr) {\n  return arr.reduce(function (sum, n) { return sum + n; }, 0);\n}',
+        palindrome: 'function isPalindrome(text) {\n  return text === text.split("").reverse().join("");\n}',
+        factorial: 'function factorial(n) {\n  let result = 1;\n  for (let i = 2; i <= n; i += 1) result *= i;\n  return result;\n}',
+        countVowels: 'function countVowels(text) {\n  return (text.toLowerCase().match(/[aeiou]/g) || []).length;\n}'
+      };
+      return snippets[challenge.fnName] || '// Решение зависит от условия: ' + challenge.desc;
+    }
+    return String(challenge.starter || '').replace(/return false;/, 'return true;').replace(/return 0;/, 'return 1;').trimEnd();
   }
 
   function renderChallengeResult(ok, errors, details) {
@@ -3582,6 +3796,15 @@
 
   function completeChallenge(challenge) {
     ensureCode();
+    if (ui.challengeSolutionShown || hintsShown[challenge.id]) {
+      showToast('Ответ был показан — XP и монеты не начислены', 'bad');
+      addLog('Задача «' + challenge.title + '» решена после подсказки, без награды.');
+      touchDay();
+      saveState();
+      renderHeader();
+      renderView(ui.view);
+      return true;
+    }
     const firstEver = !state.code.solved[challenge.id];
     if (firstEver) {
       state.code.solved[challenge.id] = true;
@@ -3702,17 +3925,25 @@
     refresh();
   }
 
-  function startQuiz() {
+  function startQuiz(storyQuestions) {
     const deckKey = ui.deck;
     const deck = DECKS[deckKey];
-    const pool = shuffled(deck.words).slice(0, 5);
+    const level = state.learn && LEVEL_LABELS[state.learn.level] ? state.learn.level : 'beginner';
+    const known = wordsFor(deckKey, level).filter((item) => state.wordsKnown.includes(deckKey + ':' + item.word));
+    const pool = storyQuestions && known.length >= 3
+      ? shuffled(known).slice(0, 5)
+      : shuffled(wordsFor(deckKey, level)).slice(0, 5);
     const questions = pool.map((item) => {
-      const wrong = shuffled(deck.words.filter((entry) => entry.word !== item.word)).slice(0, 3).map((entry) => entry.translation);
+      const wrong = shuffled(deck.words.filter((entry) => entry.word !== item.word && entry.translation !== item.translation)).slice(0, 3).map((entry) => entry.translation);
       return {
         word: item.word,
         answer: item.translation,
         example: item.example,
-        options: shuffled([item.translation].concat(wrong))
+        roman: item.roman || '',
+        options: shuffled([item.translation].concat(wrong)),
+        revealed: false,
+        blocked: false,
+        rewardable: !state.wordsKnown.includes(deckKey + ':' + item.word)
       };
     });
     ui.quiz = {
@@ -3723,7 +3954,8 @@
       answered: false,
       selected: null,
       correctWords: [],
-      finished: false
+      finished: false,
+      story: Boolean(storyQuestions)
     };
     renderQuizModal();
   }
@@ -3733,9 +3965,10 @@
     if (!quiz) return;
     const deck = DECKS[quiz.deck];
     if (quiz.finished) {
+      const noXp = quiz.correctWords.length === 0;
       openModal('<h2 id="modalTitle">Квиз завершён</h2><p class="lead">' + deck.name + ' · результат ' + quiz.score + ' из ' + quiz.questions.length + '.</p>' +
-        '<div class="summary-strip"><div class="summary-card"><span>ПРАВИЛЬНО</span><b>' + quiz.score + '</b></div><div class="summary-card"><span>ОПЫТ</span><b>+' + (30 + quiz.score * 12) + '</b></div><div class="summary-card"><span>НОВЫХ СЛОВ</span><b>' + (quiz.newWords || 0) + '</b></div><div class="summary-card"><span>ВСЕГО СЛОВ</span><b>' + state.stats.words + '</b></div></div>' +
-        '<p class="lead">Повторение закрепляет слова. Вернись завтра, чтобы продолжить.</p><div class="form-actions"><button class="btn primary" type="button" data-act="close-modal">Закрыть</button></div>');
+        '<div class="summary-strip"><div class="summary-card"><span>ПРАВИЛЬНО</span><b>' + quiz.score + '</b></div><div class="summary-card"><span>ОПЫТ</span><b>' + (noXp ? '0 · без награды' : '+' + (30 + quiz.correctWords.length * 12)) + '</b></div><div class="summary-card"><span>НОВЫХ СЛОВ</span><b>' + (quiz.newWords || 0) + '</b></div><div class="summary-card"><span>ВСЕГО СЛОВ</span><b>' + state.stats.words + '</b></div></div>' +
+        '<p class="lead">Очки начисляются только за правильные ответы без подсказки. Подсмотренный или повторный ответ награды не даёт.</p><div class="form-actions"><button class="btn primary" type="button" data-act="close-modal">Закрыть</button></div>');
       return;
     }
     const question = quiz.questions[quiz.index];
@@ -3747,13 +3980,15 @@
       }
       return '<button class="' + cls + '" type="button" data-act="quiz-answer" data-index="' + index + '" ' + (quiz.answered ? 'disabled' : '') + '>' + esc(option) + '</button>';
     }).join('');
+    const correct = quiz.selected === question.options.indexOf(question.answer);
     const feedback = quiz.answered
-      ? '<div class="battle-feedback ' + (quiz.selected === question.options.indexOf(question.answer) ? 'good' : 'bad') + '">' + (quiz.selected === question.options.indexOf(question.answer) ? 'Верно. ' : 'Правильный перевод: ' + esc(question.answer) + '. ') + esc(question.example) + '</div>'
-      : '';
-    openModal('<h2 id="modalTitle">Мини-квиз · ' + deck.code + '</h2><p class="lead">Выбери правильный перевод. За правильные ответы дают опыт и закрепляют слова.</p>' +
+      ? '<div class="battle-feedback ' + (correct && !question.revealed ? 'good' : 'bad') + '">' + (question.revealed ? 'Ответ был показан, очки не начисляются. ' : correct ? 'Верно. ' : 'Правильный перевод: ' + esc(question.answer) + '. ') + esc(question.example) + '</div>'
+      : (question.revealed ? '<div class="battle-feedback bad">Правильный ответ: ' + esc(question.answer) + '. После подсказки очков не будет.</div>' : '');
+    if (question.revealed && !quiz.answered) question.answered = false;
+    openModal('<h2 id="modalTitle">Мини-квиз · ' + deck.code + (quiz.story ? ' · по тексту' : '') + '</h2><p class="lead">Выбери правильный перевод. Если не знаешь — открой ответ без награды.</p>' +
       '<div class="quiz-progress">ВОПРОС ' + (quiz.index + 1) + ' / ' + quiz.questions.length + ' · ОЧКИ ' + quiz.score + '</div>' +
-      '<div class="quiz-question">' + esc(question.word) + '</div><div class="quiz-options">' + options + '</div>' + feedback +
-      '<div class="form-actions">' + (quiz.answered ? '<button class="btn primary" type="button" data-act="quiz-next">' + (quiz.index === quiz.questions.length - 1 ? 'Завершить' : 'Дальше') + '</button>' : '') + '<button class="btn ghost" type="button" data-act="close-modal">Выйти</button></div>');
+      '<div class="quiz-question">' + esc(question.word) + (question.roman ? '<small>' + esc(question.roman) + '</small>' : '') + '</div><div class="quiz-options">' + options + '</div>' + feedback +
+      '<div class="form-actions">' + (!quiz.answered ? '<button class="btn" type="button" data-act="quiz-reveal">Показать ответ без очков</button>' : '<button class="btn primary" type="button" data-act="quiz-next">' + (quiz.index === quiz.questions.length - 1 ? 'Завершить' : 'Дальше') + '</button>') + '<button class="btn ghost" type="button" data-act="close-modal">Выйти</button></div>');
   }
 
   function answerQuiz(index) {
@@ -3763,9 +3998,20 @@
     quiz.selected = index;
     quiz.answered = true;
     if (question.options[index] === question.answer) {
-      quiz.score += 1;
-      if (!quiz.correctWords.includes(question.word)) quiz.correctWords.push(question.word);
+      if (!question.revealed) {
+        quiz.score += 1;
+        if (question.rewardable && !quiz.correctWords.includes(question.word)) quiz.correctWords.push(question.word);
+      } else {
+        question.blocked = true;
+      }
     }
+    renderQuizModal();
+  }
+
+  function revealQuiz() {
+    const quiz = ui.quiz;
+    if (!quiz || quiz.finished || quiz.answered) return;
+    quiz.questions[quiz.index].revealed = true;
     renderQuizModal();
   }
 
@@ -3788,20 +4034,23 @@
     quiz.finished = true;
     touchDay();
     let newWords = 0;
-    quiz.correctWords.forEach((word) => {
-      if (markWord(quiz.deck, word, { silent: true })) newWords += 1;
-    });
+    let gain = 0;
+    if (quiz.correctWords.length) {
+      gain = 30 + quiz.correctWords.length * 12;
+      quiz.correctWords.forEach((word) => {
+        if (markWord(quiz.deck, word, { silent: true })) newWords += 1;
+      });
+    }
     quiz.newWords = newWords;
-    const xp = 30 + quiz.score * 12;
-    addLog('Квиз ' + DECKS[quiz.deck].code + ': ' + quiz.score + ' / ' + quiz.questions.length + '. +' + xp + ' XP.');
-    gainXp(xp, 'Языковой квиз');
+    quiz.gain = gain;
+    addLog('Квиз ' + DECKS[quiz.deck].code + ': ' + quiz.score + ' / ' + quiz.questions.length + (gain ? '. +' + gain + ' XP.' : '. Награда не выдана: были подсказки или слова уже изучены.'));
+    if (gain) gainXp(gain, 'Языковой квиз');
     checkAchievements();
     saveState();
     renderHeader();
     renderView(ui.view);
     renderQuizModal();
   }
-
   function bossForPlayer(boss) {
     const hero = activeFighter();
     const evil = hero.align === 'bad';
@@ -3853,7 +4102,9 @@
       cam: ui.battleView === 'first' ? 'first' : 'third',
       lastTs: 0,
       scene3d: null,
-      hudTick: 0
+      hudTick: 0,
+      combo: 0,
+      comboT: 0
     };
     touchDay();
     addLog((firstClear ? 'Начался бой' : 'Начался повторный бой') + ': «' + boss.name + '».');
@@ -3900,7 +4151,8 @@
       if (bossBar) bossBar.style.width = bossPct + '%';
       if (pBar) pBar.style.width = playerPct + '%';
       const fb = $('#battleFeedback');
-      if (fb) fb.innerHTML = battle.feedback ? '<div class="battle-feedback ' + esc(battle.feedbackType||'') + '">' + esc(battle.feedback) + '</div>' : '';
+      const comboLine = (!battle.over && battle.combo>1) ? '<div class="battle-feedback">Комбо x' + battle.combo + ' · урон усилен</div>' : '';
+      if (fb) fb.innerHTML = (battle.feedback ? '<div class="battle-feedback ' + esc(battle.feedbackType||'') + '">' + esc(battle.feedback) + '</div>' : '') + comboLine;
       const log = $('#battleLog');
       if (log) log.innerHTML = (battle.log||[]).slice(0,6).map((line) => '<li>' + esc(line) + '</li>').join('');
       if (battle.over) { renderBattleModal(true); }
@@ -4050,7 +4302,7 @@
         ring.rotation.x = -Math.PI/2; ring.position.y = 0.01; scene.add(ring);
         let model;
         if (gltf && f.modelUrl !== 'shadow') { model = SkeletonUtils.clone(gltf.scene); prepareAnimatedModel(THREE, model, gltf, 1.8*(f.modelScale||1)); tintModel(model, f, THREE); }
-        else { model = makeShadowFighter(THREE, { color:f.color, dark:f.skinColor || '#11151d', weapon:f.weapon || 'blade' }).root; }
+        else { model = makeShadowFighter(THREE, { color:f.color, dark:f.skinColor || '#11151d', skin2Color:f.skin2Color, bodyColor:f.bodyColor, weapon:f.weapon || 'blade', outfit:f.outfit||f.id, id:f.id }).root; }
         scene.add(model);
         renderer.render(scene, camera);
         skin.snapshot = renderer.domElement.toDataURL('image/png');
@@ -4155,7 +4407,7 @@
       });
     }
   }
-  function sf2Hit(a, d, range, dmg, b, kind) {
+  function sf2Hit(a, d, range, dmg, b, kind, crit) {
     if (d.hit > 0) return false;
     const dx = (d.x - a.x);
     const facing = a.dir >= 0 ? 1 : -1;
@@ -4163,15 +4415,16 @@
     const closeY = Math.abs((a.y||0) - (d.y||0)) < 90;
     if (!inFront || !closeY) return false;
     const blocked = d.guard && ((d.dir > 0 && dx < 0) || (d.dir < 0 && dx > 0));
-    const real = blocked ? Math.max(1, Math.floor(dmg * 0.25)) : dmg;
+    const real = blocked ? Math.max(1, Math.floor(dmg * 0.25)) : Math.floor(dmg);
     d.hp = Math.max(0, d.hp - real);
     d.hit = blocked ? 0.18 : 0.28;
-    d.vx = facing * (blocked ? 120 : 320);
-    d.vy = blocked ? -80 : -180;
+    d.vx = facing * (blocked ? 120 : (crit?420:320));
+    d.vy = blocked ? -80 : (crit?-260:-180);
     d.pose = blocked ? 'block' : 'hit';
     d.poseT = blocked ? 0.2 : 0.35;
-    b.shake = blocked ? 4 : 10;
-    b.fx.push({x: (a.x + d.x)/2 + facing*30, y: b.groundY - 90 + (Math.random()*30-15), t:0.2, kind: blocked?'block':'hit'});
+    b.shake = blocked ? 4 : (crit ? 16 : 10);
+    b.fx.push({x: (a.x + d.x)/2 + facing*30, y: b.groundY - 90 + (Math.random()*30-15), t: crit?0.28:0.2, kind: blocked?'block':(crit?'crit':'hit')});
+    if (crit && !blocked) b.fx.push({x:(a.x+d.x)/2+facing*20, y:b.groundY-130, t:0.35, kind:'crit'});
     return true;
   }
 
@@ -4199,8 +4452,11 @@
     if (p.hit > 0) p.hit -= dt;
     if (p.poseT > 0) p.poseT -= dt;
     const pDmgBase = 12 + (state.attrs.str||0)*1.6 + (state.attrs.code||0)*0.5;
-    if (b._wantPunch && p.cd <= 0) { p.pose='punch'; p.poseT=0.22; p.cd=0.28; b._wantPunch=false; sf2Hit(p,e,145*sc, pDmgBase, b,'punch'); battleLog(b,'Ты ударил кулаком.'); }
-    if (b._wantKick && p.cd <= 0) { p.pose='kick'; p.poseT=0.28; p.cd=0.36; b._wantKick=false; sf2Hit(p,e,165*sc, pDmgBase+6, b,'kick'); battleLog(b,'Ты ударил ногой.'); }
+    const w = (s.playerSkin && s.playerSkin.weapon) || 'fist';
+    const wpn = {katana:{p:1.15,k:1.0,r:1.1}, psi:{p:1.1,k:1.1,r:1.15}, gauntlet:{p:1.35,k:1.0,r:0.95}, staff:{p:1.1,k:1.2,r:1.2}, scalpel:{p:1.25,k:0.95,r:0.95}, blade:{p:1.2,k:1.05,r:1.05}, daggers:{p:1.3,k:1.0,r:0.95}, hammer:{p:1.35,k:1.25,r:1.15}, twinblade:{p:1.2,k:1.2,r:1.05}, orb:{p:1.1,k:1.15,r:1.25}, iceaxe:{p:1.25,k:1.15,r:1.05}, scythe:{p:1.3,k:1.2,r:1.2}, spear:{p:1.15,k:1.25,r:1.35}, karambit:{p:1.4,k:1.0,r:0.9}, shotgun:{p:1.45,k:1.1,r:1.1}, rifle:{p:1.2,k:1.1,r:1.45}}[w] || {p:1,k:1,r:1};
+    const comboBonus = 1 + Math.min((b.combo||0)*0.04, 0.4);
+    if (b._wantPunch && p.cd <= 0) { p.pose='punch'; p.poseT=0.22; p.cd=0.28; b._wantPunch=false; const crit = Math.random() < (0.08 + (state.attrs.dis||0)*0.005); const dmg = Math.floor((pDmgBase * wpn.p * comboBonus) * (crit?1.7:1)); const hit = sf2Hit(p,e, (145*wpn.r)*sc, dmg, b,'punch', crit); if(hit){ b.combo=(b.combo||0)+1; b.comboT=1.4; battleLog(b,(crit?'КРИТ! ':'')+'Удар рукой ('+w+'). Комбо x'+b.combo+'.'); } else { b.combo=0; } }
+    if (b._wantKick && p.cd <= 0) { p.pose='kick'; p.poseT=0.28; p.cd=0.36; b._wantKick=false; const crit = Math.random() < (0.06 + (state.attrs.dis||0)*0.004); const dmg = Math.floor(((pDmgBase+6) * wpn.k * comboBonus) * (crit?1.7:1)); const hit = sf2Hit(p,e, (165*wpn.r)*sc, dmg, b,'kick', crit); if(hit){ b.combo=(b.combo||0)+1; b.comboT=1.4; battleLog(b,(crit?'КРИТ! ':'')+'Удар ногой. Комбо x'+b.combo+'.'); } else { b.combo=0; } }
     b._wantPunch = false; b._wantKick = false;
 
     // enemy AI
@@ -4236,6 +4492,7 @@
 
     b.playerHp = p.hp; b.bossHp = e.hp;
     b.shake = Math.max(0, b.shake - dt*30);
+    if (b.comboT > 0) { b.comboT -= dt; if (b.comboT <= 0) b.combo = 0; }
     b.fx.forEach(f=>f.t-=dt); b.fx = b.fx.filter(f=>f.t>0);
 
     drawBattle3D();
@@ -4373,6 +4630,53 @@
       ctx.strokeStyle='#9bb0c9'; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(25,-150+bob); ctx.lineTo(75,-45+bob); ctx.stroke();
       ctx.fillStyle=color; ctx.shadowColor=color; ctx.shadowBlur=16; ctx.beginPath(); ctx.arc(78,-40+bob,14,0,Math.PI*2); ctx.fill(); ctx.shadowBlur=0;
       ctx.strokeStyle=color; ctx.globalAlpha=0.6; ctx.beginPath(); ctx.arc(0,-205+bob,16,0,Math.PI*2); ctx.stroke(); ctx.globalAlpha=1;
+      ctx.fillStyle='rgba(120,170,255,.18)'; ctx.fillRect(-18,-150+bob,36,60);
+    } else if (weapon === 'iceaxe' || fid === 'frost') {
+      ctx.strokeStyle='#cfe8ff'; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(28,-135+bob); ctx.lineTo(92,-72+bob); ctx.stroke();
+      ctx.fillStyle='#bfe6ff'; ctx.fillRect(78,-92+bob,24,16); ctx.fillStyle=color; ctx.globalAlpha=0.8; ctx.fillRect(84,-88+bob,12,8); ctx.globalAlpha=1;
+      ctx.strokeStyle=color; ctx.beginPath(); ctx.moveTo(-30,-186+bob); ctx.lineTo(30,-186+bob); ctx.stroke();
+    } else if (weapon === 'scythe' || fid === 'reaper') {
+      ctx.strokeStyle='#8a8f7a'; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(20,-150+bob); ctx.lineTo(92,-35+bob); ctx.stroke();
+      ctx.strokeStyle='#d6ff9a'; ctx.lineWidth=4; ctx.shadowColor=color; ctx.shadowBlur=10; ctx.beginPath(); ctx.arc(96,-78+bob,34,Math.PI*0.1,Math.PI*1.1); ctx.stroke(); ctx.shadowBlur=0;
+      ctx.strokeStyle=color; ctx.globalAlpha=0.6; ctx.beginPath(); ctx.arc(0,-168+bob,24,Math.PI,Math.PI*2); ctx.stroke(); ctx.globalAlpha=1;
+    } else if (weapon === 'spear' || fid === 'volt') {
+      ctx.strokeStyle='#cfd6df'; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(18,-160+bob); ctx.lineTo(102,-35+bob); ctx.stroke();
+      ctx.fillStyle=color; ctx.shadowColor=color; ctx.shadowBlur=12; ctx.beginPath(); ctx.moveTo(102,-35+bob); ctx.lineTo(126,-48+bob); ctx.lineTo(112,-18+bob); ctx.closePath(); ctx.fill(); ctx.shadowBlur=0;
+      ctx.strokeStyle=color; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(-10,-126+bob); ctx.lineTo(8,-140+bob); ctx.lineTo(2,-120+bob); ctx.lineTo(18,-134+bob); ctx.stroke();
+    } else if (weapon === 'karambit' || fid === 'phantom') {
+      ctx.strokeStyle='#d7dde6'; ctx.lineWidth=4; ctx.shadowColor=color; ctx.shadowBlur=8;
+      ctx.beginPath(); ctx.arc(72,-108+bob,16,Math.PI*0.2,Math.PI*1.4); ctx.stroke();
+      ctx.strokeStyle='#555'; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(58,-118+bob); ctx.lineTo(44,-132+bob); ctx.stroke(); ctx.shadowBlur=0;
+      ctx.fillStyle='rgba(180,160,255,.18)'; ctx.fillRect(-26,-152+bob,52,18);
+    } else if (weapon === 'shotgun' || fid === 'bulldog') {
+      ctx.strokeStyle='#7a8696'; ctx.lineWidth=7; ctx.beginPath(); ctx.moveTo(20,-128+bob); ctx.lineTo(112,-118+bob); ctx.stroke();
+      ctx.strokeStyle='#5a4a3a'; ctx.lineWidth=6; ctx.beginPath(); ctx.moveTo(10,-124+bob); ctx.lineTo(45,-128+bob); ctx.stroke();
+      ctx.fillStyle='#4d5663'; ctx.fillRect(90,-124+bob,22,10);
+    } else if (weapon === 'rifle' || fid === 'lynx') {
+      ctx.strokeStyle='#7f8a96'; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(10,-132+bob); ctx.lineTo(125,-122+bob); ctx.stroke();
+      ctx.strokeStyle='#6b4f62'; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(0,-128+bob); ctx.lineTo(30,-132+bob); ctx.stroke();
+      ctx.strokeStyle=color; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(70,-140+bob); ctx.lineTo(70,-126+bob); ctx.moveTo(64,-133+bob); ctx.lineTo(76,-133+bob); ctx.stroke();
+    }
+    // outfit body details (makes skins read different in 2D)
+    if (fighter) {
+      ctx.save(); ctx.strokeStyle = suit; ctx.fillStyle = suit; ctx.globalAlpha = 0.95;
+      if (fid==='ronin') { ctx.fillStyle='rgba(20,35,35,.9)'; ctx.fillRect(-28,-120+bob,18,62); ctx.strokeStyle=color; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(0,-188+bob,22,Math.PI,Math.PI*2); ctx.stroke(); }
+      else if (fid==='nova') { ctx.strokeStyle=color; ctx.lineWidth=3; ctx.strokeRect(-18,-178+bob,36,10); ctx.globalAlpha=0.25; ctx.fillStyle=color; ctx.beginPath(); ctx.arc(-45,-120+bob,22,0,Math.PI*2); ctx.fill(); }
+      else if (fid==='brick') { ctx.fillStyle='#3a3f48'; ctx.fillRect(-46,-154+bob,24,26); ctx.fillRect(22,-154+bob,24,26); ctx.fillRect(-30,-160+bob,60,20); }
+      else if (fid==='glitch') { ctx.fillStyle='#141b24'; ctx.beginPath(); ctx.moveTo(-24,-190+bob); ctx.lineTo(0,-210+bob); ctx.lineTo(24,-190+bob); ctx.closePath(); ctx.fill(); ctx.strokeStyle=color; ctx.lineWidth=2; ctx.strokeRect(-14,-176+bob,28,6); }
+      else if (fid==='mira') { ctx.fillStyle='#e8f7ef'; ctx.globalAlpha=0.8; ctx.fillRect(-30,-146+bob,60,26); ctx.fillStyle=color; ctx.fillRect(-4,-140+bob,8,14); ctx.fillRect(-10,-136+bob,20,6); }
+      else if (fid==='shade') { ctx.fillStyle='rgba(25,18,30,.9)'; ctx.beginPath(); ctx.moveTo(-30,-185+bob); ctx.lineTo(0,-210+bob); ctx.lineTo(30,-185+bob); ctx.lineTo(20,-90+bob); ctx.lineTo(-20,-90+bob); ctx.closePath(); ctx.fill(); }
+      else if (fid==='viper') { ctx.strokeStyle=color; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(0,-168+bob,20,0,Math.PI*2); ctx.stroke(); ctx.fillStyle='#2a3320'; ctx.fillRect(-34,-112+bob,10,26); ctx.fillRect(24,-112+bob,10,26); }
+      else if (fid==='titan') { ctx.fillStyle='#7a6a45'; ctx.fillRect(-44,-160+bob,88,34); ctx.fillStyle='#2e2a20'; ctx.fillRect(-26,-176+bob,52,10); }
+      else if (fid==='ember') { ctx.fillStyle='rgba(90,30,36,.85)'; ctx.beginPath(); ctx.moveTo(-24,-110+bob); ctx.lineTo(-40,-50+bob); ctx.lineTo(0,-70+bob); ctx.lineTo(40,-50+bob); ctx.lineTo(24,-110+bob); ctx.closePath(); ctx.fill(); }
+      else if (fid==='oracle') { ctx.fillStyle='rgba(35,55,85,.75)'; ctx.beginPath(); ctx.moveTo(-34,-150+bob); ctx.lineTo(0,-205+bob); ctx.lineTo(34,-150+bob); ctx.lineTo(24,-80+bob); ctx.lineTo(-24,-80+bob); ctx.closePath(); ctx.fill(); }
+      else if (fid==='frost') { ctx.fillStyle='rgba(170,220,255,.25)'; ctx.fillRect(-38,-158+bob,76,24); ctx.strokeStyle='#d8f2ff'; ctx.lineWidth=3; ctx.strokeRect(-20,-176+bob,40,10); }
+      else if (fid==='reaper') { ctx.fillStyle='#3a4228'; ctx.fillRect(-20,-150+bob,40,28); ctx.strokeStyle=color; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(-10,-170+bob,7,0,Math.PI*2); ctx.arc(10,-170+bob,7,0,Math.PI*2); ctx.stroke(); }
+      else if (fid==='volt') { ctx.strokeStyle=color; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(-6,-150+bob); ctx.lineTo(8,-138+bob); ctx.lineTo(0,-126+bob); ctx.lineTo(14,-114+bob); ctx.stroke(); ctx.strokeRect(-22,-180+bob,44,10); }
+      else if (fid==='phantom') { ctx.fillStyle='rgba(35,30,50,.95)'; ctx.fillRect(-28,-154+bob,56,30); ctx.fillStyle='#0f0f14'; ctx.fillRect(-18,-176+bob,36,8); ctx.strokeStyle=color; ctx.globalAlpha=0.4; ctx.lineWidth=2; ctx.strokeRect(-34,-146+bob,68,40); ctx.globalAlpha=1; ctx.fillStyle='#1a1822'; ctx.fillRect(-42,-112+bob,10,30); ctx.fillRect(32,-112+bob,10,30); }
+      else if (fid==='bulldog') { ctx.fillStyle='#55657a'; ctx.fillRect(-44,-162+bob,88,38); ctx.fillStyle='#2a3442'; ctx.fillRect(-28,-184+bob,56,14); ctx.strokeStyle='#8fb3ff'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(-18,-176+bob); ctx.lineTo(18,-176+bob); ctx.stroke(); ctx.fillStyle='#445066'; ctx.fillRect(-46,-150+bob,16,24); ctx.fillRect(30,-150+bob,16,24); }
+      else if (fid==='lynx') { ctx.fillStyle='rgba(90,45,75,.85)'; ctx.fillRect(-30,-150+bob,60,28); ctx.fillStyle='#d8c0cc'; ctx.globalAlpha=0.7; ctx.fillRect(-16,-170+bob,32,10); ctx.globalAlpha=1; ctx.strokeStyle=color; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(30,-188+bob); ctx.lineTo(52,-168+bob); ctx.stroke(); ctx.fillStyle='#3a2432'; ctx.fillRect(-10,-118+bob,20,45); }
+      ctx.restore();
     }
     if (hit) { ctx.fillStyle='rgba(255,80,80,.25)'; ctx.beginPath(); ctx.arc(0,-120+bob,60,0,Math.PI*2); ctx.fill(); }
     if (block) { ctx.strokeStyle='rgba(120,200,255,.7)'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(30,-120+bob,28,0,Math.PI*2); ctx.stroke(); }
@@ -4706,7 +5010,7 @@
 
   function resetSave() {
     if (!window.confirm('Сбросить весь прогресс? Это действие нельзя отменить.')) return;
-    localStorage.removeItem(SAVE_KEY);
+    localStorage.removeItem(currentSaveKey());
     state = defaultState();
     ensureDaily();
     ensureRaid();
@@ -4897,12 +5201,14 @@
     const suit2 = new THREE.Color(f.skin2Color || '#161c2b');
     const skin = new THREE.Color(f.bodyColor || '#d8b08a');
     const hair = new THREE.Color(f.hairColor || '#2a1e18');
-    const matSuit = new THREE.MeshPhysicalMaterial({ color: suit, metalness: 0.25, roughness: 0.55, clearcoat: 0.15 });
-    const matSuit2 = new THREE.MeshPhysicalMaterial({ color: suit2, metalness: 0.35, roughness: 0.45, clearcoat: 0.1 });
-    const matSkin = new THREE.MeshPhysicalMaterial({ color: skin, metalness: 0.05, roughness: 0.6, clearcoat: 0.05 });
+    const matSuit = new THREE.MeshPhysicalMaterial({ color: suit, metalness: 0.28, roughness: 0.52, clearcoat: 0.18 });
+    const matSuit2 = new THREE.MeshPhysicalMaterial({ color: suit2, metalness: 0.38, roughness: 0.42, clearcoat: 0.1 });
+    const matSkin = new THREE.MeshPhysicalMaterial({ color: skin, metalness: 0.04, roughness: 0.62, clearcoat: 0.05 });
     const matHair = new THREE.MeshStandardMaterial({ color: hair, metalness: 0.1, roughness: 0.85 });
-    const matGlow = new THREE.MeshStandardMaterial({ color: glow, emissive: glow, emissiveIntensity: 1.6, metalness: 0.2, roughness: 0.25 });
-    const matDark = new THREE.MeshStandardMaterial({ color: 0x111722, metalness: 0.5, roughness: 0.35 });
+    const matGlow = new THREE.MeshStandardMaterial({ color: glow, emissive: glow, emissiveIntensity: 1.7, metalness: 0.2, roughness: 0.22 });
+    const matDark = new THREE.MeshStandardMaterial({ color: 0x111722, metalness: 0.55, roughness: 0.32 });
+    const matMetal = new THREE.MeshStandardMaterial({ color: 0x8a96a8, metalness: 0.85, roughness: 0.22 });
+    const matCloth = new THREE.MeshStandardMaterial({ color: suit2, metalness: 0.05, roughness: 0.92 });
     const matEye = new THREE.MeshStandardMaterial({ color: 0xf4f7ff, metalness: 0.1, roughness: 0.2 });
     const matPupil = new THREE.MeshStandardMaterial({ color: 0x1a2230, metalness: 0.1, roughness: 0.3 });
 
@@ -4916,30 +5222,32 @@
     const cap = (r,len,mat,x,y,z,rx,ry,rz,sx,sy,sz) => add(new THREE.CapsuleGeometry(r,len,8,16), mat,x,y,z,rx,ry,rz,sx,sy,sz);
     const sph = (r,mat,x,y,z,sx,sy,sz) => add(new THREE.SphereGeometry(r,20,16), mat,x,y,z,0,0,0,sx,sy,sz);
     const box = (w,h,d,mat,x,y,z,rx,ry,rz) => add(new THREE.BoxGeometry(w,h,d), mat,x,y,z,rx,ry,rz);
+    const cyl = (rt,rb,h,mat,x,y,z,rx,ry,rz) => add(new THREE.CylinderGeometry(rt,rb,h,16),mat,x,y,z,rx,ry,rz);
 
-    // Torso
-    cap(0.28,0.42,matSuit, 0,1.62,0); // upper torso
-    cap(0.24,0.24,matSuit2,0,1.20,0); // lower torso
-    sph(0.30,matSuit2,0,1.05,0,1.15,0.75,1); // hips
-    box(0.62,0.10,0.34,matDark,0,1.02,0); // belt
-    box(0.10,0.08,0.06,matGlow,0,1.02,0.18); // belt buckle
-
-    // Chest/shoulder armor detail
-    sph(0.20,matSuit,-0.34,1.88,0,1,0.8,1);
-    sph(0.20,matSuit, 0.34,1.88,0,1,0.8,1);
-    box(0.18,0.42,0.06,matGlow,0,1.62,0.25,0,0,0); // chest core
-    box(0.10,0.28,0.03,matSuit2,0,1.62,0.29);
+    // Torso (tactical base)
+    cap(0.30,0.44,matSuit, 0,1.62,0);
+    cap(0.24,0.24,matSuit2,0,1.20,0);
+    sph(0.31,matSuit2,0,1.05,0,1.15,0.75,1);
+    box(0.64,0.12,0.36,matDark,0,1.02,0); // belt
+    box(0.12,0.08,0.07,matMetal,0,1.02,0.19); // buckle
+    // tactical vest base
+    box(0.56,0.46,0.18,matSuit2,0,1.58,0.16);
+    box(0.56,0.46,0.12,matSuit2,0,1.58,-0.14);
+    for (let i=0;i<3;i++) box(0.14,0.10,0.05,matDark,-0.16+i*0.16,1.42,0.27); // pouches
+    box(0.18,0.42,0.06,matGlow,0,1.62,0.28,0,0,0); // core
+    sph(0.22,matSuit,-0.36,1.88,0,1,0.85,1);
+    sph(0.22,matSuit, 0.36,1.88,0,1,0.85,1);
+    box(0.18,0.10,0.24,matDark,-0.36,1.96,0); // shoulder pad base
+    box(0.18,0.10,0.24,matDark, 0.36,1.96,0);
 
     // Neck + head
-    cap(0.10,0.10,matSkin,0,2.10,0);
+    cap(0.11,0.10,matSkin,0,2.10,0);
     const head = sph(0.27,matSkin,0,2.45,0.02,1,1.05,0.95);
-    // jaw
     sph(0.18,matSkin,0,2.28,0.08,1.05,0.6,1);
-    // hair/helmet
+    // base hair
     sph(0.285,matHair,0,2.52,-0.01,1,0.85,1);
     box(0.56,0.10,0.56,matSuit2,0,2.72,0);
     box(0.58,0.08,0.22,matSuit2,0,2.62,-0.18);
-    // ears
     sph(0.05,matSkin,-0.27,2.42,0.02,0.5,1,0.8);
     sph(0.05,matSkin, 0.27,2.42,0.02,0.5,1,0.8);
     // eyes
@@ -4947,9 +5255,8 @@
     sph(0.045,matEye, 0.10,2.48,0.24,1,0.7,0.5);
     sph(0.022,matPupil,-0.10,2.47,0.27);
     sph(0.022,matPupil, 0.10,2.47,0.27);
-    sph(0.015,new THREE.MeshStandardMaterial({color:glow,emissive:glow,emissiveIntensity:1.2}),-0.10,2.50,0.255,1,0.35,0.4);
-    sph(0.015,new THREE.MeshStandardMaterial({color:glow,emissive:glow,emissiveIntensity:1.2}), 0.10,2.50,0.255,1,0.35,0.4);
-    // brows/nose/mouth
+    sph(0.015,matGlow,-0.10,2.50,0.255,1,0.35,0.4);
+    sph(0.015,matGlow, 0.10,2.50,0.255,1,0.35,0.4);
     box(0.10,0.02,0.03,matHair,-0.10,2.56,0.24,-0.1,0,0.1);
     box(0.10,0.02,0.03,matHair, 0.10,2.56,0.24,-0.1,0,-0.1);
     box(0.05,0.09,0.06,matSkin,0,2.40,0.24,0.2,0,0);
@@ -4957,65 +5264,155 @@
 
     // Arms
     const arm = (side) => {
-      const s = side; // -1 left, 1 right
-      cap(0.11,0.36,matSuit, s*0.52,1.70,0, 0,0,s*0.18);
-      sph(0.10,matSuit2, s*0.62,1.42,0);
-      cap(0.095,0.34,matSuit2, s*0.70,1.16,0.03, 0,0,s*0.08);
-      sph(0.09,matSkin, s*0.74,0.90,0.06);
-      // hand
-      box(0.10,0.14,0.08,matSkin, s*0.76,0.78,0.08,0,0,s*0.05);
-      // glove/brace
-      box(0.14,0.10,0.14,matDark, s*0.70,1.30,0.03,0,0,s*0.08);
+      const s = side;
+      cap(0.12,0.36,matSuit, s*0.54,1.70,0, 0,0,s*0.18);
+      sph(0.11,matSuit2, s*0.64,1.42,0);
+      cap(0.10,0.34,matSuit2, s*0.72,1.16,0.03, 0,0,s*0.08);
+      box(0.16,0.12,0.16,matDark, s*0.72,1.30,0.03,0,0,s*0.08); // forearm guard
+      sph(0.095,matSkin, s*0.76,0.90,0.06);
+      box(0.11,0.15,0.09,matDark, s*0.78,0.78,0.08,0,0,s*0.05); // glove
     };
     arm(-1); arm(1);
 
     // Legs
     const leg = (side) => {
       const s = side;
-      cap(0.14,0.42,matSuit2, s*0.20,0.72,0);
-      sph(0.11,matSuit, s*0.20,0.42,0.02);
+      cap(0.15,0.42,matSuit2, s*0.20,0.72,0);
+      box(0.22,0.18,0.22,matDark, s*0.24,0.78,0.02,0,0,s*0.05); // thigh plate
+      sph(0.12,matSuit, s*0.20,0.42,0.02);
       cap(0.12,0.40,matSuit, s*0.20,0.14,0.03);
-      // boot
-      box(0.20,0.16,0.34,matDark, s*0.20,-0.14,0.08);
-      box(0.22,0.05,0.38,matSuit2, s*0.20,-0.20,0.10);
+      box(0.18,0.26,0.16,matDark, s*0.22,0.18,0.02,0,0,s*0.03); // knee/shin guard
+      box(0.22,0.16,0.36,matDark, s*0.20,-0.14,0.08);
+      box(0.24,0.06,0.40,matSuit2, s*0.20,-0.20,0.10);
     };
     leg(-1); leg(1);
 
-    // Backpack/gear
-    box(0.36,0.44,0.18,matDark,0,1.58,-0.28);
-    box(0.28,0.10,0.08,matSuit2,0,1.80,-0.34);
+    // Backpack / radio (default tactical)
+    box(0.34,0.42,0.16,matDark,0,1.58,-0.30);
+    box(0.26,0.10,0.06,matSuit2,0,1.80,-0.36);
+    box(0.08,0.18,0.05,matDark,0.18,1.45,-0.32); // radio
 
-    // Unique prop per fighter
-    if (f.id === 'ronin') {
-      // katana on back
+    const outfit = f.outfit || f.id;
+    // Outfit-specific realistic gear
+    if (outfit === 'ronin') {
       box(0.05,1.45,0.05,matDark,0.42,1.55,-0.22,0.18,0,-0.35);
       box(0.14,0.06,0.16,matSuit,0.34,0.90,-0.15,0.18,0,-0.35);
-      box(0.06,0.55,0.02,new THREE.MeshStandardMaterial({color:0xcfd8e6,metalness:.8,roughness:.2}),0.52,1.92,-0.30,0.18,0,-0.35);
-    } else if (f.id === 'nova') {
-      sph(0.22, new THREE.MeshPhysicalMaterial({color:glow,emissive:glow,emissiveIntensity:1.0,transparent:true,opacity:.35,roughness:.1,metalness:.1}), -0.86,1.30,0.20);
+      box(0.06,0.55,0.02,matMetal,0.52,1.92,-0.30,0.18,0,-0.35);
+      box(0.9,0.55,0.10,matCloth,-0.05,1.35,-0.34,0.15,0,0); // half cloak
+      box(0.55,0.08,0.60,matSuit,0,2.76,0); // straw hat brim
+      cyl(0.16,0.20,0.10,matSuit,0,2.82,0);
+      box(0.22,0.18,0.24,matDark,-0.36,1.96,0); // sam shoulder
+      box(0.22,0.18,0.24,matDark, 0.36,1.96,0);
+    } else if (outfit === 'nova') {
+      sph(0.30, new THREE.MeshPhysicalMaterial({color:glow,emissive:glow,emissiveIntensity:0.9,transparent:true,opacity:.28,roughness:.08,metalness:.1}), -0.86,1.30,0.20);
       cap(0.03,0.65,matGlow,-0.84,1.28,0.10,0.35,0,0.1);
-      box(0.18,0.18,0.06,matDark,-0.78,0.86,0.12);
-    } else if (f.id === 'brick') {
-      box(0.50,0.32,0.52,matDark,-0.92,1.55,0);
-      box(0.50,0.32,0.52,matDark, 0.92,1.55,0);
-      box(0.54,0.08,0.56,matSuit2,-0.92,1.74,0);
-      box(0.54,0.08,0.56,matSuit2, 0.92,1.74,0);
-    } else if (f.id === 'glitch') {
-      box(0.80,0.06,0.36,matSuit2,0,2.05,-0.35);
-      box(0.06,0.62,0.06,matGlow,-0.90,1.42,0.05,0,0,0.05);
-      box(0.30,0.06,0.30,matGlow,-0.90,1.76,0.05);
-      box(0.10,0.10,0.10,matGlow,0.34,1.35,0.24);
-    } else if (f.id === 'mira') {
-      box(0.36,0.46,0.24,matDark,-0.05,1.22,-0.36);
-      box(0.16,0.04,0.02,matGlow,-0.05,1.30,-0.23);
-      box(0.04,0.16,0.02,matGlow,-0.05,1.30,-0.23);
-      cap(0.03,0.25,matGlow,0.78,1.05,0.15,0.2,0,-0.2);
-    } else if (f.id === 'shade') {
-      // cloak
-      box(1.0,1.0,0.08,matSuit2,0,1.45,-0.34,0.12,0,0);
-      box(0.08,0.95,0.08,matDark,0.90,1.35,-0.02,0.15,0,-0.28);
-      box(0.26,0.05,0.05,matGlow,0.94,0.92,0.05,0.15,0,-0.28);
-      sph(0.32,matSuit2,0,2.52,-0.04,1.05,0.9,1.05);
+      box(0.62,0.18,0.30,matDark,0,2.56,0.06); // visor band
+      box(0.50,0.10,0.08,matGlow,0,2.50,0.24); // visor glow
+      box(0.36,0.50,0.18,matSuit2,0,1.58,0.18); // slim armor
+      box(0.10,0.55,0.10,matDark,0.42,1.25,-0.10); // cable
+    } else if (outfit === 'brick') {
+      box(0.60,0.40,0.60,matDark,-0.96,1.62,0); // big fists/gauntlets
+      box(0.60,0.40,0.60,matDark, 0.96,1.62,0);
+      box(0.64,0.10,0.64,matMetal,-0.96,1.84,0);
+      box(0.64,0.10,0.64,matMetal, 0.96,1.84,0);
+      box(0.72,0.55,0.45,matDark,0,1.62,0.0); // heavy chest
+      box(0.28,0.16,0.30,matDark,-0.42,2.0,0);
+      box(0.28,0.16,0.30,matDark, 0.42,2.0,0);
+      sph(0.30,matDark,0,2.52,-0.02,1.05,0.9,1.02); // helmet
+      box(0.52,0.12,0.18,matMetal,0,2.52,0.20); // face guard
+    } else if (outfit === 'glitch') {
+      box(0.90,0.08,0.42,matSuit2,0,2.05,-0.38); // hood/back panel
+      box(0.08,0.72,0.08,matGlow,-0.95,1.45,0.08,0,0,0.06); // antenna staff piece
+      box(0.34,0.08,0.34,matGlow,-0.95,1.84,0.08);
+      box(0.55,0.30,0.18,matDark,0,1.55,0.18); // hoodie vest
+      sph(0.31,matSuit2,0,2.54,-0.04,1.05,0.95,1.08); // hood
+      box(0.38,0.10,0.30,matDark,0,2.70,0.0);
+      box(0.26,0.08,0.06,matGlow,0,2.48,0.25); // mask visor
+    } else if (outfit === 'mira') {
+      box(0.42,0.52,0.24,matCloth,-0.05,1.25,-0.36); // medpack
+      box(0.18,0.05,0.02,matGlow,-0.05,1.35,-0.23);
+      box(0.05,0.18,0.02,matGlow,-0.05,1.35,-0.23);
+      box(0.60,0.22,0.40,matCloth,0,1.60,0.10); // medic coat
+      box(0.18,0.30,0.10,matCloth,-0.22,1.05,0.12);
+      box(0.18,0.30,0.10,matCloth, 0.22,1.05,0.12);
+      sph(0.30,matDark,0,2.54,0,1,0.9,1); // cap/helmet
+      box(0.42,0.06,0.30,matDark,0,2.64,0.10);
+    } else if (outfit === 'shade') {
+      box(1.1,1.1,0.10,matCloth,0,1.45,-0.38,0.14,0,0); // cloak
+      box(0.10,1.05,0.10,matDark,0.98,1.32,-0.04,0.18,0,-0.28);
+      box(0.30,0.06,0.06,matGlow,1.02,0.86,0.04,0.18,0,-0.28);
+      sph(0.33,matSuit2,0,2.52,-0.05,1.08,0.95,1.1); // hood
+      box(0.46,0.10,0.26,matDark,0,2.60,0.10); // mask
+      box(0.34,0.05,0.06,matGlow,0,2.48,0.25);
+    } else if (outfit === 'viper') {
+      box(0.52,0.22,0.36,matSuit2,0,1.60,0.12); // light chest rig
+      box(0.10,0.28,0.18,matDark,-0.30,1.02,0.10);
+      box(0.10,0.28,0.18,matDark, 0.30,1.02,0.10); // holsters
+      sph(0.30,matDark,0,2.52,-0.02,1.02,0.92,1.02); // mask helmet
+      box(0.40,0.14,0.20,matDark,0,2.40,0.18); // respirator
+      cyl(0.05,0.05,0.10,matMetal,-0.12,2.36,0.30,Math.PI/2,0,0);
+      cyl(0.05,0.05,0.10,matMetal, 0.12,2.36,0.30,Math.PI/2,0,0);
+      box(0.06,0.55,0.02,matMetal,0.78,1.05,0.10,0.2,0,-0.2); // dagger sheath
+      box(0.06,0.55,0.02,matMetal,-0.78,1.05,0.10,0.2,0,0.2);
+    } else if (outfit === 'titan') {
+      box(0.86,0.60,0.52,matMetal,0,1.62,0.0); // heavy armor
+      box(0.34,0.22,0.34,matMetal,-0.46,1.96,0);
+      box(0.34,0.22,0.34,matMetal, 0.46,1.96,0);
+      sph(0.32,matMetal,0,2.52,-0.02,1.05,0.95,1.05); // helm
+      box(0.54,0.16,0.20,matDark,0,2.52,0.20); // visor slit
+      box(0.08,0.45,0.08,matMetal,-0.86,1.35,0.10,0,0,0.08); // hammer handle
+      box(0.34,0.24,0.24,matMetal,-0.90,0.98,0.14,0,0,0.08);
+    } else if (outfit === 'ember') {
+      box(0.50,0.40,0.22,matSuit2,0,1.60,0.16); // corset armor
+      box(0.95,0.75,0.10,matCloth,0,1.30,-0.34,0.12,0,0); // coat tails
+      box(0.20,0.08,0.26,matDark,-0.36,1.96,0);
+      box(0.20,0.08,0.26,matDark, 0.36,1.96,0);
+      sph(0.30,matHair,0,2.54,-0.03,1.05,0.9,1.05); // hair volume
+      box(0.22,0.50,0.22,matHair,-0.18,2.25,-0.12,0.1,0,0.15);
+      box(0.22,0.50,0.22,matHair, 0.18,2.25,-0.12,0.1,0,-0.15);
+      box(0.06,0.85,0.03,matGlow,0.84,1.20,0.08,0.2,0,-0.25); // blade glow
+      box(0.06,0.85,0.03,matGlow,-0.84,1.20,0.08,0.2,0,0.25);
+    } else if (outfit === 'oracle') {
+      box(1.0,1.15,0.12,matCloth,0,1.45,-0.36,0.12,0,0); // robe
+      box(0.60,0.50,0.24,matSuit2,0,1.62,0.12);
+      sph(0.31,matSuit2,0,2.54,-0.02,1.04,0.92,1.04); // hood helm
+      box(0.36,0.06,0.10,matGlow,0,2.50,0.24); // mono eye
+      box(0.08,1.15,0.08,matDark,0.95,1.35,0.08,0,0,-0.1); // staff
+      sph(0.12,matGlow,0.96,1.98,0.08);
+      box(0.22,0.18,0.28,matDark,-0.36,1.96,0);
+      box(0.22,0.18,0.28,matDark, 0.36,1.96,0);
+    } else if (outfit === 'frost') {
+      box(0.70,0.56,0.42,matSuit2,0,1.62,0.0); // winter armor
+      box(0.75,0.20,0.46,matCloth,0,1.90,0.0); // fur collar
+      sph(0.33,matDark,0,2.52,-0.02,1.05,0.95,1.05); // helmet
+      box(0.50,0.16,0.16,matGlow,0,2.52,0.20); // goggles
+      box(0.44,0.52,0.22,matDark,-0.02,1.58,-0.34); // backpack
+      box(0.08,0.85,0.08,matDark,0.92,1.25,0.05,0,0,-0.12); // ice axe
+      box(0.26,0.12,0.06,matMetal,0.96,0.85,0.08,0,0,-0.12);
+    } else if (outfit === 'reaper') {
+      box(0.58,0.42,0.28,matSuit2,0,1.60,0.12); // hazmat armor
+      box(0.28,0.36,0.18,matDark,0.28,1.58,0.18); // canister
+      box(0.28,0.36,0.18,matDark,-0.28,1.58,0.18);
+      sph(0.32,matDark,0,2.52,-0.02,1.05,0.95,1.05); // gasmask helm
+      cyl(0.07,0.07,0.12,matMetal,-0.10,2.38,0.30,Math.PI/2,0,0);
+      cyl(0.07,0.07,0.12,matMetal, 0.10,2.38,0.30,Math.PI/2,0,0);
+      box(0.22,0.10,0.08,matGlow,0,2.52,0.26);
+      box(0.08,1.15,0.08,matDark,-0.95,1.45,-0.05,0,0,0.15); // scythe
+      box(0.45,0.08,0.03,matMetal,-1.08,2.02,-0.02,0,0,0.65);
+    } else if (outfit === 'volt') {
+      box(0.62,0.44,0.34,matSuit2,0,1.62,0.08); // sport tactical
+      box(0.20,0.14,0.30,matDark,-0.38,1.98,0);
+      box(0.20,0.14,0.30,matDark, 0.38,1.98,0);
+      sph(0.30,matDark,0,2.54,-0.02,1.02,0.9,1.02); // helmet
+      box(0.46,0.10,0.16,matGlow,0,2.56,0.18); // visor
+      box(0.10,0.85,0.10,matDark,0.92,1.35,0.05,0,0,-0.12); // spear
+      box(0.12,0.24,0.12,matGlow,0.96,0.92,0.08,0,0,-0.12);
+      box(0.06,0.35,0.02,matGlow,0.18,1.55,0.30); // lightning emblem
+      box(0.06,0.35,0.02,matGlow,-0.02,1.42,0.30,0,0,0.6);
+    } else {
+      // generic tactical extras
+      box(0.26,0.18,0.30,matDark,-0.40,1.96,0);
+      box(0.26,0.18,0.30,matDark, 0.40,1.96,0);
     }
 
     group.traverse((obj) => { if (obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; } });
@@ -5052,18 +5449,32 @@
     opts = opts || {};
     const color = opts.color || '#58f5cf';
     const dark = opts.dark || '#101216';
+    const outfit = opts.outfit || opts.id || 'ronin';
+    const accent = new THREE.Color(opts.accent || opts.bodyColor || '#d7dde6');
     const root = new THREE.Group();
-    const mat = new THREE.MeshStandardMaterial({ color: dark, roughness: 0.55, metalness: 0.2 });
+    const mat = new THREE.MeshStandardMaterial({ color: dark, roughness: 0.55, metalness: 0.22 });
+    const mat2 = new THREE.MeshStandardMaterial({ color: new THREE.Color(opts.skin2Color || '#161c2b'), roughness: 0.5, metalness: 0.28 });
+    const armor = new THREE.MeshStandardMaterial({ color: new THREE.Color(opts.armorColor || '#2a3342'), roughness: 0.38, metalness: 0.55 });
+    const cloth = new THREE.MeshStandardMaterial({ color: new THREE.Color(opts.clothColor || dark), roughness: 0.9, metalness: 0.05 });
     const glow = new THREE.MeshStandardMaterial({ color, emissive: new THREE.Color(color), emissiveIntensity: 1.6, roughness: 0.25, metalness: 0.1 });
-    const skin = new THREE.MeshStandardMaterial({ color: '#1a1f29', roughness: 0.75, metalness: 0.05 });
+    const skin = new THREE.MeshStandardMaterial({ color: new THREE.Color(opts.bodyColor || '#1a1f29'), roughness: 0.72, metalness: 0.05 });
     const add = (geo, m, x,y,z, rx=0,ry=0,rz=0, sx=1,sy=1,sz=1) => { const mesh=new THREE.Mesh(geo,m); mesh.position.set(x,y,z); mesh.rotation.set(rx,ry,rz); mesh.scale.set(sx,sy,sz); mesh.castShadow=true; mesh.receiveShadow=true; root.add(mesh); return mesh; };
     const torso = add(new THREE.CapsuleGeometry(0.28,0.62,6,12), mat, 0,1.45,0);
-    add(new THREE.SphereGeometry(0.3,16,16), mat, 0,1.05,0,0,0,0,1,0.8,0.8);
+    add(new THREE.SphereGeometry(0.3,16,16), mat2, 0,1.05,0,0,0,0,1,0.8,0.8);
     const head = add(new THREE.SphereGeometry(0.28,18,18), skin, 0,2.05,0.02,0,0,0,1,1.05,0.95);
     add(new THREE.SphereGeometry(0.09,12,12), glow, -0.1,2.08,0.24,0,0,0,1,0.5,0.4);
     add(new THREE.SphereGeometry(0.09,12,12), glow, 0.1,2.08,0.24,0,0,0,1,0.5,0.4);
     add(new THREE.BoxGeometry(0.18,0.5,0.08), glow, 0,1.48,0.24);
-    const scarf = add(new THREE.BoxGeometry(0.9,0.12,0.22), mat, 0.1,1.78,-0.05,0,0.2,-0.05);
+    const scarf = add(new THREE.BoxGeometry(0.9,0.12,0.22), mat2, 0.1,1.78,-0.05,0,0.2,-0.05);
+    // tactical base gear (real-skin feel)
+    add(new THREE.BoxGeometry(0.56,0.44,0.18), armor, 0,1.52,0.16); // vest front
+    add(new THREE.BoxGeometry(0.56,0.44,0.10), armor, 0,1.52,-0.14); // vest back
+    add(new THREE.BoxGeometry(0.62,0.10,0.34), mat2, 0,1.02,0); // belt
+    add(new THREE.BoxGeometry(0.14,0.10,0.05), mat2, -0.16,1.38,0.27);
+    add(new THREE.BoxGeometry(0.14,0.10,0.05), mat2, 0,1.38,0.27);
+    add(new THREE.BoxGeometry(0.14,0.10,0.05), mat2, 0.16,1.38,0.27);
+    add(new THREE.BoxGeometry(0.18,0.12,0.24), armor, -0.42,1.88,0); // shoulders
+    add(new THREE.BoxGeometry(0.18,0.12,0.24), armor, 0.42,1.88,0);
     const armL = new THREE.Group(); armL.position.set(-0.42,1.78,0); root.add(armL);
     const armR = new THREE.Group(); armR.position.set(0.42,1.78,0); root.add(armR);
     const mkArm = (g) => {
@@ -5138,9 +5549,148 @@
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,1.7,10), darkMetal); pole.position.set(0,-0.5,0.06); pole.rotation.z=-0.12; Rm.fore.add(pole);
       const o = new THREE.Mesh(new THREE.SphereGeometry(0.18,18,18), new THREE.MeshStandardMaterial({color,emissive:new THREE.Color(color),emissiveIntensity:2.0,transparent:true,opacity:0.8})); o.position.set(0,-1.35,0.06); Rm.fore.add(o);
       const halo = new THREE.Mesh(new THREE.TorusGeometry(0.3,0.02,8,40), glow); halo.position.set(0,2.18,0.02); halo.rotation.x=Math.PI/2; root.add(halo);
+    } else if (['iceaxe','scythe','spear','karambit','shotgun','rifle'].includes(weapon)) {
+      // handled in extra signature gear below
     } else {
       const blade = new THREE.Mesh(new THREE.BoxGeometry(0.08,1.35,0.02), metal); blade.position.set(0,-0.78,0.08); blade.rotation.z=-0.2; Rm.fore.add(blade);
     }
+
+    // Outfit-specific 3D gear (real distinct skins)
+    if (outfit === 'ronin') {
+      add(new THREE.CylinderGeometry(0.26,0.32,0.08,20), cloth, 0,2.36,0); // hat brim
+      add(new THREE.CylinderGeometry(0.14,0.18,0.12,16), cloth, 0,2.44,0);
+      add(new THREE.BoxGeometry(0.8,0.9,0.08), cloth, -0.05,1.25,-0.28,0.12,0,0); // cloak
+      add(new THREE.BoxGeometry(0.22,0.16,0.26), armor, -0.44,1.9,0);
+      add(new THREE.BoxGeometry(0.22,0.16,0.26), armor, 0.44,1.9,0);
+    } else if (outfit === 'nova') {
+      add(new THREE.BoxGeometry(0.6,0.16,0.34), armor, 0,2.08,0.04); // visor
+      add(new THREE.BoxGeometry(0.5,0.06,0.06), glow, 0,2.06,0.23);
+      add(new THREE.TorusGeometry(0.32,0.025,10,40), glow, -0.75,1.3,0.2,0,Math.PI/2,0);
+      add(new THREE.BoxGeometry(0.35,0.5,0.18), armor, 0,1.55,0.18);
+    } else if (outfit === 'brick') {
+      add(new THREE.BoxGeometry(0.78,0.55,0.48), armor, 0,1.62,0); // heavy chest
+      add(new THREE.BoxGeometry(0.32,0.22,0.34), armor, -0.48,1.96,0);
+      add(new THREE.BoxGeometry(0.32,0.22,0.34), armor, 0.48,1.96,0);
+      add(new THREE.SphereGeometry(0.3,16,16), armor, 0,2.08,-0.02,0,0,0,1.05,0.9,1.02);
+      add(new THREE.BoxGeometry(0.5,0.1,0.18), metal, 0,2.06,0.2);
+    } else if (outfit === 'glitch') {
+      add(new THREE.SphereGeometry(0.31,16,16), cloth, 0,2.1,-0.04,0,0,0,1.05,0.95,1.1); // hood
+      add(new THREE.BoxGeometry(0.46,0.3,0.2), cloth, 0,1.55,0.18);
+      add(new THREE.BoxGeometry(0.9,0.08,0.42), armor, 0,1.95,-0.34); // tech back
+      add(new THREE.BoxGeometry(0.32,0.06,0.06), glow, 0,2.02,0.24); // mask
+    } else if (outfit === 'mira') {
+      add(new THREE.BoxGeometry(0.62,0.28,0.44), cloth, 0,1.62,0.06); // coat
+      add(new THREE.BoxGeometry(0.42,0.5,0.22), cloth, 0,1.25,-0.28); // backpack
+      add(new THREE.BoxGeometry(0.18,0.05,0.02), glow, 0,1.32,-0.16);
+      add(new THREE.BoxGeometry(0.05,0.18,0.02), glow, 0,1.32,-0.16);
+      add(new THREE.SphereGeometry(0.3,16,16), cloth, 0,2.08,0,0,0,0,1,0.85,1);
+      add(new THREE.BoxGeometry(0.4,0.06,0.28), cloth, 0,2.2,0.1);
+    } else if (outfit === 'shade') {
+      add(new THREE.BoxGeometry(1.05,1.05,0.1), cloth, 0,1.45,-0.35,0.14,0,0); // cloak
+      add(new THREE.SphereGeometry(0.33,16,16), mat2, 0,2.08,-0.05,0,0,0,1.08,0.95,1.1);
+      add(new THREE.BoxGeometry(0.45,0.1,0.24), armor, 0,2.14,0.12);
+      add(new THREE.BoxGeometry(0.34,0.05,0.06), glow, 0,2.02,0.24);
+    } else if (outfit === 'viper') {
+      add(new THREE.BoxGeometry(0.5,0.24,0.34), armor, 0,1.6,0.12);
+      add(new THREE.BoxGeometry(0.12,0.3,0.18), armor, -0.32,1.05,0.1);
+      add(new THREE.BoxGeometry(0.12,0.3,0.18), armor, 0.32,1.05,0.1);
+      add(new THREE.SphereGeometry(0.3,16,16), armor, 0,2.08,-0.02,0,0,0,1.02,0.92,1.02);
+      add(new THREE.BoxGeometry(0.4,0.14,0.2), armor, 0,1.98,0.2);
+      add(new THREE.CylinderGeometry(0.05,0.05,0.12,10), metal, -0.12,1.94,0.32,Math.PI/2,0,0);
+      add(new THREE.CylinderGeometry(0.05,0.05,0.12,10), metal, 0.12,1.94,0.32,Math.PI/2,0,0);
+    } else if (outfit === 'titan') {
+      add(new THREE.BoxGeometry(0.86,0.6,0.52), metal, 0,1.62,0);
+      add(new THREE.BoxGeometry(0.34,0.22,0.34), metal, -0.48,1.96,0);
+      add(new THREE.BoxGeometry(0.34,0.22,0.34), metal, 0.48,1.96,0);
+      add(new THREE.SphereGeometry(0.33,16,16), metal, 0,2.08,-0.02,0,0,0,1.05,0.95,1.05);
+      add(new THREE.BoxGeometry(0.52,0.12,0.18), mat2, 0,2.06,0.22);
+    } else if (outfit === 'ember') {
+      add(new THREE.BoxGeometry(0.5,0.4,0.24), armor, 0,1.6,0.16);
+      add(new THREE.BoxGeometry(0.95,0.75,0.1), cloth, 0,1.3,-0.32,0.12,0,0);
+      add(new THREE.SphereGeometry(0.3,16,16), new THREE.MeshStandardMaterial({color:0x3a1d18,roughness:0.85}), 0,2.1,-0.03,0,0,0,1.05,0.9,1.05);
+      add(new THREE.BoxGeometry(0.18,0.45,0.18), new THREE.MeshStandardMaterial({color:0x3a1d18,roughness:0.85}), -0.22,1.95,-0.12,0.1,0,0.15);
+      add(new THREE.BoxGeometry(0.18,0.45,0.18), new THREE.MeshStandardMaterial({color:0x3a1d18,roughness:0.85}), 0.22,1.95,-0.12,0.1,0,-0.15);
+    } else if (outfit === 'oracle') {
+      add(new THREE.BoxGeometry(1.0,1.15,0.12), cloth, 0,1.45,-0.36,0.12,0,0);
+      add(new THREE.SphereGeometry(0.31,16,16), mat2, 0,2.1,-0.02,0,0,0,1.04,0.92,1.04);
+      add(new THREE.BoxGeometry(0.36,0.06,0.1), glow, 0,2.04,0.24);
+      add(new THREE.TorusGeometry(0.34,0.02,8,40), glow, 0,2.28,0.02,Math.PI/2,0,0);
+    } else if (outfit === 'frost') {
+      add(new THREE.BoxGeometry(0.72,0.58,0.44), armor, 0,1.62,0);
+      add(new THREE.TorusGeometry(0.28,0.09,10,24), cloth, 0,1.95,0.05,Math.PI/2,0,0); // fur collar
+      add(new THREE.SphereGeometry(0.33,16,16), armor, 0,2.08,-0.02,0,0,0,1.05,0.95,1.05);
+      add(new THREE.BoxGeometry(0.5,0.14,0.16), glow, 0,2.06,0.22);
+      add(new THREE.BoxGeometry(0.44,0.52,0.2), armor, 0,1.55,-0.34);
+    } else if (outfit === 'reaper') {
+      add(new THREE.BoxGeometry(0.6,0.44,0.3), armor, 0,1.6,0.12);
+      add(new THREE.CylinderGeometry(0.1,0.1,0.38,12), mat2, -0.28,1.58,0.18);
+      add(new THREE.CylinderGeometry(0.1,0.1,0.38,12), mat2, 0.28,1.58,0.18);
+      add(new THREE.SphereGeometry(0.32,16,16), armor, 0,2.08,-0.02,0,0,0,1.05,0.95,1.05);
+      add(new THREE.CylinderGeometry(0.06,0.06,0.12,10), metal, -0.12,1.94,0.32,Math.PI/2,0,0);
+      add(new THREE.CylinderGeometry(0.06,0.06,0.12,10), metal, 0.12,1.94,0.32,Math.PI/2,0,0);
+      add(new THREE.BoxGeometry(0.22,0.08,0.08), glow, 0,2.04,0.24);
+    } else if (outfit === 'volt') {
+      add(new THREE.BoxGeometry(0.62,0.44,0.34), armor, 0,1.62,0.08);
+      add(new THREE.SphereGeometry(0.31,16,16), armor, 0,2.1,-0.02,0,0,0,1.02,0.9,1.02);
+      add(new THREE.BoxGeometry(0.46,0.1,0.16), glow, 0,2.08,0.2);
+      add(new THREE.BoxGeometry(0.06,0.35,0.02), glow, 0.1,1.55,0.28);
+      add(new THREE.BoxGeometry(0.06,0.35,0.02), glow, -0.06,1.42,0.28,0,0,0.6);
+      add(new THREE.BoxGeometry(0.44,0.5,0.2), armor, 0,1.55,-0.34);
+    } else if (outfit === 'phantom') {
+      add(new THREE.BoxGeometry(0.58,0.46,0.3), armor, 0,1.6,0.12); // stealth rig
+      add(new THREE.SphereGeometry(0.32,16,16), mat2, 0,2.08,-0.03,0,0,0,1.06,0.94,1.05); // hood+mask
+      add(new THREE.BoxGeometry(0.42,0.1,0.18), mat2, 0,2.02,0.2);
+      add(new THREE.BoxGeometry(0.18,0.04,0.06), glow, 0,2.02,0.28); // night visor slit
+      add(new THREE.BoxGeometry(0.18,0.34,0.12), armor, -0.34,0.95,0.08); // thigh holsters
+      add(new THREE.BoxGeometry(0.18,0.34,0.12), armor, 0.34,0.95,0.08);
+      add(new THREE.BoxGeometry(0.95,0.95,0.08), cloth, 0,1.4,-0.34,0.1,0,0); // cloak
+    } else if (outfit === 'bulldog') {
+      add(new THREE.BoxGeometry(0.86,0.6,0.52), armor, 0,1.62,0); // heavy plate
+      add(new THREE.BoxGeometry(0.34,0.24,0.36), armor, -0.48,1.96,0);
+      add(new THREE.BoxGeometry(0.34,0.24,0.36), armor, 0.48,1.96,0);
+      add(new THREE.SphereGeometry(0.34,16,16), armor, 0,2.08,-0.02,0,0,0,1.05,0.96,1.06); // helmet
+      add(new THREE.BoxGeometry(0.54,0.16,0.18), new THREE.MeshStandardMaterial({color:'#1b2430',metalness:0.4,roughness:0.4}), 0,2.04,0.22); // visor
+      add(new THREE.BoxGeometry(0.22,0.28,0.18), armor, -0.26,0.78,0.06);
+      add(new THREE.BoxGeometry(0.22,0.28,0.18), armor, 0.26,0.78,0.06);
+    } else if (outfit === 'lynx') {
+      add(new THREE.BoxGeometry(0.52,0.36,0.26), armor, 0,1.6,0.12); // light recon vest
+      add(new THREE.BoxGeometry(0.75,0.55,0.08), cloth, 0.08,1.45,-0.28,0.08,0,0.12); // scarf/cape
+      add(new THREE.SphereGeometry(0.3,16,16), new THREE.MeshStandardMaterial({color:0x5a3a52,roughness:0.85}), 0,2.1,-0.03,0,0,0,1.04,0.92,1.04); // hair/hood
+      add(new THREE.BoxGeometry(0.44,0.08,0.16), glow, 0,2.06,0.2); // tech visor
+      add(new THREE.BoxGeometry(0.12,0.4,0.1), armor, 0.34,0.95,0.08); // pouch
+      add(new THREE.CylinderGeometry(0.09,0.09,0.45,12), mat2, -0.22,1.55,-0.28,0.2,0,0); // backpack can
+    }
+    // extra signature gear for newer weapons
+    if (weapon === 'iceaxe') {
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,1.1,10), darkMetal); handle.position.set(0,-0.55,0.1); handle.rotation.z=-0.25; Rm.fore.add(handle);
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.36,0.14,0.04), metal); blade.position.set(0.08,-1.05,0.1); blade.rotation.z=-0.25; Rm.fore.add(blade);
+      const pick = new THREE.Mesh(new THREE.ConeGeometry(0.05,0.24,6), glow); pick.position.set(-0.16,-1.05,0.1); pick.rotation.z=1.3; Rm.fore.add(pick);
+      add(new THREE.BoxGeometry(0.65,0.16,0.45), mat, 0,1.86,-0.03); // parka shoulders
+    } else if (weapon === 'scythe') {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,1.9,10), darkMetal); pole.position.set(0,-0.45,0.06); pole.rotation.z=-0.12; Rm.fore.add(pole);
+      const blade = new THREE.Mesh(new THREE.TorusGeometry(0.42,0.05,8,20,Math.PI), metal); blade.position.set(0.22,-1.25,0.08); blade.rotation.z=1.7; Rm.fore.add(blade);
+      add(new THREE.SphereGeometry(0.12,12,12), new THREE.MeshStandardMaterial({color,emissive:new THREE.Color(color),emissiveIntensity:1.2,transparent:true,opacity:0.7}), 0.3,1.35,-0.18);
+    } else if (weapon === 'spear') {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,2.0,10), darkMetal); pole.position.set(0,-0.45,0.06); pole.rotation.z=-0.1; Rm.fore.add(pole);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.08,0.38,8), glow); tip.position.set(-0.02,-1.55,0.06); tip.rotation.z=-0.1; Rm.fore.add(tip);
+      const tip2 = new THREE.Mesh(new THREE.ConeGeometry(0.06,0.2,8), metal); tip2.position.set(0.02,0.65,0.06); tip2.rotation.z=Math.PI-0.1; Rm.fore.add(tip2);
+    } else if (weapon === 'karambit') {
+      const ringH = new THREE.Mesh(new THREE.TorusGeometry(0.07,0.018,8,20), darkMetal); ringH.position.set(0,-0.48,0.1); Rm.fore.add(ringH);
+      const blade = new THREE.Mesh(new THREE.TorusGeometry(0.16,0.03,8,18,Math.PI), metal); blade.position.set(0.05,-0.62,0.1); blade.rotation.z=1.2; Rm.fore.add(blade);
+      const grip = new THREE.Mesh(new THREE.BoxGeometry(0.07,0.18,0.05), new THREE.MeshStandardMaterial({color:'#2a2430',roughness:0.8})); grip.position.set(0,-0.42,0.1); grip.rotation.z=-0.2; Rm.fore.add(grip);
+      add(new THREE.BoxGeometry(0.5,0.22,0.34), armor, 0,1.6,0.12);
+    } else if (weapon === 'shotgun') {
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.12,0.9,0.1), darkMetal); body.position.set(0,-0.62,0.1); body.rotation.z=-0.18; Rm.fore.add(body);
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.04,0.7,10), metal); barrel.position.set(0.03,-1.05,0.13); barrel.rotation.z=-0.18; Rm.fore.add(barrel);
+      const stock = new THREE.Mesh(new THREE.BoxGeometry(0.1,0.28,0.12), new THREE.MeshStandardMaterial({color:'#5a4332',roughness:0.8})); stock.position.set(-0.02,-0.12,0.08); stock.rotation.z=-0.18; Rm.fore.add(stock);
+      add(new THREE.BoxGeometry(0.75,0.5,0.45), armor, 0,1.62,0.0);
+    } else if (weapon === 'rifle') {
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.1,1.05,0.1), darkMetal); body.position.set(0,-0.62,0.1); body.rotation.z=-0.18; Rm.fore.add(body);
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.03,0.85,10), metal); barrel.position.set(0.03,-1.15,0.12); barrel.rotation.z=-0.18; Rm.fore.add(barrel);
+      const scope = new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.22,10), mat2); scope.position.set(-0.02,-0.55,0.18); scope.rotation.z=Math.PI/2-0.18; Rm.fore.add(scope);
+      const mag = new THREE.Mesh(new THREE.BoxGeometry(0.07,0.22,0.12), mat2); mag.position.set(-0.02,-0.52,0.04); mag.rotation.z=-0.18; Rm.fore.add(mag);
+    }
+
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.72,0.86,40), new THREE.MeshBasicMaterial({ color:new THREE.Color(color), transparent:true, opacity:0.55, side:THREE.DoubleSide, depthWrite:false }));
     ring.rotation.x = -Math.PI/2; ring.position.y = 0.02; root.add(ring);
     let t = 0; let mode = 'idle'; let attackT = 0;
@@ -5200,7 +5750,7 @@
         mixer = prepareAnimatedModel(THREE, model, gltf, 1.8 * (f.modelScale || 1));
         tintModel(model, f, THREE);
       } else {
-        const sf = makeShadowFighter(THREE, { color: f.color, dark: f.skinColor || '#11151d', weapon: f.weapon || 'blade' });
+        const sf = makeShadowFighter(THREE, { color: f.color, dark: f.skinColor || '#11151d', skin2Color:f.skin2Color, bodyColor:f.bodyColor, weapon: f.weapon || 'blade', outfit: f.outfit || f.id, id:f.id });
         model = sf.root;
         mixer = sf.mixer;
       }
@@ -5327,7 +5877,7 @@
       return '<button class="fighter-pick ' + (x.id===f.id?'active':'') + ' ' + (o?'':'locked') + '" type="button" data-act="preview-fighter" data-id="' + x.id + '">' +
         '<span class="fighter-pick-icon" style="color:' + x.color + '">' + x.icon + '</span>' +
         '<span class="fighter-pick-name">' + esc(x.name) + '</span>' +
-        '<span class="fighter-pick-tag">' + (sel?'В БОЮ':(o?'ОТКРЫТ':x.price+'💰')) + '</span></button>';
+        '<span class="fighter-pick-tag">' + (sel?'В БОЮ':(o?(x.rarity||''):(x.price+'💰'))) + '</span></button>';
     }).join('');
     const canBuy = (state.coins || 0) >= f.price;
     const action = selected
@@ -5335,10 +5885,11 @@
       : owned
         ? '<button class="btn primary" type="button" data-act="select-fighter" data-id="' + f.id + '">Выбрать бойца</button>'
         : '<button class="btn primary" type="button" data-act="buy-fighter" data-id="' + f.id + '" ' + (canBuy ? '' : 'disabled') + '>' + (canBuy ? 'Купить за ' + f.price + ' 💰' : 'Нужно ' + f.price + ' 💰') + '</button>';
-    $('#view-fighter').innerHTML = '<div class="page-head"><div><p class="kicker">АНГАР БОЙЦОВ</p><h2>Боец</h2><p>У каждого бойца своя 3D-модель и силуэт: штурмовик, разведчица, экзоскелет, дрон, медскафандр и теневая фигура. Крути мышью и смотри со всех сторон.</p></div>' +
+    const rarity = f.rarity || 'Common';
+    $('#view-fighter').innerHTML = '<div class="page-head"><div><p class="kicker">АНГАР БОЙЦОВ</p><h2>Боец</h2><p>У каждого бойца свой настоящий комплект: броня, одежда, маска/шлем и оружие. Это не просто цвет — меняется весь скин и силуэт. Крути мышью и смотри со всех сторон.</p></div>' +
       '<div class="head-meta"><span class="chip amber">МОНЕТЫ ' + (state.coins || 0) + '</span><span class="chip cyan">' + esc(activeFighter().name) + '</span></div></div>' +
       '<section class="fighter-hangar"><div class="fighter-list">' + list + '</div>' +
-      '<div class="fighter-stage"><div class="stage-top"><span class="chip">3D-МОДЕЛЬ</span><span class="chip cyan">' + esc(f.bonus.label) + '</span></div>' +
+      '<div class="fighter-stage"><div class="stage-top"><span class="chip">3D-СКИН</span><span class="chip cyan">' + esc(rarity) + '</span><span class="chip">' + esc(f.weapon || '') + '</span></div>' +
       '<div class="model-3d" id="fighterModel3d" aria-label="3D модель бойца"></div>' +
       '<div class="model-controls cam-controls">' +
         '<button class="btn small" type="button" data-act="cam-fighter" data-cam="front">Спереди</button>' +
@@ -5349,7 +5900,8 @@
         '<button class="btn small" type="button" data-act="cam-fighter" data-cam="bottom">Снизу</button>' +
       '</div><p class="muted-note">Мышь: вращение. Колесо: приблизить/отдалить.</p></div>' +
       '<div class="fighter-hero-body"><p class="kicker">ПРОФИЛЬ</p><h3 style="margin:6px 0 8px;font-size:34px;color:' + f.color + '">' + esc(f.name) + '</h3>' +
-      '<p class="lead">Модель: ' + esc(f.modelName || 'Боец') + ' · Бонус: ' + esc(f.bonus.label) + '</p>' +
+      '<p class="lead">Скин: <b>' + esc(f.skinName || f.modelName) + '</b> · ' + esc(rarity) + '</p>' +
+      '<p class="lead">Комплект: ' + esc(f.modelName || 'Боец') + ' · Оружие: ' + esc(f.weapon || '—') + ' · Бонус: ' + esc(f.bonus.label) + '</p>' +
       '<div class="story-block ' + (f.align==='bad'?'bad':'good') + '"><b>' + (f.align==='bad'?(getLang()==='en'?'Dark path':'Путь тени'):(getLang()==='en'?'Hero path':'Путь героя')) + '</b><p>' + esc(f.story || f.storyGood || f.storyBad || '') + '</p></div>' +
       '<div class="hero-actions">' + action + '<button class="btn" type="button" data-view="shop">В магазин</button></div></div></section>';
     const mount = document.getElementById('fighterModel3d');
@@ -5373,10 +5925,11 @@
       const owned = state.ownedFighters.includes(f.id);
       const selected = state.fighterId === f.id;
       const can = (state.coins || 0) >= f.price;
-      return '<article class="fighter-card ' + (selected ? 'selected' : '') + '"><div class="fighter-skin" style="background:' + f.skin + '"><span class="fighter-icon" style="color:' + f.color + '">' + f.icon + '</span><span class="fighter-badge">' + (selected ? 'ВЫБРАН' : owned ? 'ОТКРЫТ' : 'ЗАКРЫТ') + '</span></div>' +
-        '<div class="fighter-body"><h4>' + esc(f.name) + '</h4><p class="fighter-bonus">Бонус: ' + esc(f.bonus.label) + '</p>' +
+      const rarity = f.rarity || 'Common';
+      return '<article class="fighter-card ' + (selected ? 'selected' : '') + '"><div class="fighter-skin" style="background:' + f.skin + '"><span class="fighter-icon" style="color:' + f.color + '">' + f.icon + '</span><span class="fighter-badge">' + (selected ? 'ВЫБРАН' : owned ? 'ОТКРЫТ' : 'ЗАКРЫТ') + '</span><span class="fighter-rarity rarity-' + esc(rarity.toLowerCase()) + '">' + esc(rarity) + '</span></div>' +
+        '<div class="fighter-body"><h4>' + esc(f.name) + '</h4><p class="fighter-skin-name">Скин: <b>' + esc(f.skinName || f.modelName) + '</b> · ' + esc(rarity) + '</p><p class="fighter-bonus">Комплект: ' + esc(f.modelName) + ' · Оружие: ' + esc(f.weapon||'—') + ' · Бонус: ' + esc(f.bonus.label) + '</p>' +
         '<p class="fighter-story ' + (f.align==='bad'?'bad':'good') + '"><b>' + (f.align==='bad'?(getLang()==='en'?'Dark path:':'Путь тени:'):(getLang()==='en'?'Hero path:':'Путь героя:')) + '</b> ' + esc(f.story || f.storyGood || f.storyBad || '') + '</p>' +
-        '<div class="shop-meta"><span class="chip amber">' + (f.price === 0 ? 'БЕСПЛАТНО' : '💰 ' + f.price) + '</span></div></div>' +
+        '<div class="shop-meta"><span class="chip amber">' + (f.price === 0 ? 'БЕСПЛАТНО' : '💰 ' + f.price) + '</span><span class="chip">' + esc(f.weapon||'') + '</span></div></div>' +
         '<button class="btn ' + (selected ? '' : 'primary') + '" type="button" data-act="' + (owned ? 'select-fighter' : 'buy-fighter') + '" data-id="' + f.id + '" ' + (!owned && !can ? 'disabled' : '') + '>' + (selected ? esc(t('shop_selected')) : owned ? esc(t('shop_choose')) : (can ? esc(t('shop_buy')) : esc(t('shop_no_coins')))) + '</button></article>';
     }).join('');
     const eText = state.adminInfinite ? ('∞ / ' + state.maxEnergy) : (state.energy + ' / ' + state.maxEnergy);
@@ -5390,6 +5943,16 @@
 
 
   function handleAction(action, element) {
+    if (action === 'account') openAccount();
+    if (action === 'account-register') submitAuth('register');
+    if (action === 'account-login') submitAuth('login');
+    if (action === 'account-logout') logoutAccount();
+    if (action === 'social') switchView('social');
+    if (action === 'social-select') {
+      ui.socialFriend = element.dataset.friend || '';
+      renderView('social');
+    }
+    if (action === 'social-flame') socialFlame(element.dataset.friend || ui.socialFriend);
     if (action === 'settings') openSettings();
     if (action === 'close-modal') closeModal();
     if (action === 'start-system') startSystem();
@@ -5434,6 +5997,7 @@
     if (action === 'ex-claim') claimExercise();
     if (action === 'open-challenge') openChallenge(element.dataset.id);
     if (action === 'run-challenge') runChallenge();
+    if (action === 'challenge-solution') challengeSolution();
     if (action === 'code-lang') {
       ensureCode();
       if (CODE_LANGUAGES[element.dataset.lang]) {
@@ -5505,8 +6069,12 @@
       renderView('learn');
     }
     if (action === 'know-word') learnWord(element.dataset.deck, element.dataset.word);
+    if (action === 'word-page') { ui.wordPage = Number(element.dataset.page); renderView('learn'); }
+    if (action === 'story-reveal') { ui.storyReveal = !ui.storyReveal; renderView('learn'); }
+    if (action === 'story-quiz') startQuiz(true);
     if (action === 'quiz-start') startQuiz();
     if (action === 'quiz-answer') answerQuiz(Number(element.dataset.index));
+    if (action === 'quiz-reveal') revealQuiz();
     if (action === 'quiz-next') nextQuiz();
     if (action === 'start-boss') startBoss(element.dataset.id);
     // legacy battle actions removed (now realtime shooter)
@@ -5532,11 +6100,28 @@
     });
 
     document.addEventListener('submit', (event) => {
-      const form = event.target.closest('[data-form="add-habit"]');
+      const form = event.target.closest('[data-form]');
       if (!form) return;
-      event.preventDefault();
-      const input = form.querySelector('input[name="habit"]');
-      addHabit(input ? input.value : '');
+      const kind = form.dataset.form;
+      if (kind === 'add-habit') {
+        event.preventDefault();
+        const input = form.querySelector('input[name="habit"]');
+        addHabit(input ? input.value : '');
+      }
+      if (kind === 'social-add') {
+        event.preventDefault();
+        const input = form.querySelector('input[name="friend"]');
+        const name = input ? input.value.trim().replace(/[^a-zA-Z0-9_.-]/g, '') : '';
+        if (!name) { showToast('Введи имя участника', 'bad'); return; }
+        ui.socialFriend = name;
+        renderView('social');
+        showToast('Профиль выбран: ' + name, 'good');
+      }
+      if (kind === 'social-message') {
+        event.preventDefault();
+        const input = form.querySelector('input[name="message"]');
+        socialMessage(ui.socialFriend, input ? input.value : '');
+      }
     });
 
     document.addEventListener('change', (event) => {
@@ -5560,6 +6145,8 @@
   }
 
   function init() {
+    ensureLangData();
+    if (auth.username && auth.session) syncSocial();
     ensureFlame();
     state.level = clamp(Math.floor(Number(state.level) || 1), 1, MAX_LEVEL);
     if (state.level >= MAX_LEVEL) state.xp = 0;
@@ -5570,7 +6157,7 @@
     applyI18n();
     bindEvents();
     const hash = (window.location.hash || '').replace('#', '');
-    const allowed = ['hub', 'train', 'learn', 'boss', 'raid', 'habits', 'shop', 'fighter', 'pass'];
+    const allowed = ['hub', 'train', 'learn', 'boss', 'raid', 'habits', 'shop', 'fighter', 'pass', 'social'];
     ui.view = allowed.includes(hash) ? hash : 'hub';
     switchView(ui.view);
     if (!state.onboarded) window.setTimeout(openOnboarding, 350);

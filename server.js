@@ -3,9 +3,16 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const PORT = Number(process.env.PORT) || 10000;
 const ROOT = __dirname;
+const DATA_DIR = path.join(ROOT, 'data');
+const USERS_FILE = path.join(DATA_DIR, 'users.json');
+const SOCIAL_FILE = path.join(DATA_DIR, 'social.json');
+const STORE_REPO = process.env.STORE_REPO || 'q788186-bit/echo-glubin';
+const STORE_BRANCH = process.env.STORE_BRANCH || 'runtime-data';
+const STORE_TOKEN = String(process.env.STORE_TOKEN || '').trim();
 const MAX_UPLOAD_BYTES = 49 * 1024 * 1024;
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_MAX_UPLOADS = 30;
@@ -29,7 +36,8 @@ const MIME_TYPES = {
   '.css': 'text/css; charset=utf-8',
   '.png': 'image/png',
   '.txt': 'text/plain; charset=utf-8',
-  '.xml': 'application/xml; charset=utf-8'
+  '.xml': 'application/xml; charset=utf-8',
+  '.json': 'application/json; charset=utf-8'
 };
 
 let resolvedChatId = String(process.env.TELEGRAM_CHAT_ID || '').trim();
@@ -40,8 +48,8 @@ function applyCors(req, res) {
   if (!ALLOWED_ORIGINS.has(origin)) return;
   res.setHeader('Access-Control-Allow-Origin', origin);
   res.setHeader('Vary', 'Origin');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Filename, X-Exercise-Name, X-Part, X-Parts');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Filename, X-Exercise-Name, X-Part, X-Parts, X-Username, X-Session');
   res.setHeader('Access-Control-Max-Age', '600');
 }
 
@@ -86,6 +94,10 @@ function serveStatic(req, res) {
     return;
   }
   if (pathname === '/') pathname = '/index.html';
+  if (pathname === '/data/language-words.json') {
+    serveDataFile(req, res, path.join(DATA_DIR, 'language-words.json'));
+    return;
+  }
   const filename = path.basename(pathname);
   if (pathname !== '/' + filename || !PUBLIC_FILES.has(filename)) {
     sendJson(res, 404, { ok: false, error: 'Not found' });
@@ -114,154 +126,330 @@ function serveStatic(req, res) {
   });
 }
 
+function serveDataFile(req, res, filePath) {
+  fs.stat(filePath, (error, stat) => {
+    if (error || !stat.isFile()) {
+      sendJson(res, 404, { ok: false, error: 'Not found' });
+      return;
+    }
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Content-Length': stat.size,
+      'Cache-Control': 'public, max-age=86400',
+      'X-Content-Type-Options': 'nosniff'
+    });
+    if (req.method === 'HEAD') { res.end(); return; }
+    fs.createReadStream(filePath).pipe(res);
+  });
+}
+
+function readJsonFile(filePath, fallback) {
+  try {
+    return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  } catch (error) {
+    return fallback;
+  }
+}
+
+function writeJsonFile(filePath, value) {
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, JSON.stringify(value));
+}
+
+function hashPassword(username, password) {
+  return crypto.createHash('sha256').update('echo-glubin:' + username + ':' + password).digest('hex');
+}
+
+function readRaw(req, limit) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on('data', (chunk) => {
+      size += chunk.length;
+      if (size > limit) {
+        reject(new Error('Payload too large'));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
+
+async function readJson(req, limit) {
+  const raw = await readRaw(req, limit);
+  return JSON.parse(raw.toString('utf8'));
+}
+
+function cleanName(value) {
+  return String(value || '').trim().toLowerCase().replace(/[^\p{L}\p{N}_.-]/gu, '').slice(0, 24);
+}
+
+let usersDb = { users: {} };
+let socialDb = { flames: {}, chats: {} };
+let storeQueue = Promise.resolve();
+
+async function githubRequest(urlPath, options) {
+  const opts = options || {};
+  const response = await fetch('https://api.github.com' + urlPath, {
+    method: opts.method || 'GET',
+    headers: Object.assign({
+      Authorization: 'Bearer ' + STORE_TOKEN,
+      Accept: 'application/vnd.github+json',
+      'User-Agent': 'echo-glubin-server'
+    }, opts.headers || {}),
+    body: opts.body
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(payload.message || ('GitHub storage error ' + response.status));
+  return payload;
+}
+
+function normalizeUsers(db) {
+  if (!db || typeof db !== 'object' || !db.users || typeof db.users !== 'object') return { users: {} };
+  return db;
+}
+
+function normalizeSocial(db) {
+  if (!db || typeof db !== 'object') return { flames: {}, chats: {} };
+  if (!db.flames || typeof db.flames !== 'object') db.flames = {};
+  if (!db.chats || typeof db.chats !== 'object') db.chats = {};
+  return db;
+}
+
+async function readStoredJson(filePath, fallback) {
+  if (!STORE_TOKEN) return readJsonFile(filePath, fallback);
+  const repoPath = filePath === USERS_FILE ? 'data/users.json' : 'data/social.json';
+  const payload = await githubRequest('/repos/' + STORE_REPO + '/contents/' + repoPath + '?ref=' + encodeURIComponent(STORE_BRANCH));
+  if (!payload || typeof payload.content !== 'string') return readJsonFile(filePath, fallback);
+  return JSON.parse(Buffer.from(payload.content, 'base64').toString('utf8'));
+}
+
+async function writeStoredJson(filePath, value, message) {
+  writeJsonFile(filePath, value);
+  if (!STORE_TOKEN) return;
+  const task = storeQueue.then(async () => {
+    const repoPath = filePath === USERS_FILE ? 'data/users.json' : 'data/social.json';
+    const urlPath = '/repos/' + STORE_REPO + '/contents/' + repoPath;
+    let sha = null;
+    const current = await githubRequest(urlPath + '?ref=' + encodeURIComponent(STORE_BRANCH));
+    if (current && current.sha) sha = current.sha;
+    const body = {
+      message,
+      content: Buffer.from(JSON.stringify(value)).toString('base64'),
+      branch: STORE_BRANCH
+    };
+    if (sha) body.sha = sha;
+    await githubRequest(urlPath, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  });
+  storeQueue = task.catch(() => {});
+  await task;
+}
+
+async function initStore() {
+  usersDb = normalizeUsers(await readStoredJson(USERS_FILE, { users: {} }));
+  socialDb = normalizeSocial(await readStoredJson(SOCIAL_FILE, { flames: {}, chats: {} }));
+}
+
+function loadUsers() {
+  return usersDb;
+}
+
+function loadSocial() {
+  return socialDb;
+}
+
+function sessionUser(req) {
+  const username = cleanName(req.headers['x-username']);
+  const session = String(req.headers['x-session'] || '');
+  const db = loadUsers();
+  const user = db.users[username];
+  if (!user || !session || user.session !== session) return null;
+  return username;
+}
+
+function chatKey(a, b) {
+  return [a, b].sort().join('::');
+}
+
+function dayKey() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+async function handleSocial(req, res) {
+  const pathname = new URL(req.url, 'http://localhost').pathname;
+  if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
+  if (pathname === '/api/auth/register' && req.method === 'POST') {
+    let body;
+    try { body = await readJson(req, 4096); } catch (error) { sendJson(res, 400, { ok: false, error: 'Bad request' }); return; }
+    const username = cleanName(body.username);
+    const password = String(body.password || '');
+    if (username.length < 3 || password.length < 3) { sendJson(res, 400, { ok: false, error: 'Логин и пароль от 3 символов' }); return; }
+    const db = loadUsers();
+    if (db.users[username]) { sendJson(res, 409, { ok: false, error: 'Этот логин уже занят' }); return; }
+    const session = crypto.randomBytes(24).toString('hex');
+    db.users[username] = { username, hash: hashPassword(username, password), session, createdAt: Date.now() };
+    await writeStoredJson(USERS_FILE, db, 'auth: register ' + username);
+    sendJson(res, 200, { ok: true, username, session });
+    return;
+  }
+  if (pathname === '/api/auth/login' && req.method === 'POST') {
+    let body;
+    try { body = await readJson(req, 4096); } catch (error) { sendJson(res, 400, { ok: false, error: 'Bad request' }); return; }
+    const username = cleanName(body.username);
+    const password = String(body.password || '');
+    const db = loadUsers();
+    const user = db.users[username];
+    if (!user || user.hash !== hashPassword(username, password)) { sendJson(res, 401, { ok: false, error: 'Неверный логин или пароль' }); return; }
+    user.session = crypto.randomBytes(24).toString('hex');
+    await writeStoredJson(USERS_FILE, db, 'auth: login ' + username);
+    sendJson(res, 200, { ok: true, username, session: user.session });
+    return;
+  }
+  if (pathname === '/api/auth/check' && req.method === 'GET') {
+    const username = sessionUser(req);
+    sendJson(res, 200, { ok: Boolean(username), username: username || null });
+    return;
+  }
+  const username = sessionUser(req);
+  if (!username) { sendJson(res, 401, { ok: false, error: 'Нужно войти' }); return; }
+  if (pathname === '/api/auth/logout' && req.method === 'POST') {
+    const db = loadUsers();
+    if (db.users[username]) { db.users[username].session = ''; await writeStoredJson(USERS_FILE, db, 'auth: logout ' + username); }
+    sendJson(res, 200, { ok: true });
+    return;
+  }
+  if (pathname === '/api/social/state' && req.method === 'GET') {
+    const users = Object.keys(loadUsers().users);
+    const social = loadSocial();
+    const friends = Object.keys(social.flames).filter((key) => key.split('::').includes(username)).map((key) => {
+      const parts = key.split('::');
+      const friend = parts.find((item) => item !== username);
+      const entry = social.flames[key];
+      return { username: friend, count: entry.count || 0, lastDay: entry.lastDay || null };
+    });
+    const chats = {};
+    Object.keys(social.chats).filter((key) => key.split('::').includes(username)).forEach((key) => {
+      const friend = key.split('::').find((item) => item !== username);
+      chats[friend] = (social.chats[key] || []).slice(-80);
+    });
+    sendJson(res, 200, { ok: true, username, users, friends, chats });
+    return;
+  }
+  if (pathname === '/api/social/flame' && req.method === 'POST') {
+    let body;
+    try { body = await readJson(req, 2048); } catch (error) { sendJson(res, 400, { ok: false, error: 'Bad request' }); return; }
+    const friend = cleanName(body.friend);
+    if (!friend || friend === username || !loadUsers().users[friend]) { sendJson(res, 400, { ok: false, error: 'Нет такого друга' }); return; }
+    const key = chatKey(username, friend);
+    const social = loadSocial();
+    const entry = social.flames[key] || { count: 0, lastDay: null };
+    const today = dayKey();
+    if (entry.lastDay === today) { sendJson(res, 200, { ok: true, count: entry.count || 0, already: true }); return; }
+    const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    entry.count = entry.lastDay === yesterday ? (entry.count || 0) + 1 : 1;
+    entry.lastDay = today;
+    social.flames[key] = entry;
+    await writeStoredJson(SOCIAL_FILE, social, 'social: flame ' + username + ' ' + friend);
+    sendJson(res, 200, { ok: true, count: entry.count, already: false });
+    return;
+  }
+  if (pathname === '/api/social/message' && req.method === 'POST') {
+    let body;
+    try { body = await readJson(req, 8192); } catch (error) { sendJson(res, 400, { ok: false, error: 'Bad request' }); return; }
+    const friend = cleanName(body.friend);
+    const text = String(body.text || '').trim().slice(0, 500);
+    if (!friend || !text || friend === username || !loadUsers().users[friend]) { sendJson(res, 400, { ok: false, error: 'Нет такого друга или пустое сообщение' }); return; }
+    const key = chatKey(username, friend);
+    const social = loadSocial();
+    if (!social.chats[key]) social.chats[key] = [];
+    social.chats[key].push({ from: username, text, at: Date.now() });
+    social.chats[key] = social.chats[key].slice(-200);
+    await writeStoredJson(SOCIAL_FILE, social, 'social: message ' + username + ' ' + friend);
+    sendJson(res, 200, { ok: true });
+    return;
+  }
+  sendJson(res, 404, { ok: false, error: 'Not found' });
+}
+
 async function telegramRequest(token, method, body) {
   const response = await fetch('https://api.telegram.org/bot' + token + '/' + method, {
     method: 'POST',
     body
   });
-  const text = await response.text();
-  let data = null;
-  try {
-    data = JSON.parse(text);
-  } catch (error) {
-    data = null;
-  }
-  if (!response.ok || !data || data.ok !== true) {
-    const description = data && data.description ? data.description : 'Telegram HTTP ' + response.status;
-    throw new Error(description);
-  }
-  return data.result;
+  return response.json();
 }
 
 async function resolveChatId(token) {
   if (resolvedChatId) return resolvedChatId;
-  const username = String(process.env.TELEGRAM_USERNAME || 'al_cringe_jr_coder')
-    .replace(/^@/, '')
-    .toLowerCase();
-  const response = await fetch('https://api.telegram.org/bot' + token + '/getUpdates?limit=100&timeout=0');
-  const text = await response.text();
-  let data = null;
-  try {
-    data = JSON.parse(text);
-  } catch (error) {
-    data = null;
-  }
-  if (!response.ok || !data || data.ok !== true) {
-    throw new Error('Не удалось получить chat_id. Проверь TELEGRAM_BOT_TOKEN.');
-  }
-  const updates = Array.isArray(data.result) ? data.result : [];
-  for (let i = updates.length - 1; i >= 0; i -= 1) {
-    const update = updates[i];
-    const message = update.message || update.channel_post || update.edited_message || update.edited_channel_post;
-    if (!message || !message.chat) continue;
-    const chatUsername = String(message.chat.username || '').replace(/^@/, '').toLowerCase();
-    const fromUsername = String(message.from && message.from.username || '').replace(/^@/, '').toLowerCase();
-    if (chatUsername === username || fromUsername === username) {
-      resolvedChatId = String(message.chat.id);
-      return resolvedChatId;
+  const updates = await telegramRequest(token, 'getUpdates', undefined);
+  if (updates && updates.ok && Array.isArray(updates.result)) {
+    for (const update of updates.result) {
+      const chat = update && (update.message && update.message.chat || update.callback_query && update.callback_query.message && update.callback_query.message.chat);
+      if (chat && chat.id) {
+        resolvedChatId = String(chat.id);
+        return resolvedChatId;
+      }
     }
   }
-  throw new Error('Напиши боту /start в Telegram, чтобы он смог отправить видео.');
-}
-
-async function sendVideoToTelegram(token, chatId, buffer, mime, filename, caption) {
-  const videoForm = new FormData();
-  videoForm.append('chat_id', String(chatId));
-  videoForm.append('caption', caption);
-  videoForm.append('supports_streaming', 'true');
-  videoForm.append('video', new Blob([buffer], { type: mime }), filename);
-  try {
-    await telegramRequest(token, 'sendVideo', videoForm);
-    return 'video';
-  } catch (videoError) {
-    const documentForm = new FormData();
-    documentForm.append('chat_id', String(chatId));
-    documentForm.append('caption', caption);
-    documentForm.append('document', new Blob([buffer], { type: mime }), filename);
-    await telegramRequest(token, 'sendDocument', documentForm);
-    return 'document';
-  }
-}
-
-function safeFilename(value, fallback) {
-  const name = path.basename(String(value || fallback || 'camera-video.webm'));
-  const cleaned = name.replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
-  return cleaned || fallback || 'camera-video.webm';
-}
-
-function safeExerciseName(value) {
-  try {
-    const decoded = decodeURIComponent(String(value || 'Упражнение'));
-    return decoded.slice(0, 80);
-  } catch (error) {
-    return 'Упражнение';
-  }
+  throw new Error('Chat ID не найден. Напиши боту и повтори отправку.');
 }
 
 async function handleUpload(req, res) {
-  if (req.method !== 'POST') {
-    sendJson(res, 405, { ok: false, error: 'Method not allowed' });
+  const ip = clientIp(req);
+  if (!allowUpload(ip)) {
+    sendJson(res, 429, { ok: false, error: 'Слишком много загрузок. Попробуй позже.' });
     return;
   }
   const token = String(process.env.TELEGRAM_BOT_TOKEN || '').trim();
   if (!token) {
-    sendJson(res, 503, { ok: false, error: 'TELEGRAM_BOT_TOKEN не настроен' });
+    sendJson(res, 500, { ok: false, error: 'Telegram bot token не настроен' });
     return;
   }
-  if (!allowUpload(clientIp(req))) {
-    sendJson(res, 429, { ok: false, error: 'Слишком много загрузок. Попробуй позже.' });
+  const size = Number(req.headers['content-length'] || 0);
+  if (size > MAX_UPLOAD_BYTES) {
+    sendJson(res, 413, { ok: false, error: 'Видео слишком большое' });
     return;
   }
-  const contentLength = Number(req.headers['content-length'] || 0);
-  if (contentLength > MAX_UPLOAD_BYTES) {
-    sendJson(res, 413, { ok: false, error: 'Видео больше 49 МБ. Нужно разбить на части.' });
+  const body = await readRaw(req, MAX_UPLOAD_BYTES);
+  if (!body.length) {
+    sendJson(res, 400, { ok: false, error: 'Пустая загрузка' });
     return;
   }
-  const chunks = [];
-  let total = 0;
-  try {
-    for await (const chunk of req) {
-      total += chunk.length;
-      if (total > MAX_UPLOAD_BYTES) {
-        sendJson(res, 413, { ok: false, error: 'Видео больше 49 МБ. Нужно разбить на части.' });
-        req.destroy();
-        return;
-      }
-      chunks.push(chunk);
-    }
-  } catch (error) {
-    if (!res.headersSent) sendJson(res, 400, { ok: false, error: 'Не удалось прочитать видео' });
+  const chatId = await resolveChatId(token);
+  const exerciseName = String(req.headers['x-exercise-name'] || 'Тренировка').slice(0, 80);
+  const filename = String(req.headers['x-filename'] || 'workout.webm').slice(0, 120);
+  const part = String(req.headers['x-part'] || '');
+  const parts = String(req.headers['x-parts'] || '');
+  const caption = 'РОСТ · ' + exerciseName + (part && parts ? ' · часть ' + part + '/' + parts : '') + ' · ' + filename;
+  const form = new FormData();
+  form.append('chat_id', chatId);
+  form.append('video', new Blob([body], { type: 'video/webm' }), filename);
+  form.append('caption', caption);
+  const result = await telegramRequest(token, 'sendVideo', form);
+  if (!result || !result.ok) {
+    sendJson(res, 502, { ok: false, error: result && result.description ? result.description : 'Telegram отклонил видео' });
     return;
   }
-  if (!total) {
-    sendJson(res, 400, { ok: false, error: 'Пустой файл' });
-    return;
-  }
-  const exerciseName = safeExerciseName(req.headers['x-exercise-name']);
-  const part = Math.max(1, Number(req.headers['x-part']) || 1);
-  const parts = Math.max(part, Number(req.headers['x-parts']) || 1);
-  const mime = String(req.headers['content-type'] || 'video/webm').split(';')[0] || 'video/webm';
-  const extension = mime.includes('mp4') ? '.mp4' : '.webm';
-  const filename = safeFilename(req.headers['x-filename'], 'camera-video' + extension);
-  const caption = 'Проверка камерой: ' + exerciseName + (parts > 1 ? ' · часть ' + part + '/' + parts : '');
-  try {
-    const chatId = await resolveChatId(token);
-    const mode = await sendVideoToTelegram(token, chatId, Buffer.concat(chunks), mime, filename, caption);
-    sendJson(res, 200, { ok: true, mode });
-  } catch (error) {
-    sendJson(res, 502, { ok: false, error: error.message || 'Telegram недоступен' });
-  }
+  sendJson(res, 200, { ok: true, mode: 'video' });
 }
 
 const server = http.createServer((req, res) => {
-  if (req.url && req.url.startsWith('/api/telegram-video')) {
+  const pathname = req.url && new URL(req.url, 'http://localhost').pathname;
+  if (pathname === '/data/language-words.json') applyCors(req, res);
+  if (pathname && pathname.startsWith('/api/')) {
     applyCors(req, res);
-    if (req.method === 'OPTIONS') {
-      res.writeHead(204);
-      res.end();
+    if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
+    if (pathname.startsWith('/api/telegram-video')) {
+      handleUpload(req, res).catch((error) => {
+        if (!res.headersSent) sendJson(res, 500, { ok: false, error: error.message || 'Server error' });
+      });
       return;
     }
-    handleUpload(req, res).catch((error) => {
+    handleSocial(req, res).catch((error) => {
       if (!res.headersSent) sendJson(res, 500, { ok: false, error: error.message || 'Server error' });
     });
     return;
@@ -269,6 +457,13 @@ const server = http.createServer((req, res) => {
   serveStatic(req, res);
 });
 
-server.listen(PORT, () => {
-  console.log('echo-glubin listening on port ' + PORT);
+initStore().then(() => {
+  server.listen(PORT, () => {
+    console.log('echo-glubin listening on port ' + PORT);
+  });
+}).catch((error) => {
+  console.error('Storage init failed: ' + error.message);
+  server.listen(PORT, () => {
+    console.log('echo-glubin listening on port ' + PORT);
+  });
 });
