@@ -1811,6 +1811,7 @@
     battleView: 'third'
   };
   let toastTimer = 0;
+  let sessionNoticeAt = 0;
   let checkingAchievements = false;
 
   function saveState() {
@@ -1818,6 +1819,25 @@
       localStorage.setItem(currentSaveKey(), JSON.stringify(state));
     } catch (error) {
       showToast('Не удалось сохранить прогресс в браузере', 'bad');
+    }
+  }
+
+  function expireAuthSession() {
+    if (!auth.username && !auth.session) return;
+    saveState();
+    auth = { username:'', session:'' };
+    saveAuth();
+    social = { users:[], friends:[], chats:{}, contacts:[], raid:null };
+    saveSocialCache();
+    ui.socialFriend = '';
+    state = loadState();
+    ensureDaily(); ensureRaid(); ensureCode(); ensureFlame();
+    closeModal();
+    refresh();
+    const now = Date.now();
+    if (now - sessionNoticeAt > 3000) {
+      sessionNoticeAt = now;
+      showToast('Сессия устарела. Войди в аккаунт заново', 'bad');
     }
   }
 
@@ -1832,8 +1852,30 @@
     const response = await fetch(API_URL + path, { method: opts.method || 'GET', headers, body: opts.body });
     let payload;
     try { payload = await response.json(); } catch (error) { payload = { ok:false, error:'Сервер вернул некорректный ответ' }; }
-    if (!response.ok || !payload.ok) throw new Error(payload.error || ('Ошибка сервера ' + response.status));
+    if (!response.ok || !payload.ok) {
+      if (response.status === 401 && payload.error === 'Нужно войти') {
+        expireAuthSession();
+        const error = new Error('Сессия устарела. Войди в аккаунт заново');
+        error.sessionExpired = true;
+        throw error;
+      }
+      throw new Error(payload.error || ('Ошибка сервера ' + response.status));
+    }
     return payload;
+  }
+
+  async function validateSession() {
+    if (!auth.username || !auth.session) return false;
+    try {
+      const payload = await apiRequest('/api/auth/check');
+      if (!payload.username || payload.username !== auth.username) {
+        expireAuthSession();
+        return false;
+      }
+      return true;
+    } catch (error) {
+      return false;
+    }
   }
 
   function renderSocial() {
@@ -1889,7 +1931,7 @@
       showToast(mode === 'register' ? 'Аккаунт создан' : 'Вход выполнен', 'good');
       syncSocial();
     } catch (error) {
-      showToast(error.message, 'bad');
+      if (!error.sessionExpired) showToast(error.message, 'bad');
     }
   }
 
@@ -1912,7 +1954,7 @@
       ui.socialFriend = friend;
       await syncSocial(true);
       showToast('Игрок добавлен в друзья: ' + friend, 'good');
-    } catch (error) { showToast(error.message, 'bad'); }
+    } catch (error) { if (!error.sessionExpired) showToast(error.message, 'bad'); }
   }
 
   function applyFlameResult(friend, count) {
@@ -1931,7 +1973,7 @@
       const payload = await apiRequest('/api/social/flame', { method:'POST', body:JSON.stringify({ friend }) });
       applyFlameResult(friend, payload.count);
       showToast(payload.already ? 'Огонёк уже зажжён сегодня' : 'Огонёк зажжён: ' + payload.count, 'good');
-    } catch (error) { showToast(error.message, 'bad'); }
+    } catch (error) { if (!error.sessionExpired) showToast(error.message, 'bad'); }
   }
 
   async function socialMessage(friend, text) {
@@ -1956,7 +1998,7 @@
       if (index >= 0) list.splice(index, 1);
       saveSocialCache();
       if (ui.view === 'social') renderView('social');
-      showToast(error.message, 'bad');
+      if (!error.sessionExpired) showToast(error.message, 'bad');
     }
   }
 
@@ -1973,7 +2015,7 @@
       if (ui.view === 'raid' && !typing && (quiet !== true || current !== previous)) renderView('raid');
       return true;
     } catch (error) {
-      if (quiet !== true) showToast('Не удалось обновить друзей: ' + error.message, 'bad');
+      if (quiet !== true && !error.sessionExpired) showToast('Не удалось обновить друзей: ' + error.message, 'bad');
       return false;
     }
   }
@@ -1986,7 +2028,7 @@
       saveSocialCache();
       renderView('raid');
       showToast('Группа создана. Позови второго игрока по коду.', 'good');
-    } catch (error) { showToast(error.message, 'bad'); }
+    } catch (error) { if (!error.sessionExpired) showToast(error.message, 'bad'); }
   }
 
   async function joinRaidGroup(code) {
@@ -1997,7 +2039,7 @@
       saveSocialCache();
       renderView('raid');
       showToast('Ты в группе. Рейд начинается с двух игроков.', 'good');
-    } catch (error) { showToast(error.message, 'bad'); }
+    } catch (error) { if (!error.sessionExpired) showToast(error.message, 'bad'); }
   }
 
   async function leaveRaidGroup() {
@@ -2007,7 +2049,7 @@
       saveSocialCache();
       renderView('raid');
       showToast('Ты покинул группу', 'good');
-    } catch (error) { showToast(error.message, 'bad'); }
+    } catch (error) { if (!error.sessionExpired) showToast(error.message, 'bad'); }
   }
 
   async function groupRaidStrike() {
@@ -2030,7 +2072,7 @@
       saveState();
       renderView('raid');
       showToast(payload.defeated ? 'Босс повержен! Забери награду.' : 'Удар: ' + payload.damage + ' урона', 'good');
-    } catch (error) { showToast(error.message, 'bad'); }
+    } catch (error) { if (!error.sessionExpired) showToast(error.message, 'bad'); }
   }
 
   async function groupRaidClaim() {
@@ -2053,7 +2095,7 @@
       saveState();
       renderView('raid');
       showToast('Награда группового рейда получена', 'good');
-    } catch (error) { showToast(error.message, 'bad'); }
+    } catch (error) { if (!error.sessionExpired) showToast(error.message, 'bad'); }
   }
 
   function addLog(text) {
@@ -6318,7 +6360,11 @@
 
   function init() {
     ensureLangData();
-    if (auth.username && auth.session) syncSocial();
+    if (auth.username && auth.session) {
+      validateSession().then((valid) => {
+        if (valid) syncSocial();
+      });
+    }
     window.setInterval(() => {
       if (!auth.username || !auth.session) return;
       if (ui.view === 'social' || ui.view === 'raid') syncSocial(true);
