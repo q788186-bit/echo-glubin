@@ -1867,8 +1867,11 @@
   async function validateSession() {
     if (!auth.username || !auth.session) return false;
     try {
-      const payload = await apiRequest('/api/auth/check');
-      if (!payload.username || payload.username !== auth.username) {
+      const response = await fetch(API_URL + '/api/auth/check', {
+        headers: { 'X-Username': auth.username, 'X-Session': auth.session }
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || payload.username !== auth.username) {
         expireAuthSession();
         return false;
       }
