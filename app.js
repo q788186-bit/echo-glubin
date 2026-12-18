@@ -56,9 +56,9 @@
     try {
       const raw = localStorage.getItem(SOCIAL_KEY);
       const parsed = raw ? JSON.parse(raw) : null;
-      return parsed && typeof parsed === 'object' ? parsed : { users:[], friends:[], chats:{} };
+      return parsed && typeof parsed === 'object' ? parsed : { users:[], friends:[], chats:{}, contacts:[], raid:null };
     } catch (error) {
-      return { users:[], friends:[], chats:{} };
+      return { users:[], friends:[], chats:{}, contacts:[], raid:null };
     }
   }
   function saveSocialCache() {
@@ -1842,7 +1842,8 @@
       $('#view-social').innerHTML = '<div class="page-head"><div><p class="kicker">СОЦИАЛЬНЫЙ МОДУЛЬ</p><h2>Друзья</h2><p>Войди в аккаунт, чтобы добавлять друзей, отправлять сообщения и зажигать огонёк вместе.</p></div></div><section class="panel panel-pad"><button class="btn primary" type="button" data-act="account">Войти или создать аккаунт</button></section>';
       return;
     }
-    const users = (social.users || []).filter((name) => name !== auth.username);
+    const accounts = social.users || [];
+    const users = (social.contacts || []).filter((name) => name !== auth.username && accounts.includes(name));
     const friends = social.friends || [];
     const friendName = ui.socialFriend && users.includes(ui.socialFriend) ? ui.socialFriend : (users[0] || '');
     const chats = social.chats || {};
@@ -1853,8 +1854,8 @@
     }).join('');
     const chatHtml = messages.map((item) => '<div class="chat-msg ' + (item.from === auth.username ? 'mine' : '') + '"><b>' + esc(item.from) + '</b><span>' + esc(item.text) + '</span><small>' + new Date(item.at).toLocaleTimeString('ru-RU', { hour:'2-digit', minute:'2-digit' }) + '</small></div>').join('');
     $('#view-social').innerHTML = '<div class="page-head"><div><p class="kicker">СОЦИАЛЬНЫЙ МОДУЛЬ</p><h2>Друзья и чат</h2><p>Уникальные имена, личные сообщения и общий огонёк: каждый день общения ++ к серии.</p></div><div class="head-meta"><span class="chip cyan">ВЫ: ' + esc(auth.username) + '</span><span class="chip amber">ДРУЗЕЙ ' + friends.length + '</span></div></div>' +
-      '<div class="social-grid"><section class="panel panel-pad social-list"><div class="panel-head"><h3>Участники</h3><span>' + users.length + '</span></div>' + (userButtons || '<div class="empty">Пока нет других аккаунтов.</div>') +
-      '<form class="social-form" data-form="social-add"><input name="friend" maxlength="24" placeholder="Имя друга" aria-label="Имя друга"><button class="btn" type="submit">Найти</button></form></section>' +
+      '<div class="social-grid"><section class="panel panel-pad social-list"><div class="panel-head"><h3>Друзья</h3><span>' + users.length + '</span></div>' + (userButtons || '<div class="empty">Пока нет друзей. Добавь игрока по имени.</div>') +
+      '<form class="social-form" data-form="social-add"><input name="friend" maxlength="24" placeholder="Имя друга" aria-label="Имя друга"><button class="btn" type="submit">Добавить</button></form></section>' +
       '<section class="panel panel-pad chat-panel"><div class="panel-head"><h3>' + (friendName ? esc(friendName) : 'Чат') + '</h3><span>LIVE</span></div>' +
       '<div class="chat-log">' + (chatHtml || '<div class="empty">Сообщений пока нет.</div>') + '</div>' +
       (friendName ? '<div class="hero-actions"><button class="btn primary" type="button" data-act="social-flame" data-friend="' + esc(friendName) + '">Зажечь огонёк 🔥</button></div><form class="social-form" data-form="social-message"><input name="message" maxlength="500" placeholder="Написать сообщение" aria-label="Сообщение"><button class="btn primary" type="submit">Отправить</button></form>' : '') + '</section></div>';
@@ -1865,7 +1866,7 @@
       openModal('<h2 id="modalTitle">Аккаунт</h2><p class="lead">Вы вошли как <b>' + esc(auth.username) + '</b>. Прогресс этого аккаунта хранится отдельно от гостевого.</p><div class="form-actions"><button class="btn primary" type="button" data-act="social">Друзья и чат</button><button class="btn danger" type="button" data-act="account-logout">Выйти</button></div>');
       return;
     }
-    openModal('<h2 id="modalTitle">Аккаунт</h2><p class="lead">Создай уникальный логин и пароль. Один и тот же логин не может занять другой игрок.</p><div class="field"><label for="authUsername">Логин</label><input id="authUsername" maxlength="24" autocomplete="username" placeholder="best"></div><div class="field"><label for="authPassword">Пароль</label><input id="authPassword" type="password" maxlength="64" autocomplete="current-password" placeholder="123"></div><div class="form-actions"><button class="btn primary" type="button" data-act="account-register">Создать</button><button class="btn" type="button" data-act="account-login">Войти</button></div><div class="modal-note">Пример: логин best и пароль 123. Если best уже занят, сервер не даст зарегистрировать его повторно.</div>');
+    openModal('<h2 id="modalTitle">Аккаунт</h2><p class="lead">Создай уникальный логин и пароль. Один и тот же логин не может занять другой игрок.</p><div class="field"><label for="authUsername">Логин</label><input id="authUsername" maxlength="24" autocomplete="username" placeholder="например, grom"></div><div class="field"><label for="authPassword">Пароль</label><input id="authPassword" type="password" maxlength="64" autocomplete="current-password" placeholder="не менее 3 символов"></div><div class="form-actions"><button class="btn primary" type="button" data-act="account-register">Создать</button><button class="btn" type="button" data-act="account-login">Войти</button></div><div class="modal-note">Логин уникален. Один и тот же логин не может занять другой игрок.</div>');
   }
 
   async function submitAuth(mode) {
@@ -1904,35 +1905,155 @@
     showToast('Вы вышли из аккаунта', 'good');
   }
 
+  async function socialAddContact(friend) {
+    if (!friend || friend === auth.username) { showToast('Введи имя другого игрока', 'bad'); return; }
+    try {
+      await apiRequest('/api/social/contact', { method:'POST', body:JSON.stringify({ friend }) });
+      ui.socialFriend = friend;
+      await syncSocial(true);
+      showToast('Игрок добавлен в друзья: ' + friend, 'good');
+    } catch (error) { showToast(error.message, 'bad'); }
+  }
+
+  function applyFlameResult(friend, count) {
+    if (!social.friends) social.friends = [];
+    const index = social.friends.findIndex((item) => item.username === friend);
+    const entry = { username: friend, count: count || 1, lastDay: new Date().toISOString().slice(0, 10) };
+    if (index >= 0) social.friends[index] = entry;
+    else social.friends.push(entry);
+    saveSocialCache();
+    if (ui.view === 'social') renderView('social');
+  }
+
   async function socialFlame(friend) {
     if (!friend) return;
     try {
       const payload = await apiRequest('/api/social/flame', { method:'POST', body:JSON.stringify({ friend }) });
+      applyFlameResult(friend, payload.count);
       showToast(payload.already ? 'Огонёк уже зажжён сегодня' : 'Огонёк зажжён: ' + payload.count, 'good');
-      await syncSocial();
     } catch (error) { showToast(error.message, 'bad'); }
   }
 
   async function socialMessage(friend, text) {
-    if (!friend || !text.trim()) return;
+    const clean = String(text || '').trim().slice(0, 500);
+    if (!friend || !clean) return;
+    if (!social.chats) social.chats = {};
+    if (!social.chats[friend]) social.chats[friend] = [];
+    const pending = { from: auth.username, text: clean, at: Date.now(), pending: true };
+    social.chats[friend].push(pending);
+    saveSocialCache();
+    if (ui.view === 'social') renderView('social');
     try {
-      await apiRequest('/api/social/message', { method:'POST', body:JSON.stringify({ friend, text:text.trim() }) });
-      await syncSocial();
-    } catch (error) { showToast(error.message, 'bad'); }
+      const payload = await apiRequest('/api/social/message', { method:'POST', body:JSON.stringify({ friend, text:clean }) });
+      const list = social.chats[friend] || [];
+      const index = list.indexOf(pending);
+      if (index >= 0) list[index] = payload.message || { from: auth.username, text: clean, at: Date.now() };
+      saveSocialCache();
+      if (ui.view === 'social') renderView('social');
+    } catch (error) {
+      const list = social.chats[friend] || [];
+      const index = list.indexOf(pending);
+      if (index >= 0) list.splice(index, 1);
+      saveSocialCache();
+      if (ui.view === 'social') renderView('social');
+      showToast(error.message, 'bad');
+    }
   }
 
-  async function syncSocial() {
+  async function syncSocial(quiet) {
     if (!auth.username || !auth.session) return false;
     try {
       const payload = await apiRequest('/api/social/state');
-      social = { users: payload.users || [], friends: payload.friends || [], chats: payload.chats || {} };
+      const previous = JSON.stringify({ users: social.users, friends: social.friends, chats: social.chats, contacts: social.contacts, raid: social.raid });
+      social = { users: payload.users || [], friends: payload.friends || [], chats: payload.chats || {}, contacts: payload.contacts || [], raid: payload.raid || null };
       saveSocialCache();
-      if (ui.view === 'social') renderView('social');
+      const current = JSON.stringify({ users: social.users, friends: social.friends, chats: social.chats, contacts: social.contacts, raid: social.raid });
+      const typing = document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
+      if (ui.view === 'social' && !typing && (quiet !== true || current !== previous)) renderView('social');
+      if (ui.view === 'raid' && !typing && (quiet !== true || current !== previous)) renderView('raid');
       return true;
     } catch (error) {
-      showToast('Не удалось обновить друзей: ' + error.message, 'bad');
+      if (quiet !== true) showToast('Не удалось обновить друзей: ' + error.message, 'bad');
       return false;
     }
+  }
+
+  async function createRaidGroup() {
+    if (!auth.username || !auth.session) { showToast('Войди в аккаунт, чтобы создать группу', 'bad'); return; }
+    try {
+      const payload = await apiRequest('/api/raid/create', { method:'POST', body:JSON.stringify({}) });
+      social.raid = payload.raid;
+      saveSocialCache();
+      renderView('raid');
+      showToast('Группа создана. Позови второго игрока по коду.', 'good');
+    } catch (error) { showToast(error.message, 'bad'); }
+  }
+
+  async function joinRaidGroup(code) {
+    if (!auth.username || !auth.session) { showToast('Войди в аккаунт, чтобы войти в группу', 'bad'); return; }
+    try {
+      const payload = await apiRequest('/api/raid/join', { method:'POST', body:JSON.stringify({ code }) });
+      social.raid = payload.raid;
+      saveSocialCache();
+      renderView('raid');
+      showToast('Ты в группе. Рейд начинается с двух игроков.', 'good');
+    } catch (error) { showToast(error.message, 'bad'); }
+  }
+
+  async function leaveRaidGroup() {
+    try {
+      await apiRequest('/api/raid/leave', { method:'POST', body:JSON.stringify({}) });
+      social.raid = null;
+      saveSocialCache();
+      renderView('raid');
+      showToast('Ты покинул группу', 'good');
+    } catch (error) { showToast(error.message, 'bad'); }
+  }
+
+  async function groupRaidStrike() {
+    const group = social.raid;
+    if (!group) { showToast('Сначала создай группу или войди по коду', 'bad'); return; }
+    if (group.members.length < group.minPlayers) { showToast('Для удара нужно минимум 2 игрока', 'bad'); return; }
+    if (group.bossHp <= 0) { showToast('Босс уже повержен. Забери награду.', 'bad'); return; }
+    if (group.me.strikesUsed >= 3) { showToast('Твои удары на сегодня исчерпаны', 'bad'); return; }
+    if (!state.adminInfinite && state.energy < 5) { showToast('Для удара нужно 5 энергии', 'bad'); return; }
+    ensureDaily();
+    try {
+      const payload = await apiRequest('/api/raid/strike', { method:'POST', body:JSON.stringify({ power: { str: state.attrs.str, end: state.attrs.end, level: state.level } }) });
+      if (!state.adminInfinite) state.energy -= 5;
+      social.raid = payload.raid;
+      saveSocialCache();
+      addLog('Групповой рейд: твой удар ' + payload.damage + ' урона. HP босса ' + payload.raid.bossHp + '.');
+      gainXp(80, 'Удар по групповому рейду', { quiet: true, coinBonus: 12 });
+      touchDay();
+      checkAchievements();
+      saveState();
+      renderView('raid');
+      showToast(payload.defeated ? 'Босс повержен! Забери награду.' : 'Удар: ' + payload.damage + ' урона', 'good');
+    } catch (error) { showToast(error.message, 'bad'); }
+  }
+
+  async function groupRaidClaim() {
+    const group = social.raid;
+    if (!group || group.bossHp > 0) { showToast('Сначала победи босса', 'bad'); return; }
+    if (group.me.claimed) { showToast('Награда уже получена', 'bad'); return; }
+    if (group.me.damage <= 0) { showToast('Ты не нанёс урон боссу', 'bad'); return; }
+    try {
+      const payload = await apiRequest('/api/raid/claim', { method:'POST', body:JSON.stringify({}) });
+      social.raid = payload.raid;
+      saveSocialCache();
+      state.stats.raids += 1;
+      state.sp += payload.reward.sp;
+      state.coins = (state.coins || 0) + payload.reward.coins;
+      state.maxHp += payload.reward.maxHp;
+      state.hp = state.maxHp;
+      addLog('Награда группового рейда: +' + payload.reward.xp + ' XP, +' + payload.reward.coins + ' монет, +' + payload.reward.sp + ' SP, +' + payload.reward.maxHp + ' MAX HP.');
+      gainXp(payload.reward.xp, 'Награда группового рейда', { coinBonus: 40 });
+      checkAchievements();
+      saveState();
+      renderView('raid');
+      showToast('Награда группового рейда получена', 'good');
+    } catch (error) { showToast(error.message, 'bad'); }
   }
 
   function addLog(text) {
@@ -2555,6 +2676,29 @@
   }
 
   function renderRaid() {
+    if (auth.username && auth.session) {
+      const group = social.raid;
+      if (!group) {
+        $('#view-raid').innerHTML = '<div class="page-head"><div><p class="kicker">ГРУППОВОЙ РЕЙД</p><h2>Собери отряд</h2><p>Общий босс на неделю. Создай группу и позови друга по коду — атаковать можно вдвоём и больше. Весь сервер не нужен.</p></div><div class="head-meta"><span class="chip cyan">ВЫ: ' + esc(auth.username) + '</span></div></div>' +
+          '<section class="raid-hero"><div><span class="teaser-sym" style="margin-bottom:12px">◈</span><h2>Рейд от 2 игроков</h2><p>У группы свой босс, общие очки HP и отдельный вклад каждого. Награду получают все, кто участвовал.</p><div class="hero-actions"><button class="btn primary" type="button" data-act="raid-create">Создать группу</button></div></div>' +
+          '<div><div class="summary-card"><span>МИНИМУМ ИГРОКОВ</span><b>2</b></div><div class="summary-card" style="margin-top:10px"><span>МАКСИМУМ</span><b>8</b></div><div class="summary-card" style="margin-top:10px"><span>УДАРОВ В ДЕНЬ</span><b>3</b></div><div class="summary-card" style="margin-top:10px"><span>НАГРАДА</span><b>XP + 600💰 + 3 SP</b></div></div></section>' +
+          '<section class="panel panel-pad" style="margin-top:18px"><div class="panel-head"><h3>Войти по коду</h3><span>JOIN</span></div><form class="social-form" data-form="raid-join"><input name="code" maxlength="6" placeholder="Код группы" aria-label="Код группы"><button class="btn primary" type="submit">Войти</button></form></section>';
+        return;
+      }
+      const pct = clamp((group.bossHp / group.maxHp) * 100, 0, 100);
+      const defeated = group.bossHp <= 0;
+      const strikesLeft = Math.max(0, 3 - group.me.strikesUsed);
+      const canStrike = !defeated && group.members.length >= group.minPlayers && strikesLeft > 0 && (state.adminInfinite || state.energy >= 5);
+      const members = group.members.map((member) => '<div class="ally"><b>' + esc(member.username) + '</b><span>' + formatNumber(member.damage) + ' урона · ' + member.strikesUsed + '/3 ударов</span></div>').join('');
+      const action = defeated
+        ? (group.me.claimed ? '<button class="btn" type="button" disabled>Награда получена</button>' : (group.me.damage > 0 ? '<button class="btn primary" type="button" data-act="raid-claim">Забрать награду</button>' : '<button class="btn" type="button" disabled>Ты не участвовал</button>'))
+        : (group.members.length < group.minPlayers ? '<button class="btn" type="button" disabled>Нужно минимум 2 игрока</button>' : '<button class="btn primary" type="button" data-act="raid-strike" ' + (canStrike ? '' : 'disabled') + '>' + (strikesLeft <= 0 ? 'Удары исчерпаны' : (!state.adminInfinite && state.energy < 5) ? 'Нужно 5 энергии' : (state.adminInfinite ? 'Ударить · ∞' : 'Ударить · 5 энергии')) + '</button>');
+      $('#view-raid').innerHTML = '<div class="page-head"><div><p class="kicker">ГРУППОВОЙ РЕЙД</p><h2>' + esc(group.bossName) + '</h2><p>' + esc(group.lore || 'Общий босс твоей группы.') + '</p></div><div class="head-meta"><span class="chip violet">КОД ' + esc(group.code) + '</span><span class="chip amber">' + group.members.length + ' / 8 ИГРОКОВ</span></div></div>' +
+        '<section class="raid-hero"><div><span class="teaser-sym" style="margin-bottom:12px">' + esc(group.bossSym) + '</span><h2>' + (defeated ? 'Босс повержен' : esc(group.bossName)) + '</h2><p>Общие HP и общий результат. Каждый игрок бьёт до 3 раз в день, награда достаётся всем участникам.</p><div class="raid-bars"><div><div class="raid-bar-label"><span>HP БОССА</span><span>' + formatNumber(group.bossHp) + ' / ' + formatNumber(group.maxHp) + '</span></div><div class="raid-bar"><i style="width:' + pct + '%"></i></div></div></div>' +
+        '<div class="raid-allies">' + members + '</div><div class="hero-actions" style="margin-top:16px">' + action + '<button class="btn" type="button" data-act="raid-copy" data-code="' + esc(group.code) + '">Скопировать код</button><button class="btn danger" type="button" data-act="raid-leave">Выйти из группы</button></div></div>' +
+        '<div><div class="summary-card"><span>ТВОЙ УРОН</span><b>' + formatNumber(group.me.damage) + '</b></div><div class="summary-card" style="margin-top:10px"><span>ТВОИ УДАРЫ</span><b>' + group.me.strikesUsed + ' / 3</b></div><div class="summary-card" style="margin-top:10px"><span>НЕДЕЛЯ</span><b>' + esc(group.week) + '</b></div><div class="summary-card" style="margin-top:10px"><span>ЭНЕРГИЯ</span><b>' + state.energy + ' / ' + state.maxEnergy + '</b></div></div></section>';
+      return;
+    }
     ensureRaid();
     const pct = clamp((state.raid.bossHp / state.raid.maxHp) * 100, 0, 100);
     const strikesLeft = Math.max(0, 3 - state.raid.strikesUsed);
@@ -4527,13 +4671,21 @@
     const fid = fighter && fighter.id;
     const suit = fighter ? (fighter.skinStyle === 'shadow' ? (fighter.skinColor || '#10131b') : (fighter.skinColor || '#17202c')) : '#0b0d12';
     const trim = fighter ? (fighter.bodyColor || color) : '#0b0d12';
-    const suitGrad = ctx.createLinearGradient(0,-180+bob,10+bob,0);
-    suitGrad.addColorStop(0, trim); suitGrad.addColorStop(0.22, suit); suitGrad.addColorStop(1, '#080a0f');
+    const skin = fighter ? (fighter.bodyColor || '#d5ae8c') : '#c79672';
+    const suitGrad = ctx.createLinearGradient(-24,-152+bob,24,-78+bob);
+    suitGrad.addColorStop(0, trim); suitGrad.addColorStop(0.28, suit); suitGrad.addColorStop(1, '#080a0f');
+    const skinGrad = ctx.createLinearGradient(-10,-182+bob,14,-148+bob);
+    skinGrad.addColorStop(0, '#f2d6b8'); skinGrad.addColorStop(0.55, skin); skinGrad.addColorStop(1, '#8b6248');
+    const metalGrad = ctx.createLinearGradient(-16,-150+bob,16,-80+bob);
+    metalGrad.addColorStop(0, '#d5dde6'); metalGrad.addColorStop(0.5, '#7d8998'); metalGrad.addColorStop(1, '#303945');
     ctx.lineCap='round'; ctx.lineJoin='round';
-    ctx.strokeStyle = suitGrad; ctx.fillStyle = suitGrad;
-    ctx.lineWidth = (fid==='brick'||fid==='titan') ? 22 : (fid==='nova'||fid==='viper') ? 15 : 18;
 
-    // legs
+    const outlined = (path, width, style) => {
+      ctx.save();
+      ctx.beginPath(); path(); ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.lineWidth = width + 4; ctx.stroke();
+      ctx.beginPath(); path(); ctx.strokeStyle = style; ctx.lineWidth = width; ctx.stroke();
+      ctx.restore();
+    };
     const hipY = -92 + bob;
     const knee = moving?18:8;
     const drawLeg = (a, kickLeg) => {
@@ -4541,49 +4693,48 @@
       const ky = hipY + 36 + Math.cos(a)*6;
       const fx = Math.sin(a)*(kickLeg?70:30) + (kickLeg?70:0);
       const fy = (kickLeg ? hipY+30 : 0) + (kickLeg?10:0);
-      ctx.beginPath(); ctx.moveTo(0,hipY); ctx.quadraticCurveTo(kx*0.5, (hipY+ky)/2, kx, ky); ctx.quadraticCurveTo((kx+fx)/2, (ky+fy)/2 + knee, fx, fy);
-      ctx.stroke();
+      const legPath = () => { ctx.moveTo(0,hipY); ctx.quadraticCurveTo(kx*0.5, (hipY+ky)/2, kx, ky); ctx.quadraticCurveTo((kx+fx)/2, (ky+fy)/2 + knee, fx, fy); };
+      outlined(legPath, (fid==='brick'||fid==='titan') ? 22 : 17, suitGrad);
+      ctx.save(); ctx.fillStyle = metalGrad; ctx.beginPath(); ctx.ellipse(fx, fy - 2, 11, 6, kickLeg ? -0.25 : 0, 0, Math.PI*2); ctx.fill(); ctx.restore();
+      ctx.save(); ctx.fillStyle = trim; ctx.globalAlpha = 0.55; ctx.beginPath(); ctx.arc(kx, ky, 7, 0, Math.PI*2); ctx.fill(); ctx.restore();
     };
-    ctx.save(); drawLeg(legA, kick); ctx.restore();
-    ctx.save(); drawLeg(-legA, false); ctx.restore();
+    drawLeg(legA, kick); drawLeg(-legA, false);
 
-    // torso
-    ctx.beginPath(); ctx.moveTo(0, hipY); ctx.lineTo(0, -150+bob); ctx.stroke();
-    // hips
-    ctx.beginPath(); ctx.ellipse(0, hipY+2, 20, 12, 0, 0, Math.PI*2); ctx.fill();
-    // chest plate / skin accent
-    if (fighter) {
-      ctx.save(); ctx.fillStyle = color; ctx.globalAlpha = 0.22;
-      ctx.beginPath(); ctx.moveTo(-12,-142+bob); ctx.lineTo(12,-142+bob); ctx.lineTo(16,-108+bob); ctx.lineTo(-16,-108+bob); ctx.closePath(); ctx.fill();
-      ctx.restore();
-    }
+    ctx.save();
+    ctx.beginPath(); ctx.moveTo(0, -146+bob); ctx.quadraticCurveTo(22,-148+bob,25,-132+bob); ctx.lineTo(17,-100+bob); ctx.quadraticCurveTo(0,-94+bob,-17,-100+bob); ctx.lineTo(-25,-132+bob); ctx.quadraticCurveTo(-22,-148+bob,0,-146+bob); ctx.closePath();
+    ctx.fillStyle = suitGrad; ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.82)'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.globalAlpha = 0.45; ctx.strokeStyle = trim; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-19,-132+bob); ctx.quadraticCurveTo(-8,-124+bob,0,-130+bob); ctx.quadraticCurveTo(8,-124+bob,19,-132+bob); ctx.moveTo(0,-130+bob); ctx.lineTo(0,-104+bob); ctx.stroke();
+    ctx.globalAlpha = 1; ctx.fillStyle = color; ctx.globalAlpha = 0.5; ctx.fillRect(-13,-109+bob,26,3); ctx.globalAlpha = 1;
+    ctx.restore();
 
-    // arms
     const shY = -136 + bob;
     const drawArm = (a, punchArm) => {
       const ex = Math.sin(a)*24 + (punchArm?50:0);
       const ey = shY + 28 + Math.cos(a)*8 + (punchArm?-10:0);
       const hx = Math.sin(a)*(punchArm?62:28) + (punchArm?95:0);
       const hy = shY + 52 + (punchArm?-18:10);
-      ctx.beginPath(); ctx.moveTo(0,shY); ctx.quadraticCurveTo(ex*0.5, (shY+ey)/2, ex, ey); ctx.quadraticCurveTo((ex+hx)/2,(ey+hy)/2+6,hx,hy); ctx.stroke();
-      ctx.save(); ctx.fillStyle = fighter ? trim : color; ctx.shadowColor = color; ctx.shadowBlur = fighter ? 8 : 14; ctx.beginPath(); ctx.arc(hx,hy,6,0,Math.PI*2); ctx.fill(); ctx.restore();
+      const upper = () => { ctx.moveTo(0,shY); ctx.quadraticCurveTo(ex*0.5, (shY+ey)/2, ex, ey); };
+      const fore = () => { ctx.moveTo(ex,ey); ctx.quadraticCurveTo((ex+hx)/2,(ey+hy)/2+6,hx,hy); };
+      outlined(upper, punchArm ? 17 : 16, suitGrad);
+      outlined(fore, 11, skinGrad);
+      ctx.save(); ctx.fillStyle = trim; ctx.shadowColor = color; ctx.shadowBlur = fighter ? 8 : 14; ctx.beginPath(); ctx.ellipse(hx,hy,8,7,0.25,0,Math.PI*2); ctx.fill(); ctx.restore();
     };
     drawArm(armA, punch); drawArm(-armA*0.6, false);
 
-    // head + hair / mask
-    ctx.beginPath(); ctx.arc(0, -168+bob, 18, 0, Math.PI*2); ctx.fill();
-    ctx.strokeStyle = fighter ? suit : '#0b0d12'; ctx.lineWidth = 8;
-    ctx.beginPath(); ctx.moveTo(-8,-164+bob); ctx.quadraticCurveTo(-38,-152+bob,-52,-138+bob+(moving?Math.sin(t*2)*8:0)); ctx.stroke();
+    ctx.save();
+    ctx.strokeStyle = skinGrad; ctx.lineWidth = 12; ctx.beginPath(); ctx.moveTo(0,-150+bob); ctx.lineTo(0,-157+bob); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0,-170+bob,17,20,0,0,Math.PI*2); ctx.fillStyle = skinGrad; ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.globalAlpha = 0.25; ctx.fillStyle = '#4a2a1e'; ctx.beginPath(); ctx.ellipse(-8,-166+bob,6,13,0.2,0,Math.PI*2); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.fillStyle = '#11151c'; ctx.beginPath(); ctx.ellipse(-7,-174+bob,3,2,0,0,Math.PI*2); ctx.ellipse(7,-174+bob,3,2,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = color; ctx.shadowColor = color; ctx.shadowBlur = 12; ctx.fillRect(2,-174+bob,6,2); ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(50,25,18,.65)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-4,-162+bob); ctx.quadraticCurveTo(0,-159+bob,5,-162+bob); ctx.stroke();
+    ctx.fillStyle = fighter ? suit : '#0b0d12'; ctx.beginPath(); ctx.ellipse(0,-185+bob,18,9,0,Math.PI,Math.PI*2); ctx.fill();
+    ctx.restore();
+    ctx.save(); ctx.strokeStyle = fighter ? suit : '#0b0d12'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(-8,-164+bob); ctx.quadraticCurveTo(-38,-152+bob,-52,-138+bob+(moving?Math.sin(t*2)*8:0)); ctx.stroke(); ctx.restore();
     if (fighter) {
       ctx.strokeStyle = suit; ctx.lineWidth = 7;
       ctx.beginPath(); ctx.arc(0,-172+bob,19,Math.PI*0.95,Math.PI*2.05); ctx.stroke();
     }
-    // eyes
-    ctx.fillStyle = color; ctx.shadowColor=color; ctx.shadowBlur=18;
-    ctx.fillRect(4, -172+bob, 8, 3);
-    // belt glow
-    ctx.shadowBlur=0; ctx.fillStyle=color; ctx.globalAlpha=0.9; ctx.fillRect(-12, -108+bob, 24, 4); ctx.globalAlpha=1;
-    // aura
     ctx.strokeStyle = color; ctx.globalAlpha=fighter?0.35:0.22; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(0,-120+bob,52,0,Math.PI*2); ctx.stroke(); ctx.globalAlpha=1;
 
     // weapon / skin signature
@@ -6078,8 +6229,22 @@
     if (action === 'quiz-next') nextQuiz();
     if (action === 'start-boss') startBoss(element.dataset.id);
     // legacy battle actions removed (now realtime shooter)
-    if (action === 'raid-strike') strikeRaid();
-    if (action === 'raid-claim') claimRaid();
+    if (action === 'raid-create') createRaidGroup();
+    if (action === 'raid-leave') leaveRaidGroup();
+    if (action === 'raid-copy') {
+      const code = element.dataset.code || (social.raid && social.raid.code) || '';
+      if (!code) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(() => showToast('Код скопирован: ' + code, 'good')).catch(() => showToast('Код группы: ' + code, 'good'));
+      else showToast('Код группы: ' + code, 'good');
+    }
+    if (action === 'raid-strike') {
+      if (auth.username && auth.session && social.raid) groupRaidStrike();
+      else strikeRaid();
+    }
+    if (action === 'raid-claim') {
+      if (auth.username && auth.session && social.raid) groupRaidClaim();
+      else claimRaid();
+    }
     if (action === 'toggle-habit') toggleHabit(element.dataset.id);
     if (action === 'delete-habit') deleteHabit(element.dataset.id);
     if (action === 'claim-pass') claimPassTier(Number(element.dataset.tier));
@@ -6111,16 +6276,23 @@
       if (kind === 'social-add') {
         event.preventDefault();
         const input = form.querySelector('input[name="friend"]');
-        const name = input ? input.value.trim().replace(/[^a-zA-Z0-9_.-]/g, '') : '';
-        if (!name) { showToast('Введи имя участника', 'bad'); return; }
-        ui.socialFriend = name;
-        renderView('social');
-        showToast('Профиль выбран: ' + name, 'good');
+        const name = input ? input.value.trim().toLowerCase().replace(/[^\p{L}\p{N}_.-]/gu, '') : '';
+        if (!name) { showToast('Введи имя игрока', 'bad'); return; }
+        if (input) input.value = '';
+        socialAddContact(name);
       }
       if (kind === 'social-message') {
         event.preventDefault();
         const input = form.querySelector('input[name="message"]');
         socialMessage(ui.socialFriend, input ? input.value : '');
+      }
+      if (kind === 'raid-join') {
+        event.preventDefault();
+        const input = form.querySelector('input[name="code"]');
+        const code = input ? input.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '') : '';
+        if (!code) { showToast('Введи код группы', 'bad'); return; }
+        if (input) input.value = '';
+        joinRaidGroup(code);
       }
     });
 
@@ -6147,6 +6319,10 @@
   function init() {
     ensureLangData();
     if (auth.username && auth.session) syncSocial();
+    window.setInterval(() => {
+      if (!auth.username || !auth.session) return;
+      if (ui.view === 'social' || ui.view === 'raid') syncSocial(true);
+    }, 4000);
     ensureFlame();
     state.level = clamp(Math.floor(Number(state.level) || 1), 1, MAX_LEVEL);
     if (state.level >= MAX_LEVEL) state.xp = 0;

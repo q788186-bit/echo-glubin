@@ -188,7 +188,7 @@ function cleanName(value) {
 }
 
 let usersDb = { users: {} };
-let socialDb = { flames: {}, chats: {} };
+let socialDb = { flames: {}, chats: {}, contacts: {}, raids: {} };
 let storeQueue = Promise.resolve();
 
 async function githubRequest(urlPath, options) {
@@ -214,9 +214,11 @@ function normalizeUsers(db) {
 }
 
 function normalizeSocial(db) {
-  if (!db || typeof db !== 'object') return { flames: {}, chats: {} };
+  if (!db || typeof db !== 'object') db = {};
   if (!db.flames || typeof db.flames !== 'object') db.flames = {};
   if (!db.chats || typeof db.chats !== 'object') db.chats = {};
+  if (!db.contacts || typeof db.contacts !== 'object') db.contacts = {};
+  if (!db.raids || typeof db.raids !== 'object') db.raids = {};
   return db;
 }
 
@@ -228,7 +230,7 @@ async function readStoredJson(filePath, fallback) {
   return JSON.parse(Buffer.from(payload.content, 'base64').toString('utf8'));
 }
 
-async function writeStoredJson(filePath, value, message) {
+async function writeStoredJson(filePath, value, message, awaitRemote) {
   writeJsonFile(filePath, value);
   if (!STORE_TOKEN) return;
   const task = storeQueue.then(async () => {
@@ -246,12 +248,12 @@ async function writeStoredJson(filePath, value, message) {
     await githubRequest(urlPath, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   });
   storeQueue = task.catch(() => {});
-  await task;
+  if (awaitRemote !== false) await task;
 }
 
 async function initStore() {
   usersDb = normalizeUsers(await readStoredJson(USERS_FILE, { users: {} }));
-  socialDb = normalizeSocial(await readStoredJson(SOCIAL_FILE, { flames: {}, chats: {} }));
+  socialDb = normalizeSocial(await readStoredJson(SOCIAL_FILE, { flames: {}, chats: {}, contacts: {}, raids: {} }));
 }
 
 function loadUsers() {
@@ -277,6 +279,47 @@ function chatKey(a, b) {
 
 function dayKey() {
   return new Date().toISOString().slice(0, 10);
+}
+
+function weekKey() {
+  const now = new Date();
+  const target = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const day = target.getUTCDay() || 7;
+  target.setUTCDate(target.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(target.getUTCFullYear(), 0, 1));
+  const week = Math.ceil(((target - yearStart) / 86400000 + 1) / 7);
+  return target.getUTCFullYear() + '-W' + String(week).padStart(2, '0');
+}
+
+const RAID_BOSSES = [
+  { name: 'Разлом Пепла', sym: '◉', reward: 'Свиток силы и редкая награда отряда.' },
+  { name: 'Хор Пустоты', sym: '◎', reward: 'Ядро опыта и монеты отряда.' },
+  { name: 'Клык Бури', sym: '⌁', reward: 'Энергетический буст и монеты.' },
+  { name: 'Тень Меридиана', sym: '◈', reward: 'Большой XP и титульная слава рейда.' }
+];
+
+function findRaid(username) {
+  const raids = loadSocial().raids || {};
+  const code = Object.keys(raids).find((key) => raids[key] && raids[key].members && raids[key].members[username]);
+  return code ? raids[code] : null;
+}
+
+function raidPublic(raid, username) {
+  if (!raid) return null;
+  const me = raid.members[username] || { damage: 0, strikesUsed: 0, lastDay: '', claimed: false };
+  return {
+    code: raid.code,
+    week: raid.week,
+    bossName: raid.bossName,
+    bossSym: raid.bossSym,
+    lore: raid.lore,
+    maxHp: raid.maxHp,
+    bossHp: raid.bossHp,
+    minPlayers: raid.minPlayers,
+    members: Object.keys(raid.members).map((name) => ({ username: name, damage: raid.members[name].damage || 0, strikesUsed: raid.members[name].strikesUsed || 0 })),
+    me: { damage: me.damage || 0, strikesUsed: me.strikesUsed || 0, claimed: Boolean(me.claimed) },
+    log: (raid.log || []).slice(-12)
+  };
 }
 
 async function handleSocial(req, res) {
@@ -336,16 +379,118 @@ async function handleSocial(req, res) {
       const friend = key.split('::').find((item) => item !== username);
       chats[friend] = (social.chats[key] || []).slice(-80);
     });
-    sendJson(res, 200, { ok: true, username, users, friends, chats });
+    const contacts = Array.isArray(social.contacts[username]) ? social.contacts[username] : [];
+    sendJson(res, 200, { ok: true, username, users, friends, chats, contacts, raid: raidPublic(findRaid(username), username) });
+    return;
+  }
+  if (pathname === '/api/social/contact' && req.method === 'POST') {
+    let body;
+    try { body = await readJson(req, 2048); } catch (error) { sendJson(res, 400, { ok: false, error: 'Bad request' }); return; }
+    const friend = cleanName(body.friend);
+    if (!friend || friend === username || !loadUsers().users[friend]) { sendJson(res, 400, { ok: false, error: 'Нет такого игрока' }); return; }
+    const social = loadSocial();
+    if (!Array.isArray(social.contacts[username])) social.contacts[username] = [];
+    if (!social.contacts[username].includes(friend)) social.contacts[username].push(friend);
+    writeStoredJson(SOCIAL_FILE, social, 'social: contact ' + username + ' ' + friend, false);
+    sendJson(res, 200, { ok: true, contacts: social.contacts[username] });
+    return;
+  }
+  if (pathname === '/api/raid/create' && req.method === 'POST') {
+    const existing = findRaid(username);
+    if (existing) { sendJson(res, 400, { ok: false, error: 'Ты уже в группе. Выйди или заверши текущий рейд.' }); return; }
+    let body;
+    try { body = await readJson(req, 2048); } catch (error) { body = {}; }
+    const boss = RAID_BOSSES[Math.floor(Math.random() * RAID_BOSSES.length)];
+    const code = crypto.randomBytes(3).toString('hex').toUpperCase();
+    const social = loadSocial();
+    social.raids[code] = {
+      code, week: weekKey(), bossName: boss.name, bossSym: boss.sym, lore: boss.reward,
+      maxHp: 1800, bossHp: 1800, minPlayers: 2, createdAt: Date.now(), owner: username,
+      members: { [username]: { damage: 0, strikesUsed: 0, lastDay: '', claimed: false, joinedAt: Date.now() } },
+      log: [{ t: Date.now(), u: username, type: 'create', text: 'Группа создана' }]
+    };
+    writeStoredJson(SOCIAL_FILE, social, 'raid: create ' + username, false);
+    sendJson(res, 200, { ok: true, raid: raidPublic(social.raids[code], username) });
+    return;
+  }
+  if (pathname === '/api/raid/join' && req.method === 'POST') {
+    if (findRaid(username)) { sendJson(res, 400, { ok: false, error: 'Ты уже в группе.' }); return; }
+    let body;
+    try { body = await readJson(req, 2048); } catch (error) { sendJson(res, 400, { ok: false, error: 'Bad request' }); return; }
+    const code = String(body.code || '').trim().toUpperCase().replace(/[^A-F0-9]/g, '').slice(0, 6);
+    const social = loadSocial();
+    const raid = social.raids[code];
+    if (!raid || raid.week !== weekKey()) { sendJson(res, 400, { ok: false, error: 'Группа не найдена или закончилась неделя' }); return; }
+    if (raid.bossHp <= 0) { sendJson(res, 400, { ok: false, error: 'Босс уже повержен' }); return; }
+    if (Object.keys(raid.members).length >= 8) { sendJson(res, 400, { ok: false, error: 'Группа заполнена' }); return; }
+    raid.members[username] = { damage: 0, strikesUsed: 0, lastDay: '', claimed: false, joinedAt: Date.now() };
+    raid.log.push({ t: Date.now(), u: username, type: 'join', text: 'Присоединился к группе' });
+    raid.log = raid.log.slice(-40);
+    writeStoredJson(SOCIAL_FILE, social, 'raid: join ' + username, false);
+    sendJson(res, 200, { ok: true, raid: raidPublic(raid, username) });
+    return;
+  }
+  if (pathname === '/api/raid/strike' && req.method === 'POST') {
+    const social = loadSocial();
+    const raid = findRaid(username);
+    if (!raid) { sendJson(res, 400, { ok: false, error: 'Сначала создай или найди группу' }); return; }
+    if (Object.keys(raid.members).length < raid.minPlayers) { sendJson(res, 400, { ok: false, error: 'Для удара нужно минимум 2 игрока' }); return; }
+    if (raid.bossHp <= 0) { sendJson(res, 400, { ok: false, error: 'Босс уже повержен' }); return; }
+    let body;
+    try { body = await readJson(req, 2048); } catch (error) { body = {}; }
+    const me = raid.members[username];
+    const today = dayKey();
+    if (me.lastDay !== today) { me.lastDay = today; me.strikesUsed = 0; }
+    if (me.strikesUsed >= 3) { sendJson(res, 400, { ok: false, error: 'Твои удары на сегодня исчерпаны' }); return; }
+    const power = body.power || {};
+    const str = Math.max(1, Math.min(100, Number(power.str) || 1));
+    const end = Math.max(1, Math.min(100, Number(power.end) || 1));
+    const level = Math.max(1, Math.min(100, Number(power.level) || 1));
+    const allyDamage = Math.floor(Math.random() * 140) + 90;
+    const damage = Math.floor(110 + str * 9 + end * 5 + level * 13 + Math.random() * 70 + allyDamage);
+    me.strikesUsed += 1;
+    me.damage += damage;
+    raid.bossHp = Math.max(0, raid.bossHp - damage);
+    raid.log.push({ t: Date.now(), u: username, type: 'strike', damage, text: 'Удар по боссу: ' + damage });
+    raid.log = raid.log.slice(-40);
+    writeStoredJson(SOCIAL_FILE, social, 'raid: strike ' + username, false);
+    const defeated = raid.bossHp <= 0;
+    sendJson(res, 200, { ok: true, damage, defeated, raid: raidPublic(raid, username) });
+    return;
+  }
+  if (pathname === '/api/raid/claim' && req.method === 'POST') {
+    const social = loadSocial();
+    const raid = findRaid(username);
+    if (!raid || raid.bossHp > 0) { sendJson(res, 400, { ok: false, error: 'Босс ещё не повержен' }); return; }
+    if (Object.keys(raid.members).length < raid.minPlayers) { sendJson(res, 400, { ok: false, error: 'Награда доступна только группе от 2 игроков' }); return; }
+    const me = raid.members[username];
+    if (!me || me.damage <= 0) { sendJson(res, 400, { ok: false, error: 'Ты не участвовал в битве' }); return; }
+    if (me.claimed) { sendJson(res, 400, { ok: false, error: 'Награда уже получена' }); return; }
+    me.claimed = true;
+    writeStoredJson(SOCIAL_FILE, social, 'raid: claim ' + username, false);
+    sendJson(res, 200, { ok: true, reward: { xp: 800 + (me.damage > 2000 ? 400 : 0), coins: 600, sp: 3, maxHp: 10 }, raid: raidPublic(raid, username) });
+    return;
+  }
+  if (pathname === '/api/raid/leave' && req.method === 'POST') {
+    const social = loadSocial();
+    const raid = findRaid(username);
+    if (!raid) { sendJson(res, 400, { ok: false, error: 'Ты не в группе' }); return; }
+    delete raid.members[username];
+    raid.log.push({ t: Date.now(), u: username, type: 'leave', text: 'Покинул группу' });
+    raid.log = raid.log.slice(-40);
+    if (!Object.keys(raid.members).length) delete social.raids[raid.code];
+    writeStoredJson(SOCIAL_FILE, social, 'raid: leave ' + username, false);
+    sendJson(res, 200, { ok: true });
     return;
   }
   if (pathname === '/api/social/flame' && req.method === 'POST') {
     let body;
     try { body = await readJson(req, 2048); } catch (error) { sendJson(res, 400, { ok: false, error: 'Bad request' }); return; }
     const friend = cleanName(body.friend);
-    if (!friend || friend === username || !loadUsers().users[friend]) { sendJson(res, 400, { ok: false, error: 'Нет такого друга' }); return; }
-    const key = chatKey(username, friend);
     const social = loadSocial();
+    const contacts = Array.isArray(social.contacts[username]) ? social.contacts[username] : [];
+    if (!friend || friend === username || !loadUsers().users[friend] || !contacts.includes(friend)) { sendJson(res, 400, { ok: false, error: 'Сначала добавь игрока в друзья' }); return; }
+    const key = chatKey(username, friend);
     const entry = social.flames[key] || { count: 0, lastDay: null };
     const today = dayKey();
     if (entry.lastDay === today) { sendJson(res, 200, { ok: true, count: entry.count || 0, already: true }); return; }
@@ -353,8 +498,8 @@ async function handleSocial(req, res) {
     entry.count = entry.lastDay === yesterday ? (entry.count || 0) + 1 : 1;
     entry.lastDay = today;
     social.flames[key] = entry;
-    await writeStoredJson(SOCIAL_FILE, social, 'social: flame ' + username + ' ' + friend);
-    sendJson(res, 200, { ok: true, count: entry.count, already: false });
+    writeStoredJson(SOCIAL_FILE, social, 'social: flame ' + username + ' ' + friend, false);
+    sendJson(res, 200, { ok: true, count: entry.count, already: false, friend });
     return;
   }
   if (pathname === '/api/social/message' && req.method === 'POST') {
@@ -362,14 +507,16 @@ async function handleSocial(req, res) {
     try { body = await readJson(req, 8192); } catch (error) { sendJson(res, 400, { ok: false, error: 'Bad request' }); return; }
     const friend = cleanName(body.friend);
     const text = String(body.text || '').trim().slice(0, 500);
-    if (!friend || !text || friend === username || !loadUsers().users[friend]) { sendJson(res, 400, { ok: false, error: 'Нет такого друга или пустое сообщение' }); return; }
-    const key = chatKey(username, friend);
     const social = loadSocial();
+    const contacts = Array.isArray(social.contacts[username]) ? social.contacts[username] : [];
+    if (!friend || !text || friend === username || !loadUsers().users[friend] || !contacts.includes(friend)) { sendJson(res, 400, { ok: false, error: 'Сначала добавь игрока в друзья или введи сообщение' }); return; }
+    const key = chatKey(username, friend);
     if (!social.chats[key]) social.chats[key] = [];
-    social.chats[key].push({ from: username, text, at: Date.now() });
+    const message = { from: username, text, at: Date.now() };
+    social.chats[key].push(message);
     social.chats[key] = social.chats[key].slice(-200);
-    await writeStoredJson(SOCIAL_FILE, social, 'social: message ' + username + ' ' + friend);
-    sendJson(res, 200, { ok: true });
+    writeStoredJson(SOCIAL_FILE, social, 'social: message ' + username + ' ' + friend, false);
+    sendJson(res, 200, { ok: true, message, friend });
     return;
   }
   sendJson(res, 404, { ok: false, error: 'Not found' });
