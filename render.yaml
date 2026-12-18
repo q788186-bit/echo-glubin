@@ -11,3 +11,9 @@ services:
         sync: false
       - key: TELEGRAM_USERNAME
         value: al_cringe_jr_coder
+      - key: STORE_REPO
+        value: q788186-bit/echo-glubin-data
+      - key: STORE_BRANCH
+        value: main
+      - key: STORE_TOKEN
+        sync: false
