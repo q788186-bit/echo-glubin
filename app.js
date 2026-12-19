@@ -6518,7 +6518,8 @@
     if (action === 'social-flame') {
       const friend = element.dataset.friend || ui.socialFriend;
       const codeInput = $('[data-form="social-message"] input[name="sendCode"]');
-      socialFlame(friend, codeInput ? codeInput.value : '');
+      const code = codeInput && codeInput.value ? codeInput.value : ((social.sendCodes || {})[friend] || '');
+      socialFlame(friend, code);
     }
     if (action === 'social-copy-codes') {
       const text = 'Код друга: ' + (social.friendCode || '—') + '\nКод отправки: ' + (social.sendCode || '—');
@@ -6711,12 +6712,12 @@
         const input = form.querySelector('input[name="message"]');
         const codeInput = form.querySelector('input[name="sendCode"]');
         const code = codeInput ? codeInput.value.trim().toUpperCase() : '';
-        socialMessage(ui.socialFriend, input ? input.value : '', code);
         if (ui.socialFriend && code) {
           social.sendCodes = social.sendCodes || {};
           social.sendCodes[ui.socialFriend] = code;
           saveSocialCache();
         }
+        socialMessage(ui.socialFriend, input ? input.value : '', code);
       }
       if (kind === 'raid-join') {
         event.preventDefault();
