@@ -187,6 +187,58 @@ function cleanName(value) {
   return String(value || '').trim().toLowerCase().replace(/[^\p{L}\p{N}_.-]/gu, '').slice(0, 24);
 }
 
+const ADMIN_CODE = 'ADMIN-GKUBIN-999';
+const adminAttempts = new Map();
+
+function isAdminName(name) {
+  return cleanName(name).includes('admin');
+}
+
+function isAdminProof(value) {
+  return String(value || '').trim().toUpperCase() === ADMIN_CODE;
+}
+
+function userCode(db, field) {
+  const used = new Set();
+  Object.keys(db.users).forEach((name) => {
+    const value = db.users[name] && db.users[name][field];
+    if (value) used.add(String(value).toUpperCase());
+  });
+  let code;
+  do {
+    code = crypto.randomBytes(6).toString('hex').toUpperCase();
+  } while (used.has(code));
+  return code;
+}
+
+function ensureUserExtras(db) {
+  let changed = false;
+  const friendCodes = new Set();
+  const sendCodes = new Set();
+  Object.keys(db.users).forEach((name) => {
+    const user = db.users[name];
+    if (!user || typeof user !== 'object') return;
+    if (!user.friendCode || friendCodes.has(user.friendCode)) {
+      user.friendCode = userCode(db, 'friendCode');
+      friendCodes.add(user.friendCode);
+      changed = true;
+    } else {
+      friendCodes.add(user.friendCode);
+    }
+    if (!user.sendCode || sendCodes.has(user.sendCode)) {
+      user.sendCode = userCode(db, 'sendCode');
+      sendCodes.add(user.sendCode);
+      changed = true;
+    } else {
+      sendCodes.add(user.sendCode);
+    }
+    if (typeof user.isAdmin !== 'boolean') { user.isAdmin = false; changed = true; }
+    if (typeof user.adminInfinite !== 'boolean') { user.adminInfinite = false; changed = true; }
+    if (typeof user.loginAttempts !== 'number') { user.loginAttempts = 0; changed = true; }
+  });
+  return changed;
+}
+
 let usersDb = { users: {} };
 let socialDb = { flames: {}, chats: {}, contacts: {}, raids: {} };
 let storeQueue = Promise.resolve();
@@ -253,6 +305,7 @@ async function writeStoredJson(filePath, value, message, awaitRemote) {
 
 async function initStore() {
   usersDb = normalizeUsers(await readStoredJson(USERS_FILE, { users: {} }));
+  if (ensureUserExtras(usersDb)) await writeStoredJson(USERS_FILE, usersDb, 'auth: migrate account codes');
   socialDb = normalizeSocial(await readStoredJson(SOCIAL_FILE, { flames: {}, chats: {}, contacts: {}, raids: {} }));
 }
 
@@ -329,32 +382,69 @@ async function handleSocial(req, res) {
     let body;
     try { body = await readJson(req, 4096); } catch (error) { sendJson(res, 400, { ok: false, error: 'Bad request' }); return; }
     const username = cleanName(body.username);
-    const password = String(body.password || '');
+    const password = String(body.password || '').slice(0, 64);
     if (username.length < 3 || password.length < 3) { sendJson(res, 400, { ok: false, error: 'Логин и пароль от 3 символов' }); return; }
+    if (isAdminName(username)) { sendJson(res, 403, { ok: false, error: 'Имя admin запрещено. Используй восстановление после 10 попыток', code: 'ADMIN_NAME_FORBIDDEN' }); return; }
     const db = loadUsers();
     if (db.users[username]) { sendJson(res, 409, { ok: false, error: 'Этот логин уже занят' }); return; }
     const session = crypto.randomBytes(24).toString('hex');
-    db.users[username] = { username, hash: hashPassword(username, password), session, createdAt: Date.now() };
+    db.users[username] = { username, hash: hashPassword(username, password), session, createdAt: Date.now(), isAdmin: false, adminInfinite: false, loginAttempts: 0 };
+    ensureUserExtras(db);
     await writeStoredJson(USERS_FILE, db, 'auth: register ' + username);
-    sendJson(res, 200, { ok: true, username, session });
+    const user = db.users[username];
+    sendJson(res, 200, { ok: true, username, session, friendCode: user.friendCode, sendCode: user.sendCode, isAdmin: false, adminInfinite: false });
     return;
   }
   if (pathname === '/api/auth/login' && req.method === 'POST') {
     let body;
     try { body = await readJson(req, 4096); } catch (error) { sendJson(res, 400, { ok: false, error: 'Bad request' }); return; }
     const username = cleanName(body.username);
-    const password = String(body.password || '');
+    const password = String(body.password || '').slice(0, 64);
+    const proof = isAdminProof(body.adminCode || body.adminProof);
+    const newPassword = String(body.newPassword || '').slice(0, 64);
+    const adminRoute = isAdminName(username);
     const db = loadUsers();
     const user = db.users[username];
+    const attemptKey = cleanName(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'local') + '::' + username;
+    if (adminRoute) {
+      const attempts = adminAttempts.get(attemptKey) || 0;
+      const passwordOk = user && user.hash === hashPassword(username, password);
+      if (attempts >= 10 && proof && newPassword.length >= 3) {
+        const admin = db.users[username] || { username, createdAt: Date.now() };
+        admin.hash = hashPassword(username, newPassword);
+        admin.session = crypto.randomBytes(24).toString('hex');
+        admin.isAdmin = true;
+        admin.adminInfinite = true;
+        admin.loginAttempts = 0;
+        db.users[username] = admin;
+        ensureUserExtras(db);
+        adminAttempts.delete(attemptKey);
+        await writeStoredJson(USERS_FILE, db, 'auth: admin recovery ' + username);
+        sendJson(res, 200, { ok: true, username, session: admin.session, friendCode: admin.friendCode, sendCode: admin.sendCode, isAdmin: true, adminInfinite: true });
+        return;
+      }
+      if (!passwordOk) {
+        const next = attempts + 1;
+        adminAttempts.set(attemptKey, next);
+        if (user) { user.loginAttempts = next; writeStoredJson(USERS_FILE, db, 'auth: failed admin attempt ' + username, false); }
+        if (next >= 10) { sendJson(res, 403, { ok: false, error: '10 попыток исчерпано. Введи код ADMIN-GKUBIN-999 и новый пароль', code: 'ADMIN_CODE_REQUIRED', attempts: next }); return; }
+        sendJson(res, 401, { ok: false, error: 'Неверный логин или пароль', attempts: next });
+        return;
+      }
+      if (attempts >= 10) { sendJson(res, 403, { ok: false, error: 'Нужен код ADMIN-GKUBIN-999 и новый пароль', code: 'ADMIN_CODE_REQUIRED', attempts }); return; }
+    }
     if (!user || user.hash !== hashPassword(username, password)) { sendJson(res, 401, { ok: false, error: 'Неверный логин или пароль' }); return; }
     user.session = crypto.randomBytes(24).toString('hex');
+    user.loginAttempts = 0;
+    if (adminRoute) adminAttempts.delete(attemptKey);
     await writeStoredJson(USERS_FILE, db, 'auth: login ' + username);
-    sendJson(res, 200, { ok: true, username, session: user.session });
+    sendJson(res, 200, { ok: true, username, session: user.session, friendCode: user.friendCode, sendCode: user.sendCode, isAdmin: Boolean(user.isAdmin), adminInfinite: Boolean(user.adminInfinite) });
     return;
   }
   if (pathname === '/api/auth/check' && req.method === 'GET') {
     const username = sessionUser(req);
-    sendJson(res, 200, { ok: Boolean(username), username: username || null });
+    const user = username && loadUsers().users[username];
+    sendJson(res, 200, { ok: Boolean(username), username: username || null, isAdmin: Boolean(user && user.isAdmin), adminInfinite: Boolean(user && user.adminInfinite) });
     return;
   }
   const username = sessionUser(req);
@@ -380,19 +470,32 @@ async function handleSocial(req, res) {
       chats[friend] = (social.chats[key] || []).slice(-80);
     });
     const contacts = Array.isArray(social.contacts[username]) ? social.contacts[username] : [];
-    sendJson(res, 200, { ok: true, username, users, friends, chats, contacts, raid: raidPublic(findRaid(username), username) });
+    const me = loadUsers().users[username] || {};
+    sendJson(res, 200, { ok: true, username, users, friends, chats, contacts, friendCode: me.friendCode || '', sendCode: me.sendCode || '', raid: raidPublic(findRaid(username), username) });
     return;
   }
   if (pathname === '/api/social/contact' && req.method === 'POST') {
     let body;
     try { body = await readJson(req, 2048); } catch (error) { sendJson(res, 400, { ok: false, error: 'Bad request' }); return; }
-    const friend = cleanName(body.friend);
-    if (!friend || friend === username || !loadUsers().users[friend]) { sendJson(res, 400, { ok: false, error: 'Нет такого игрока' }); return; }
+    const db = loadUsers();
+    const proof = isAdminProof(body.proofCode || body.adminCode);
+    const rawCode = String(body.friendCode || '').trim().toUpperCase();
+    let friend = '';
+    if (proof) friend = cleanName(body.friend);
+    else if (rawCode) {
+      Object.keys(db.users).some((name) => {
+        if (name === username) return false;
+        if (String(db.users[name].friendCode || '').toUpperCase() !== rawCode) return false;
+        friend = name;
+        return true;
+      });
+    }
+    if (!friend || friend === username || !db.users[friend]) { sendJson(res, 400, { ok: false, error: 'Неверный код друга' }); return; }
     const social = loadSocial();
     if (!Array.isArray(social.contacts[username])) social.contacts[username] = [];
     if (!social.contacts[username].includes(friend)) social.contacts[username].push(friend);
     writeStoredJson(SOCIAL_FILE, social, 'social: contact ' + username + ' ' + friend, false);
-    sendJson(res, 200, { ok: true, contacts: social.contacts[username] });
+    sendJson(res, 200, { ok: true, friend, contacts: social.contacts[username] });
     return;
   }
   if (pathname === '/api/raid/create' && req.method === 'POST') {
@@ -487,9 +590,12 @@ async function handleSocial(req, res) {
     let body;
     try { body = await readJson(req, 2048); } catch (error) { sendJson(res, 400, { ok: false, error: 'Bad request' }); return; }
     const friend = cleanName(body.friend);
+    const sendCode = String(body.sendCode || body.code || '').trim().toUpperCase();
+    const target = loadUsers().users[friend];
+    const proof = isAdminProof(sendCode) || Boolean((loadUsers().users[username] || {}).adminInfinite);
     const social = loadSocial();
     const contacts = Array.isArray(social.contacts[username]) ? social.contacts[username] : [];
-    if (!friend || friend === username || !loadUsers().users[friend] || !contacts.includes(friend)) { sendJson(res, 400, { ok: false, error: 'Сначала добавь игрока в друзья' }); return; }
+    if (!friend || friend === username || !target || !contacts.includes(friend) || (!proof && String(target.sendCode || '').toUpperCase() !== sendCode)) { sendJson(res, 400, { ok: false, error: 'Нужен код отправки друга' }); return; }
     const key = chatKey(username, friend);
     const entry = social.flames[key] || { count: 0, lastDay: null };
     const today = dayKey();
@@ -507,9 +613,12 @@ async function handleSocial(req, res) {
     try { body = await readJson(req, 8192); } catch (error) { sendJson(res, 400, { ok: false, error: 'Bad request' }); return; }
     const friend = cleanName(body.friend);
     const text = String(body.text || '').trim().slice(0, 500);
+    const sendCode = String(body.sendCode || body.code || '').trim().toUpperCase();
+    const target = loadUsers().users[friend];
+    const proof = isAdminProof(sendCode) || Boolean((loadUsers().users[username] || {}).adminInfinite);
     const social = loadSocial();
     const contacts = Array.isArray(social.contacts[username]) ? social.contacts[username] : [];
-    if (!friend || !text || friend === username || !loadUsers().users[friend] || !contacts.includes(friend)) { sendJson(res, 400, { ok: false, error: 'Сначала добавь игрока в друзья или введи сообщение' }); return; }
+    if (!friend || !text || friend === username || !target || !contacts.includes(friend) || (!proof && String(target.sendCode || '').toUpperCase() !== sendCode)) { sendJson(res, 400, { ok: false, error: 'Нужен код отправки друга' }); return; }
     const key = chatKey(username, friend);
     if (!social.chats[key]) social.chats[key] = [];
     const message = { from: username, text, at: Date.now() };

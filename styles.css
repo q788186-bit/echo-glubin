@@ -378,6 +378,13 @@ label{display:block;margin-bottom:6px;font-family:var(--mono);font-size:8px;lett
 .modal-root{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:18px}
 .modal-backdrop{position:absolute;inset:0;background:rgba(1,4,10,.78);backdrop-filter:blur(10px)}
 .modal-card{position:relative;width:min(720px,100%);max-height:min(88dvh,860px);overflow:auto;border:1px solid rgba(120,160,220,.24);border-radius:20px;background:linear-gradient(160deg,rgba(15,27,48,.98),rgba(6,12,24,.99));box-shadow:0 30px 120px rgba(0,0,0,.65);padding:28px 30px 30px}
+.modal-root.fullscreen-modal{padding:8px}
+.modal-root.fullscreen-modal .modal-card{width:min(1480px,100%);max-height:98dvh;height:98dvh;padding:18px 22px 20px;border-radius:16px}
+.modal-root.fullscreen-modal .battle{height:100%;display:flex;flex-direction:column;gap:8px;padding:12px}
+.modal-root.fullscreen-modal .battle-canvas-wrap{flex:1 1 auto;min-height:0;margin:0}
+.modal-root.fullscreen-modal #battle3dCanvas{width:100%!important;height:100%!important;display:block}
+.modal-root.fullscreen-modal .battle-log{max-height:74px;margin-top:0}
+.modal-root.fullscreen-modal .battle-tip,.modal-root.fullscreen-modal .battle-mobile{display:none}
 .modal-card:before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,var(--cyan),var(--violet),transparent);opacity:.55}
 .modal-close{position:absolute;right:15px;top:14px;width:32px;height:32px;border-radius:9px;border:1px solid var(--line);background:rgba(8,15,28,.8);color:var(--muted);font-size:20px;line-height:1;cursor:pointer;z-index:2}
 .modal-close:hover{color:var(--text);border-color:var(--line2)}

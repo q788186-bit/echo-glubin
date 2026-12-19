@@ -10,6 +10,11 @@
   const LANG_DATA = { loaded: false, words: null, loading: null };
   const PASS_STEP = 160;
   const MAX_LEVEL = 100;
+  const DAILY_XP_CAP = 1000;
+  const DAILY_ACTIVE_LIMIT_SECONDS = 10 * 60 * 60;
+  const ACTIVE_HOURS_TO_MAX = 10 * 365 * 2;
+  const ADMIN_NAME = 'admin';
+  const ADMIN_CODE = 'ADMIN-GKUBIN-999';
   const MP_BASE = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
   const MP_POSE = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
   const CAMERA_UPLOAD_URL = 'https://echo-glubin-api.onrender.com/api/telegram-video';
@@ -23,7 +28,8 @@
     burpees: { kind: 'burpee', minPhase: 350, cooldown: 1200, hint: 'Встань боком или лицом. Нужно видеть плечи, таз и стопы целиком.' },
     jumpingjacks: { kind: 'jacks', minPhase: 180, cooldown: 500, hint: 'Встань лицом к камере. Нужно видеть кисти, плечи, таз и стопы.' },
     plank: { kind: 'plank', bodyMin: 160, holdSettle: 700, hint: 'Встань боком. Держи прямую линию плечо-таз-стопа.' },
-    wallsit: { kind: 'wallsit', kneeMin: 75, kneeMax: 110, holdSettle: 700, hint: 'Встань боком. Камера должна видеть плечо, таз, колено и стопу.' }
+    wallsit: { kind: 'wallsit', kneeMin: 75, kneeMax: 110, holdSettle: 700, hint: 'Встань боком. Камера должна видеть плечо, таз, колено и стопу.' },
+    stretch: { kind: 'stretch', holdSettle: 500, hint: 'Встань лицом к камере. Тянись руками вверх или в сторону, не сгибая корпус.' }
   };
   const POSE_LINKS = [
     [0, 11], [0, 12], [11, 12], [11, 13], [13, 15], [12, 14], [14, 16],
@@ -56,9 +62,9 @@
     try {
       const raw = localStorage.getItem(SOCIAL_KEY);
       const parsed = raw ? JSON.parse(raw) : null;
-      return parsed && typeof parsed === 'object' ? parsed : { users:[], friends:[], chats:{}, contacts:[], raid:null };
+      return parsed && typeof parsed === 'object' ? parsed : { users:[], friends:[], chats:{}, contacts:[], sendCodes:{}, friendCode:'', sendCode:'', raid:null };
     } catch (error) {
-      return { users:[], friends:[], chats:{}, contacts:[], raid:null };
+      return { users:[], friends:[], chats:{}, contacts:[], sendCodes:{}, friendCode:'', sendCode:'', raid:null };
     }
   }
   function saveSocialCache() {
@@ -1235,7 +1241,16 @@
     { id:'lynx', name:'Линкс', icon:'⌖', color:'#ff9ad5', modelUrl:'shadow', modelName:'Снайпер-диверсант', bodyColor:'#e6d0bf', skinColor:'#4a2740', skin2Color:'#1a1018', price:18000, bonus:{label:'Точность/CODE', xp:1.15, code:1.15}, align:'good', skinStyle:'shadow', weapon:'rifle', outfit:'lynx', skinName:'Pink Recon', rarity:'Legendary',
       story:'Линкс росла на границе пустых секторов и научилась считать ветер, расстояние и чужое дыхание. Её выгнали из академии за «слишком самостоятельные методы», а потом те же методы спасли отряд. Её скин — лёгкая разведброня, шарф-маска и дальнобойная винтовка. Она не любит шумных побед. Линкс делает один выстрел — и меняет исход боя.',
       storyGood:'Линкс росла на границе пустых секторов и научилась считать ветер, расстояние и чужое дыхание. Её выгнали из академии за «слишком самостоятельные методы», а потом те же методы спасли отряд. Её скин — лёгкая разведброня, шарф-маска и дальнобойная винтовка. Она не любит шумных побед. Линкс делает один выстрел — и меняет исход боя.',
-      storyBad:'', skin:'linear-gradient(145deg,#3b2034,#160d15 55%,#a04d7e)' }
+      storyBad:'', skin:'linear-gradient(145deg,#3b2034,#160d15 55%,#a04d7e)' },
+    { id:'cypher', name:'Кайфер', icon:'⌬', color:'#7df9ff', modelUrl:'shadow', modelName:'РеЛЬсовый призрак', bodyColor:'#dbe7ef', skinColor:'#173247', skin2Color:'#0a1620', price:22000, bonus:{label:'Код/скорость', xp:1.25, code:1.25, dis:1.15}, align:'good', skinStyle:'shadow', weapon:'railgun', outfit:'cypher', skinName:'Rail Ops', rarity:'Mythic',
+      story:'Кайфер проектировал орбитальную оборону и однажды увидел, как система продаёт сектора времени. Он забрал прототип рельсотрона и ушёл в тень. Его удары — расчёт, импульс и один точный выстрел: он не тратит движение там, где достаточно миллисекунды.',
+      storyGood:'Кайфер проектировал орбитальную оборону и однажды увидел, как система продаёт сектора времени. Он забрал прототип рельсотрона и ушёл в тень. Его удары — расчёт, импульс и один точный выстрел: он не тратит движение там, где достаточно миллисекунды.',
+      storyBad:'', skin:'linear-gradient(145deg,#163247,#09131d 55%,#4fd0e8)' },
+    { id:'oni', name:'Они', icon:'⛧', color:'#ff7a3d', modelUrl:'shadow', modelName:'Огненный берсерк', bodyColor:'#e3c0a8', skinColor:'#4a1d12', skin2Color:'#1a0d0a', price:26000, bonus:{label:'Ярость/STR', xp:1.2, str:1.4, end:1.1}, align:'bad', skinStyle:'shadow', weapon:'kanabo', outfit:'oni', skinName:'Demon Riot', rarity:'Mythic',
+      story:'Они вырос на арене подпольных боёв, где проигрыш означал долг на всю жизнь. Он вырвал себе свободу и теперь ломает системы, которые ломали людей. Его канабо бьёт как обвал: сначала тишина, потом треск.',
+      storyGood:'',
+      storyBad:'Они вырос на арене подпольных боёв, где проигрыш означал долг на всю жизнь. Он вырвал себе свободу и теперь ломает системы, которые ломали людей. Его канабо бьёт как обвал: сначала тишина, потом треск.',
+      skin:'linear-gradient(145deg,#4a1d12,#1a0d0a 55%,#d45a2a)' }
   ];
 
   const SHOP_ITEMS = [
@@ -1251,6 +1266,68 @@
   ];
   function activeFighter() {
     return FIGHTERS.find((f) => f.id === state.fighterId) || FIGHTERS[0];
+  }
+
+  const DEFAULT_COMBAT = {
+    punch: { name:'Удар', pose:'punch', range:145, cd:0.28, dmgMul:1, fx:'hit', kbX:320, kbY:-180, lunge:0 },
+    kick: { name:'Нога', pose:'kick', range:165, cd:0.36, dmgMul:1.2, fx:'hit', kbX:320, kbY:-180, lunge:0 },
+    moveMul: 1
+  };
+
+  const FIGHTER_COMBAT = {
+    ronin:{ punch:{name:'Горизонтальный срез', range:185, cd:0.24, dmgMul:1.1, fx:'slash', lunge:90}, kick:{name:'Круговой срез', range:175, cd:0.34, dmgMul:1.3, fx:'arc', lunge:40}, moveMul:1.05 },
+    nova:{ punch:{name:'Пси-импульс', range:340, cd:0.42, dmgMul:1, fx:'psi', projectile:{speed:760, life:0.55, radius:16}, lunge:0}, kick:{name:'Ментальная волна', range:215, cd:0.38, dmgMul:1.15, fx:'wave'}, moveMul:1.05 },
+    brick:{ punch:{name:'Гидравлический кулак', range:135, cd:0.42, dmgMul:1.7, fx:'heavy', kbX:520, kbY:-260, lunge:45}, kick:{name:'Пробивающий таран', range:155, cd:0.5, dmgMul:1.45, fx:'slam', kbX:480, kbY:-240, lunge:35}, moveMul:0.9 },
+    glitch:{ punch:{name:'Электро-посох', range:230, cd:0.28, dmgMul:1.05, fx:'volt', lunge:55}, kick:{name:'Сетевой свип', range:195, cd:0.32, dmgMul:1.2, fx:'arc'}, moveMul:1.1 },
+    mira:{ punch:{name:'Точный надрез', range:165, cd:0.22, dmgMul:1.15, fx:'slash', critBonus:0.06}, kick:{name:'Импульс дефиба', range:180, cd:0.4, dmgMul:1.05, fx:'shock'}, moveMul:1.02 },
+    shade:{ punch:{name:'Теневой порез', range:195, cd:0.25, dmgMul:1.15, fx:'shadow', critBonus:0.08}, kick:{name:'Фантомный разворот', range:185, cd:0.34, dmgMul:1.25, fx:'shadow', lunge:80}, moveMul:1.08 },
+    viper:{ punch:{name:'Быстрый клинок', range:160, cd:0.18, dmgMul:0.85, fx:'poison', critBonus:0.1}, kick:{name:'Отравленный удар', range:175, cd:0.3, dmgMul:1.1, fx:'poison'}, moveMul:1.16 },
+    titan:{ punch:{name:'Молот-поршень', range:155, cd:0.5, dmgMul:1.85, fx:'slam', kbX:560, kbY:-280}, kick:{name:'Бронированный таран', range:165, cd:0.55, dmgMul:1.45, fx:'heavy', kbX:500, kbY:-240}, moveMul:0.86 },
+    ember:{ punch:{name:'Огненный клинок', range:185, cd:0.24, dmgMul:1.2, fx:'flame', lunge:60}, kick:{name:'Вихрь пламени', range:195, cd:0.32, dmgMul:1.3, fx:'flame'}, moveMul:1.06 },
+    oracle:{ punch:{name:'Орбитальный луч', range:410, cd:0.55, dmgMul:1.2, fx:'beam', projectile:{speed:980, life:0.6, radius:14}}, kick:{name:'Нуль-волна', range:235, cd:0.44, dmgMul:1.2, fx:'wave'}, moveMul:0.98 },
+    frost:{ punch:{name:'Ледяной топор', range:180, cd:0.38, dmgMul:1.3, fx:'frost', lunge:45}, kick:{name:'Крио-сдвиг', range:195, cd:0.42, dmgMul:1.25, fx:'frost'}, moveMul:0.98 },
+    reaper:{ punch:{name:'Коса: зарез', range:215, cd:0.42, dmgMul:1.45, fx:'reap', lunge:70}, kick:{name:'Токсичный размах', range:205, cd:0.46, dmgMul:1.3, fx:'poison'}, moveMul:1 },
+    volt:{ punch:{name:'Копьё-катушка', range:255, cd:0.34, dmgMul:1.25, fx:'volt', lunge:70}, kick:{name:'Грозовой протыкатель', range:235, cd:0.4, dmgMul:1.35, fx:'volt'}, moveMul:1.1 },
+    phantom:{ punch:{name:'Карамбит: тихий надрез', range:175, cd:0.2, dmgMul:1.05, fx:'shadow', critBonus:0.14}, kick:{name:'Мираж-удар', range:190, cd:0.3, dmgMul:1.15, fx:'shadow', lunge:85}, moveMul:1.12 },
+    bulldog:{ punch:{name:'Ближний залп', range:325, cd:0.55, dmgMul:1.5, fx:'shot', projectile:{speed:900, life:0.45, radius:18}}, kick:{name:'Штурмовой таран', range:170, cd:0.5, dmgMul:1.3, fx:'heavy', kbX:500}, moveMul:0.88 },
+    lynx:{ punch:{name:'Снайперский выстрел', range:540, cd:0.7, dmgMul:1.6, fx:'rail', projectile:{speed:1200, life:0.6, radius:12}, critBonus:0.12}, kick:{name:'Диверсионный удар', range:180, cd:0.34, dmgMul:1.1, fx:'slash'}, moveMul:1.04 },
+    cypher:{ punch:{name:'Рельсовый импульс', range:560, cd:0.62, dmgMul:1.7, fx:'rail', projectile:{speed:1300, life:0.5, radius:11}, critBonus:0.08}, kick:{name:'Электрошок', range:205, cd:0.3, dmgMul:1.15, fx:'shock'}, moveMul:1.08 },
+    oni:{ punch:{name:'Канабо: обрушение', range:185, cd:0.5, dmgMul:2, fx:'heavy', kbX:580, kbY:-300, lunge:100}, kick:{name:'Демонический таран', range:175, cd:0.4, dmgMul:1.6, fx:'flame', kbX:460, kbY:-220, lunge:150}, moveMul:0.94 }
+  };
+
+  function fighterCombat(fighter) {
+    const id = fighter && fighter.id;
+    const custom = FIGHTER_COMBAT[id] || {};
+    return {
+      punch: Object.assign({}, DEFAULT_COMBAT.punch, custom.punch || {}),
+      kick: Object.assign({}, DEFAULT_COMBAT.kick, custom.kick || {}),
+      moveMul: Number(custom.moveMul || DEFAULT_COMBAT.moveMul)
+    };
+  }
+
+  const BOSS_COMBAT_STYLES = [
+    { id:'crush', name:'Дробящий', speed:155, guardChance:0.18, punch:{range:120, cd:0.55, ai:0.45, dmgMul:1, fx:'heavy'}, kick:{range:140, cd:0.65, ai:0.5, dmgMul:1.2, fx:'slam'} },
+    { id:'jab', name:'Колющий', speed:215, guardChance:0.22, punch:{range:135, cd:0.32, ai:0.3, dmgMul:0.85, fx:'slash'}, kick:{range:150, cd:0.42, ai:0.34, dmgMul:1.1, fx:'slash'} },
+    { id:'reach', name:'Дальнобойный', speed:175, guardChance:0.2, punch:{range:175, cd:0.5, ai:0.4, dmgMul:1, fx:'psi'}, kick:{range:195, cd:0.62, ai:0.48, dmgMul:1.25, fx:'wave'} },
+    { id:'guard', name:'Стойкий', speed:145, guardChance:0.42, punch:{range:125, cd:0.48, ai:0.42, dmgMul:1.1, fx:'heavy'}, kick:{range:145, cd:0.58, ai:0.48, dmgMul:1.3, fx:'shock'} },
+    { id:'storm', name:'Штормовой', speed:205, guardChance:0.15, punch:{range:165, cd:0.36, ai:0.3, dmgMul:1.1, fx:'volt'}, kick:{range:185, cd:0.45, ai:0.36, dmgMul:1.35, fx:'flame'} },
+    { id:'phantom', name:'Фантомный', speed:230, guardChance:0.26, punch:{range:150, cd:0.28, ai:0.28, dmgMul:0.95, fx:'shadow', critBonus:0.12}, kick:{range:170, cd:0.4, ai:0.35, dmgMul:1.25, fx:'shadow'} }
+  ];
+
+  function bossCombat(boss) {
+    const id = String((boss && boss.id) || 'inertia');
+    const index = hashStr(id) % BOSS_COMBAT_STYLES.length;
+    const style = BOSS_COMBAT_STYLES[index];
+    const tier = clamp(((boss && boss.level) || 1) / MAX_LEVEL, 0, 1);
+    const speed = 1 + tier * 0.35;
+    return {
+      id: style.id,
+      name: style.name,
+      speed: style.speed * speed,
+      guardChance: style.guardChance,
+      punch: Object.assign({}, style.punch, { range: Math.round(style.punch.range * speed), dmgMul: style.punch.dmgMul * (1 + tier * 0.25) }),
+      kick: Object.assign({}, style.kick, { range: Math.round(style.kick.range * speed), dmgMul: style.kick.dmgMul * (1 + tier * 0.25) })
+    };
   }
 
   const BASE_BOSSES = [
@@ -1398,8 +1475,10 @@
       questions: boss.questions.map((question) => ({ ...question, options: question.options.slice() }))
     }));
     const generated = MAX_BOSSES - list.length;
+    const lastGenerated = Math.max(1, generated - 1);
     for (let n = 0; n < generated; n += 1) {
       const index = list.length;
+      const t = n / lastGenerated;
       const prefix = BOSS_PREFIXES[n % BOSS_PREFIXES.length];
       const role = BOSS_ROLES[Math.floor(n / BOSS_PREFIXES.length) % BOSS_ROLES.length];
       const questions = [];
@@ -1417,10 +1496,10 @@
         id: 'boss-' + index,
         name: prefix + ' ' + role,
         sym: BOSS_SYMBOLS[index % BOSS_SYMBOLS.length],
-        level: Math.min(MAX_LEVEL, 18 + Math.round(n * (82 / (generated - 1)))),
-        hp: 470 + n * 37,
-        atk: 32 + Math.round(n * 0.59),
-        xp: 760 + n * 112,
+        level: Math.min(MAX_LEVEL, 18 + Math.round(t * 82)),
+        hp: Math.round(470 + Math.pow(t, 1.7) * 99530),
+        atk: 32 + Math.round(Math.pow(t, 1.3) * 4968),
+        xp: 760 + Math.round(Math.pow(t, 1.4) * 17240),
         desc: 'Страж ' + (index + 1) + '-го сектора. ' + BOSS_TAILS[n % BOSS_TAILS.length],
         questions
       });
@@ -1623,9 +1702,39 @@
   }
 
   function xpNeeded(level) {
-    if (level <= 20) return 90 + (level - 1) * 30;
-    const t = level - 20;
-    return Math.round(690 + 40 * t + 2 * t * t);
+    return Math.round(120 + 1.35 * Math.pow(Math.max(1, level), 2.1));
+  }
+
+  function activeHours() {
+    return (Number(state.activeSeconds) || 0) / 3600;
+  }
+
+  function dailyActiveHours() {
+    return (Number(state.daily.activeSeconds) || 0) / 3600;
+  }
+
+  function activeHoursForLevel(level) {
+    if (level <= 1) return 0;
+    return Math.ceil(((level - 1) * ACTIVE_HOURS_TO_MAX) / (MAX_LEVEL - 1));
+  }
+
+  function activeGateOpen(level) {
+    return activeHours() >= activeHoursForLevel(level);
+  }
+
+  function markActivity() {
+    lastActivityAt = Date.now();
+  }
+
+  function tickActiveTime() {
+    ensureDaily();
+    if (document.hidden || Date.now() - lastActivityAt > 120000) return;
+    const dailySeconds = Number(state.daily.activeSeconds) || 0;
+    if (dailySeconds >= DAILY_ACTIVE_LIMIT_SECONDS) return;
+    state.activeSeconds = (Number(state.activeSeconds) || 0) + 1;
+    state.daily.activeSeconds = dailySeconds + 1;
+    if (state.activeSeconds % 30 === 0) saveState();
+    if (state.activeSeconds % 60 === 0 && ui.view === 'hub') renderHub();
   }
 
   function rankFor(level) {
@@ -1643,7 +1752,9 @@
       challenges: [],
       words: 0,
       habitIds: [],
-      workouts: 0
+      workouts: 0,
+      xpEarned: 0,
+      activeSeconds: 0
     };
   }
 
@@ -1719,6 +1830,7 @@
       level: 1,
       xp: 0,
       passXp: 0,
+      activeSeconds: 0,
       hp: 100,
       maxHp: 100,
       energy: 10,
@@ -1778,6 +1890,9 @@
         log: Array.isArray(saved.log) ? saved.log : []
       };
       merged.coins = Math.max(0, Math.floor(Number(merged.coins) || 0));
+      merged.activeSeconds = Math.max(0, Math.floor(Number(merged.activeSeconds) || 0));
+      merged.daily.xpEarned = Math.max(0, Math.floor(Number(merged.daily.xpEarned) || 0));
+      merged.daily.activeSeconds = Math.max(0, Math.floor(Number(merged.daily.activeSeconds) || 0));
       if (!DECKS[merged.learn.lang]) merged.learn.lang = 'en';
       if (!['beginner', 'intermediate', 'advanced'].includes(merged.learn.level)) merged.learn.level = 'beginner';
       if (!FIGHTERS.find((f) => f.id === merged.fighterId)) merged.fighterId = 'ronin';
@@ -1813,6 +1928,7 @@
   let toastTimer = 0;
   let sessionNoticeAt = 0;
   let checkingAchievements = false;
+  let lastActivityAt = Date.now();
 
   function saveState() {
     try {
@@ -1827,7 +1943,7 @@
     saveState();
     auth = { username:'', session:'' };
     saveAuth();
-    social = { users:[], friends:[], chats:{}, contacts:[], raid:null };
+    social = { users:[], friends:[], chats:{}, contacts:[], sendCodes:{}, friendCode:'', sendCode:'', raid:null };
     saveSocialCache();
     ui.socialFriend = '';
     state = loadState();
@@ -1859,7 +1975,10 @@
         error.sessionExpired = true;
         throw error;
       }
-      throw new Error(payload.error || ('Ошибка сервера ' + response.status));
+      const error = new Error(payload.error || ('Ошибка сервера ' + response.status));
+      error.code = payload.code || '';
+      error.payload = payload;
+      throw error;
     }
     return payload;
   }
@@ -1875,6 +1994,7 @@
         expireAuthSession();
         return false;
       }
+      if (payload.adminInfinite) state.adminInfinite = true;
       return true;
     } catch (error) {
       return false;
@@ -1893,40 +2013,57 @@
     const friendName = ui.socialFriend && users.includes(ui.socialFriend) ? ui.socialFriend : (users[0] || '');
     const chats = social.chats || {};
     const messages = chats[friendName] || [];
+    const sendCodes = social.sendCodes || {};
+    const savedSendCode = friendName ? (sendCodes[friendName] || '') : '';
     const userButtons = users.map((name) => {
       const streak = friends.find((item) => item.username === name);
       return '<button class="social-user ' + (friendName === name ? 'active' : '') + '" type="button" data-act="social-select" data-friend="' + esc(name) + '"><div><b>' + esc(name) + '</b><span>' + (streak ? '🔥 ' + streak.count + ' · огонёк' : 'Написать первым') + '</span></div></button>';
     }).join('');
     const chatHtml = messages.map((item) => '<div class="chat-msg ' + (item.from === auth.username ? 'mine' : '') + '"><b>' + esc(item.from) + '</b><span>' + esc(item.text) + '</span><small>' + new Date(item.at).toLocaleTimeString('ru-RU', { hour:'2-digit', minute:'2-digit' }) + '</small></div>').join('');
-    $('#view-social').innerHTML = '<div class="page-head"><div><p class="kicker">СОЦИАЛЬНЫЙ МОДУЛЬ</p><h2>Друзья и чат</h2><p>Уникальные имена, личные сообщения и общий огонёк: каждый день общения ++ к серии.</p></div><div class="head-meta"><span class="chip cyan">ВЫ: ' + esc(auth.username) + '</span><span class="chip amber">ДРУЗЕЙ ' + friends.length + '</span></div></div>' +
-      '<div class="social-grid"><section class="panel panel-pad social-list"><div class="panel-head"><h3>Друзья</h3><span>' + users.length + '</span></div>' + (userButtons || '<div class="empty">Пока нет друзей. Добавь игрока по имени.</div>') +
-      '<form class="social-form" data-form="social-add"><input name="friend" maxlength="24" placeholder="Имя друга" aria-label="Имя друга"><button class="btn" type="submit">Добавить</button></form></section>' +
+    $('#view-social').innerHTML = '<div class="page-head"><div><p class="kicker">СОЦИАЛЬНЫЙ МОДУЛЬ</p><h2>Друзья и чат</h2><p>Добавляй друга только по его коду. Сообщения и огонёк требуют код отправки выбранного друга. Код ADMIN-GKUBIN-999 подтверждает доступ администратора.</p></div><div class="head-meta"><span class="chip cyan">ВЫ: ' + esc(auth.username) + '</span><span class="chip amber">ДРУЗЕЙ ' + friends.length + '</span></div></div>' +
+      '<section class="panel panel-pad"><div class="panel-head"><h3>Мои коды</h3><span>НЕ ПЕРЕДАВАЙ КОД ОТПРАВКИ</span></div><div class="social-form"><span class="chip">Код друга: <b>' + esc(social.friendCode || '—') + '</b></span><span class="chip amber">Код отправки: <b>' + esc(social.sendCode || '—') + '</b></span><button class="btn" type="button" data-act="social-copy-codes">Скопировать</button></div></section>' +
+      '<div class="social-grid"><section class="panel panel-pad social-list"><div class="panel-head"><h3>Друзья</h3><span>' + users.length + '</span></div>' + (userButtons || '<div class="empty">Пока нет друзей. Добавь игрока по коду друга.</div>') +
+      '<form class="social-form" data-form="social-add"><input name="friendCode" maxlength="32" placeholder="Код друга" aria-label="Код друга"><input name="friend" maxlength="24" placeholder="Имя при админ-коде" aria-label="Имя при админ-коде"><button class="btn" type="submit">Добавить</button></form></section>' +
       '<section class="panel panel-pad chat-panel"><div class="panel-head"><h3>' + (friendName ? esc(friendName) : 'Чат') + '</h3><span>LIVE</span></div>' +
       '<div class="chat-log">' + (chatHtml || '<div class="empty">Сообщений пока нет.</div>') + '</div>' +
-      (friendName ? '<div class="hero-actions"><button class="btn primary" type="button" data-act="social-flame" data-friend="' + esc(friendName) + '">Зажечь огонёк 🔥</button></div><form class="social-form" data-form="social-message"><input name="message" maxlength="500" placeholder="Написать сообщение" aria-label="Сообщение"><button class="btn primary" type="submit">Отправить</button></form>' : '') + '</section></div>';
+      (friendName ? '<div class="hero-actions"><button class="btn primary" type="button" data-act="social-flame" data-friend="' + esc(friendName) + '">Зажечь огонёк 🔥</button></div><form class="social-form" data-form="social-message"><input name="sendCode" maxlength="32" value="' + esc(savedSendCode) + '" placeholder="Код отправки друга" aria-label="Код отправки друга"><input name="message" maxlength="500" placeholder="Написать сообщение" aria-label="Сообщение"><button class="btn primary" type="submit">Отправить</button></form>' : '') + '</section></div>';
   }
 
   function openAccount() {
     if (auth.username && auth.session) {
-      openModal('<h2 id="modalTitle">Аккаунт</h2><p class="lead">Вы вошли как <b>' + esc(auth.username) + '</b>. Прогресс этого аккаунта хранится отдельно от гостевого.</p><div class="form-actions"><button class="btn primary" type="button" data-act="social">Друзья и чат</button><button class="btn danger" type="button" data-act="account-logout">Выйти</button></div>');
+      openModal('<h2 id="modalTitle">Аккаунт</h2><p class="lead">Вы вошли как <b>' + esc(auth.username) + '</b>. Прогресс этого аккаунта хранится отдельно от гостевого.</p>' +
+        '<div class="modal-note">Код друга: <b>' + esc(social.friendCode || '—') + '</b> · Код отправки: <b>' + esc(social.sendCode || '—') + '</b></div>' +
+        '<div class="form-actions"><button class="btn primary" type="button" data-act="social">Друзья и чат</button><button class="btn danger" type="button" data-act="account-logout">Выйти</button></div>');
       return;
     }
-    openModal('<h2 id="modalTitle">Аккаунт</h2><p class="lead">Создай уникальный логин и пароль. Один и тот же логин не может занять другой игрок.</p><div class="field"><label for="authUsername">Логин</label><input id="authUsername" maxlength="24" autocomplete="username" placeholder="например, grom"></div><div class="field"><label for="authPassword">Пароль</label><input id="authPassword" type="password" maxlength="64" autocomplete="current-password" placeholder="не менее 3 символов"></div><div class="form-actions"><button class="btn primary" type="button" data-act="account-register">Создать</button><button class="btn" type="button" data-act="account-login">Войти</button></div><div class="modal-note">Логин уникален. Один и тот же логин не может занять другой игрок.</div>');
+    openModal('<h2 id="modalTitle">Аккаунт</h2><p class="lead">Создай уникальный логин и пароль. Имя admin запрещено: после 10 неудачных попыток входа система запросит код подтверждения и новый пароль.</p><div class="field"><label for="authUsername">Логин</label><input id="authUsername" maxlength="24" autocomplete="username" placeholder="например, grom"></div><div class="field"><label for="authPassword">Пароль</label><input id="authPassword" type="password" maxlength="64" autocomplete="current-password" placeholder="не менее 3 символов"></div><div class="field"><label for="authAdminCode">Код подтверждения</label><input id="authAdminCode" maxlength="32" placeholder="только после 10 попыток"></div><div class="field"><label for="authNewPassword">Новый пароль</label><input id="authNewPassword" type="password" maxlength="64" placeholder="только для восстановления admin"></div><div class="form-actions"><button class="btn primary" type="button" data-act="account-register">Создать</button><button class="btn" type="button" data-act="account-login">Войти</button></div><div class="modal-note">Логин уникален. Один и тот же логин не может занять другой игрок.</div>');
   }
 
   async function submitAuth(mode) {
     const usernameInput = $('#authUsername');
     const passwordInput = $('#authPassword');
+    const codeInput = $('#authAdminCode');
+    const newPasswordInput = $('#authNewPassword');
     const username = usernameInput ? usernameInput.value.trim() : '';
     const password = passwordInput ? passwordInput.value : '';
+    const adminCode = codeInput ? codeInput.value.trim().toUpperCase() : '';
+    const newPassword = newPasswordInput ? newPasswordInput.value : '';
     if (username.length < 3 || password.length < 3) { showToast('Логин и пароль от 3 символов', 'bad'); return; }
+    if (mode === 'register' && username.toLowerCase().includes('admin')) { showToast('Имя admin запрещено', 'bad'); return; }
     try {
       saveState();
-      const payload = await apiRequest('/api/auth/' + (mode === 'register' ? 'register' : 'login'), { method:'POST', body:JSON.stringify({ username, password }) });
+      const body = { username, password };
+      if (adminCode) body.adminCode = adminCode;
+      if (newPassword) body.newPassword = newPassword;
+      const payload = await apiRequest('/api/auth/' + (mode === 'register' ? 'register' : 'login'), { method:'POST', body:JSON.stringify(body) });
       auth = { username: payload.username, session: payload.session };
       saveAuth();
+      social.friendCode = payload.friendCode || '';
+      social.sendCode = payload.sendCode || '';
+      saveSocialCache();
       state = loadState();
       state.name = payload.username;
+      state.adminInfinite = Boolean(payload.adminInfinite);
       state.onboarded = true;
       ensureDaily(); ensureRaid(); ensureCode(); ensureFlame();
       closeModal();
@@ -1950,13 +2087,16 @@
     showToast('Вы вышли из аккаунта', 'good');
   }
 
-  async function socialAddContact(friend) {
-    if (!friend || friend === auth.username) { showToast('Введи имя другого игрока', 'bad'); return; }
+  async function socialAddContact(friendCode, name) {
+    const code = String(friendCode || '').trim().toUpperCase();
+    const friendName = cleanDisplayName(name);
+    if (!code) { showToast('Введи код друга', 'bad'); return; }
+    if (code === ADMIN_CODE && !friendName) { showToast('При админ-коде введи имя игрока', 'bad'); return; }
     try {
-      await apiRequest('/api/social/contact', { method:'POST', body:JSON.stringify({ friend }) });
-      ui.socialFriend = friend;
+      const payload = await apiRequest('/api/social/contact', { method:'POST', body:JSON.stringify({ friendCode: code, friend: friendName, proofCode: code === ADMIN_CODE ? code : '' }) });
+      ui.socialFriend = payload.friend || '';
       await syncSocial(true);
-      showToast('Игрок добавлен в друзья: ' + friend, 'good');
+      showToast('Игрок добавлен в друзья: ' + payload.friend, 'good');
     } catch (error) { if (!error.sessionExpired) showToast(error.message, 'bad'); }
   }
 
@@ -1970,17 +2110,19 @@
     if (ui.view === 'social') renderView('social');
   }
 
-  async function socialFlame(friend) {
+  async function socialFlame(friend, sendCode) {
     if (!friend) return;
     try {
-      const payload = await apiRequest('/api/social/flame', { method:'POST', body:JSON.stringify({ friend }) });
+      const code = String(sendCode || '').trim().toUpperCase();
+      const payload = await apiRequest('/api/social/flame', { method:'POST', body:JSON.stringify({ friend, sendCode: code }) });
       applyFlameResult(friend, payload.count);
       showToast(payload.already ? 'Огонёк уже зажжён сегодня' : 'Огонёк зажжён: ' + payload.count, 'good');
     } catch (error) { if (!error.sessionExpired) showToast(error.message, 'bad'); }
   }
 
-  async function socialMessage(friend, text) {
+  async function socialMessage(friend, text, sendCode) {
     const clean = String(text || '').trim().slice(0, 500);
+    const code = String(sendCode || '').trim().toUpperCase();
     if (!friend || !clean) return;
     if (!social.chats) social.chats = {};
     if (!social.chats[friend]) social.chats[friend] = [];
@@ -1989,7 +2131,7 @@
     saveSocialCache();
     if (ui.view === 'social') renderView('social');
     try {
-      const payload = await apiRequest('/api/social/message', { method:'POST', body:JSON.stringify({ friend, text:clean }) });
+      const payload = await apiRequest('/api/social/message', { method:'POST', body:JSON.stringify({ friend, text:clean, sendCode:code }) });
       const list = social.chats[friend] || [];
       const index = list.indexOf(pending);
       if (index >= 0) list[index] = payload.message || { from: auth.username, text: clean, at: Date.now() };
@@ -2010,7 +2152,7 @@
     try {
       const payload = await apiRequest('/api/social/state');
       const previous = JSON.stringify({ users: social.users, friends: social.friends, chats: social.chats, contacts: social.contacts, raid: social.raid });
-      social = { users: payload.users || [], friends: payload.friends || [], chats: payload.chats || {}, contacts: payload.contacts || [], raid: payload.raid || null };
+      social = { users: payload.users || [], friends: payload.friends || [], chats: payload.chats || {}, contacts: payload.contacts || [], sendCodes: social.sendCodes || {}, friendCode: payload.friendCode || '', sendCode: payload.sendCode || '', raid: payload.raid || null };
       saveSocialCache();
       const current = JSON.stringify({ users: social.users, friends: social.friends, chats: social.chats, contacts: social.contacts, raid: social.raid });
       const typing = document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
@@ -2243,6 +2385,7 @@
 
   function gainXp(amount, reason, options = {}) {
     if (!amount || amount < 0) return;
+    ensureDaily();
     let finalAmount = Math.max(1, Math.round(amount));
     const fighter = activeFighter();
     if (fighter && fighter.bonus && fighter.bonus.xp) finalAmount = Math.max(1, Math.round(finalAmount * fighter.bonus.xp));
@@ -2251,13 +2394,20 @@
       state.boosts.xp2 -= 1;
       addLog('Буст x2 XP сработал. Осталось: ' + state.boosts.xp2 + '.');
     }
+    const remaining = Math.max(0, DAILY_XP_CAP - Number(state.daily.xpEarned || 0));
+    finalAmount = Math.min(finalAmount, remaining);
+    if (finalAmount <= 0) {
+      if (!options.quiet) showToast('Дневной лимит XP исчерпан. Возвращайся завтра.', 'bad');
+      return;
+    }
+    state.daily.xpEarned = Number(state.daily.xpEarned || 0) + finalAmount;
     const coinsGain = Math.max(1, Math.floor(finalAmount / 10)) + (options.coinBonus || 0);
     state.coins = (state.coins || 0) + coinsGain;
     state.passXp = (state.passXp || 0) + finalAmount;
     let levelUps = 0;
     if (state.level < MAX_LEVEL) {
       state.xp += finalAmount;
-      while (state.level < MAX_LEVEL && state.xp >= xpNeeded(state.level)) {
+      while (state.level < MAX_LEVEL && state.xp >= xpNeeded(state.level) && activeGateOpen(state.level + 1)) {
         state.xp -= xpNeeded(state.level);
         state.level += 1;
         state.maxHp += 6;
@@ -2413,6 +2563,14 @@
     return state.daily.exercises.includes(id);
   }
 
+  function cleanDisplayName(value) {
+    return String(value || '').trim().replace(/\s+/g, ' ').slice(0, 24);
+  }
+
+  function isForbiddenName(value) {
+    return cleanDisplayName(value).toLowerCase().includes(ADMIN_NAME);
+  }
+
   function formatNumber(value) {
     return new Intl.NumberFormat('ru-RU').format(Math.round(value || 0));
   }
@@ -2431,8 +2589,9 @@
     $('#playerName').textContent = state.name || 'Оператор';
     $('#playerTitle').textContent = state.title || 'Без титула';
     $('#playerRank').textContent = rankFor(state.level);
-    $('#xpText').textContent = maxed ? 'МАКС · 100' : Math.floor(state.xp) + ' / ' + need;
+    $('#xpText').textContent = maxed ? 'МАКС · 100' : Math.floor(state.xp) + ' / ' + need + ' · ' + activeHours().toFixed(1) + 'ч / ' + activeHoursForLevel(state.level + 1) + 'ч';
     $('#xpFill').style.width = xpPct + '%';
+    $('#xpFill').title = 'Необходимо ' + DAILY_ACTIVE_LIMIT_SECONDS / 3600 + ' активных часов в день и ' + ACTIVE_HOURS_TO_MAX + ' часов до 100 уровня';
     $('#hpText').textContent = Math.ceil(state.hp) + ' / ' + state.maxHp;
     $('#hpBar').firstElementChild.style.width = hpPct + '%';
     $('#energyText').textContent = state.adminInfinite ? ('∞ / ' + state.maxEnergy) : (state.energy + ' / ' + state.maxEnergy);
@@ -2494,7 +2653,11 @@
     ensureRaid();
     ensureFlame();
     const need = xpNeeded(state.level);
-    const xpGoalText = state.level >= MAX_LEVEL ? 'МАКС. УРОВЕНЬ' : 'до ' + need + ' XP';
+    const nextLevelHours = activeHoursForLevel(state.level + 1);
+    const dailyHoursLeft = Math.max(0, DAILY_ACTIVE_LIMIT_SECONDS - (Number(state.daily.activeSeconds) || 0));
+    const xpGoalText = state.level >= MAX_LEVEL
+      ? 'МАКС. УРОВЕНЬ'
+      : 'до ' + need + ' XP · актив ' + activeHours().toFixed(1) + '/' + nextLevelHours + 'ч · сегодня ' + dailyActiveHours().toFixed(1) + '/' + DAILY_ACTIVE_LIMIT_SECONDS / 3600 + 'ч';
     const quests = getDailyQuestProgress();
     const doneQuests = quests.filter((quest) => quest.done).length;
     const dailyQuestDone = quests.some((quest) => quest.done);
@@ -2545,6 +2708,7 @@
       '<div class="hero-copy"><p class="kicker">ПРОТОКОЛ РЕАЛЬНОГО ПРОГРЕССА</p>' +
       '<h2>СИСТЕМА<br><span>РОСТА</span></h2>' +
       '<p>Твои настоящие действия становятся опытом. Одно упражнение, одна задача, одно новое слово и одна привычка двигают систему вперёд.</p>' +
+      '<p class="note">Марафон: 10 активных часов в день, максимум 1000 XP в день, 7300 часов и примерно 690000 XP до 100 уровня. Осталось сегодня: ' + Math.ceil(dailyHoursLeft / 360) / 10 + ' ч, до следующего уровня: ' + nextLevelHours + ' ч.</p>' +
       '<div class="hero-actions"><button class="btn primary" type="button" data-view="train">Начать тренировку</button><button class="btn violet" type="button" data-view="learn">Открыть знания</button></div></div>' +
       '<div class="hero-orbit"><div class="orbit a"></div><div class="orbit b"></div><div class="orbit c"><span class="core"></span><span class="sweep"></span><span class="tag"><b>' + state.level + '</b><span>УРОВЕНЬ</span></span></div></div>' +
       '</section>' +
@@ -2813,6 +2977,7 @@
     $('#modalBody').innerHTML = html;
     root.classList.remove('hidden');
     document.body.classList.add('modal-open');
+    root.classList.toggle('fullscreen-modal', !!(opts && opts.fullscreen));
     if (opts && opts.noFocus) return;
     const first = root.querySelector('input, textarea, button');
     if (first) window.setTimeout(() => first.focus(), 50);
@@ -2821,7 +2986,7 @@
   function closeModal() {
     if (ui.camera) stopCameraCheck(null, true);
     const root = $('#modalRoot');
-    if (root) root.classList.add('hidden');
+    if (root) { root.classList.add('hidden'); root.classList.remove('fullscreen-modal'); }
     document.body.classList.remove('modal-open');
     if (ui.workout && ui.workout.timerId) {
       clearInterval(ui.workout.timerId);
@@ -2867,7 +3032,11 @@
   }
 
   function cameraSupported(id) {
-    return Boolean(cameraModeFor(id));
+    const mode = cameraModeFor(id);
+    const exercise = EXERCISES.find((item) => item.id === id);
+    if (!mode || !exercise) return false;
+    if (exercise.timed) return mode.kind === 'plank' || mode.kind === 'wallsit' || mode.kind === 'stretch';
+    return ['elbow', 'knee', 'jacks', 'burpee'].includes(mode.kind);
   }
 
   function getPoseLandmarker() {
@@ -3311,6 +3480,38 @@
     }
   }
 
+  function updateCameraStretch(st, mode, lm, width, height, dt, now) {
+    const ids = [11,12,23,24,25,26,27,28,15,16];
+    if (!ids.every((index) => poseVisible(lm, index, 0.4))) {
+      st.checks['РАСТЯЖКА'] = false;
+      st.tech = '—';
+      markBadPose(st, now, 'Нужно видеть плечи, руки, таз и ноги целиком');
+      return;
+    }
+    const shoulders = [lm[11], lm[12]];
+    const wrists = [lm[15], lm[16]];
+    const ankles = [lm[27], lm[28]];
+    const overhead = wrists.some((wrist, i) => wrist.y < shoulders[i].y - 0.16);
+    const sideReach = wrists.some((wrist, i) => Math.abs(wrist.x - shoulders[i].x) > 0.18 && Math.abs(wrist.y - shoulders[i].y) < 0.2);
+    const legSpread = Math.abs(ankles[0].x - ankles[1].x) > 0.28;
+    const upright = lm[23].y - lm[11].y > 0.12;
+    const good = upright && (overhead || sideReach || legSpread);
+    st.checks['РАСТЯЖКА'] = good;
+    st.tech = overhead ? 'ВВЕРХ' : (sideReach ? 'В СТОРОНУ' : (legSpread ? 'НОГИ' : '—'));
+    if (good) {
+      if (!st.holdOkSince) st.holdOkSince = now;
+      if (now - st.holdOkSince >= (mode.holdSettle || 500)) {
+        st.seconds += dt;
+        st.message = 'Держи растяжку без рывков';
+      } else {
+        st.message = 'Замри в растяжке';
+      }
+    } else {
+      st.holdOkSince = 0;
+      st.message = 'Тянись руками вверх/в сторону или разведи ноги';
+    }
+  }
+
   function updateCameraPose(exercise, st, lm, width, height, dt, now) {
     st.checks = {};
     if (!lm) {
@@ -3337,6 +3538,7 @@
     if (mode.kind === 'burpee') updateCameraBurpee(st, mode, lm, width, height, now);
     if (mode.kind === 'plank') updateCameraPlank(st, mode, lm, width, height, dt, now);
     if (mode.kind === 'wallsit') updateCameraWallsit(st, mode, lm, width, height, dt, now);
+    if (mode.kind === 'stretch') updateCameraStretch(st, mode, lm, width, height, dt, now);
   }
 
   function syncCameraMedia(cam) {
@@ -3829,10 +4031,11 @@
       return;
     }
     workout.running = true;
-    workout.startedAt = Date.now() - workout.elapsed * 1000;
+    workout.startedAt = Date.now() - Math.max(0, workout.elapsed) * 1000;
     if (button) button.textContent = 'Пауза';
     workout.timerId = window.setInterval(() => {
-      workout.elapsed = (Date.now() - workout.startedAt) / 1000;
+      if (ui.workout !== workout || !workout.running) { clearInterval(workout.timerId); return; }
+      workout.elapsed = Math.max(0, (Date.now() - workout.startedAt) / 1000);
       const display = $('#timerText');
       if (display) display.textContent = formatSeconds(workout.elapsed);
     }, 250);
@@ -3859,6 +4062,8 @@
       return;
     }
     if (workout.timerId) clearInterval(workout.timerId);
+    workout.running = false;
+    workout.timerId = 0;
     const ratio = clamp(amount / exercise.target, 0, 1);
     const xp = Math.max(4, Math.round(exercise.xp * ratio));
     state.energy -= exercise.energy;
@@ -4263,6 +4468,8 @@
     disposeBattle3D();
     if (ui.battleRAF) { cancelAnimationFrame(ui.battleRAF); ui.battleRAF = 0; }
     const boss = bossForPlayer(base);
+    const pCombat = fighterCombat(activeFighter());
+    const eCombat = bossCombat(boss);
     const firstClear = !bossDefeated(id);
     if (!state.adminInfinite) state.energy -= 3;
     ui.battle = {
@@ -4272,10 +4479,12 @@
       rewardText: '',
       bossHp: boss.hp,
       bossMaxHp: boss.hp,
+      pCombat,
+      eCombat,
       playerHp: Math.max(1, Math.ceil(state.hp)),
       playerMaxHp: state.maxHp,
       over: false, win: false, rewarded: false,
-      log: [(firstClear ? 'Дуэль началась' : 'Повторная дуэль') + '. A/D — движение, W — прыжок, J — удар, K — нога, S — блок.'],
+      log: [(firstClear ? 'Дуэль началась' : 'Повторная дуэль') + '. Стиль: ' + pCombat.punch.name + ' / ' + pCombat.kick.name + '. Страж: ' + eCombat.name + '. A/D — движение, W — прыжок, J — удар, K — нога, S — блок.'],
       player: { x:-9, z:7, r:0.8, speed: 4 + Math.min(2.4,(state.attrs.end||0)*0.05), ang:0, cd:0 },
       enemy:  { x:9, z:-7, r:0.9, speed: 2.4 + Math.min(1.8,boss.level*0.025), ang:Math.PI, cd:0.8, strafe:(Math.random()*2-1) },
       shots: [],
@@ -4367,7 +4576,7 @@
       '<div class="battle-bars"><div><div class="battle-bar-label"><span>ПРОТИВНИК</span><span id="battleBossHp">' + Math.max(0,Math.ceil(battle.bossHp)) + ' / ' + battle.bossMaxHp + '</span></div><div class="battle-bar"><i id="battleBossBar" style="width:' + bossPct + '%"></i></div></div>' +
       '<div><div class="battle-bar-label"><span>ТЫ</span><span id="battlePlayerHp">' + Math.max(0,Math.ceil(battle.playerHp)) + ' / ' + battle.playerMaxHp + '</span></div><div class="battle-bar player"><i id="battlePlayerBar" style="width:' + playerPct + '%"></i></div></div></div></div>' +
       '<div class="battle-canvas-wrap sf2"><canvas id="battle3dCanvas"></canvas><div class="battle-overlay-ui"><span class="chip">A/D — движение</span><span class="chip">W — прыжок</span><span class="chip">J/K — удар</span></div></div>' +
-      overHtml + '<ul class="battle-log" id="battleLog">' + (battle.log||[]).slice(0,6).map((line) => '<li>' + esc(line) + '</li>').join('') + '</ul></div>', { noFocus: true });
+      overHtml + '<ul class="battle-log" id="battleLog">' + (battle.log||[]).slice(0,6).map((line) => '<li>' + esc(line) + '</li>').join('') + '</ul></div>', { noFocus: true, fullscreen: true });
     if (!battle.over) bindBattle3DInputs();
   }
 
@@ -4426,7 +4635,7 @@
     const wrap = canvas.parentElement;
     const resize = () => {
       const w = wrap.clientWidth || 900;
-      const h = Math.max(360, Math.min(520, Math.round(w * 0.52)));
+      const h = Math.max(420, Math.min(window.innerHeight * 0.68, Math.round(w * 0.62)));
       canvas.width = Math.floor(w * (window.devicePixelRatio || 1));
       canvas.height = Math.floor(h * (window.devicePixelRatio || 1));
       canvas.style.width = w + 'px';
@@ -4436,8 +4645,8 @@
       b.arenaH = canvas.height;
     };
     resize();
-    b.player2d = { x: canvas.width*0.25, y:0, vx:0, vy:0, dir:1, hp:b.playerHp, maxHp:b.playerMaxHp, cd:0, hit:0, onGround:true, pose:'idle', poseT:0, guard:false };
-    b.enemy2d  = { x: canvas.width*0.75, y:0, vx:0, vy:0, dir:-1, hp:b.bossHp, maxHp:b.bossMaxHp, cd:0.6, hit:0, onGround:true, pose:'idle', poseT:0, guard:false, ai:0 };
+    b.player2d = { x: canvas.width*0.25, y:0, vx:0, vy:0, dir:1, hp:b.playerHp, maxHp:b.playerMaxHp, cd:0, hit:0, onGround:true, pose:'idle', poseT:0, guard:false, combat: b.pCombat, attackFx:'' };
+    b.enemy2d  = { x: canvas.width*0.75, y:0, vx:0, vy:0, dir:-1, hp:b.bossHp, maxHp:b.bossMaxHp, cd:0.6, hit:0, onGround:true, pose:'idle', poseT:0, guard:false, ai:0, combat: b.eCombat, attackFx:'' };
     b.fx = []; b.shake = 0;
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
     if (ro) ro.observe(wrap);
@@ -4464,10 +4673,12 @@
       skin2Color: f.skin2Color || '#10141d', weapon: f.weapon || '', skinStyle: f.skinStyle || '',
       icon: f.icon || '◆', snapshot: fighter3d.snapshots[f.id] || ''
     };
+    const style = b.eCombat || bossCombat(enemy);
+    const bossPalette = { crush:'hammer', jab:'katana', reach:'spear', guard:'gauntlet', storm:'staff', phantom:'daggers' };
     s.enemySkin = {
-      name: enemy.name, color: s.enemyIsGood ? '#7dffb2' : '#ff6b81',
+      id: style.id, name: enemy.name, modelName: style.name, color: s.enemyIsGood ? '#7dffb2' : '#ff6b81',
       bodyColor: '#d8b8c8', skinColor: '#2a1b24', skin2Color: '#141016',
-      weapon: 'blade', skinStyle: 'shadow', icon: enemy.sym || '◆'
+      weapon: bossPalette[style.id] || 'blade', skinStyle: 'shadow', icon: enemy.sym || '◆'
     };
     if (!s.playerSkin.snapshot) generateBattleSkinSnapshot(f, s.playerSkin).catch(() => {});
   }
@@ -4596,7 +4807,7 @@
       });
     }
   }
-  function sf2Hit(a, d, range, dmg, b, kind, crit) {
+  function sf2Hit(a, d, range, dmg, b, kind, crit, style) {
     if (d.hit > 0) return false;
     const dx = (d.x - a.x);
     const facing = a.dir >= 0 ? 1 : -1;
@@ -4607,14 +4818,65 @@
     const real = blocked ? Math.max(1, Math.floor(dmg * 0.25)) : Math.floor(dmg);
     d.hp = Math.max(0, d.hp - real);
     d.hit = blocked ? 0.18 : 0.28;
-    d.vx = facing * (blocked ? 120 : (crit?420:320));
-    d.vy = blocked ? -80 : (crit?-260:-180);
+    const knockX = (style && style.kbX) || (crit?420:320);
+    const knockY = (style && style.kbY) || (crit?-260:-180);
+    d.vx = facing * (blocked ? 120 : knockX * (crit?1.25:1));
+    d.vy = blocked ? -80 : knockY * (crit?1.3:1);
     d.pose = blocked ? 'block' : 'hit';
     d.poseT = blocked ? 0.2 : 0.35;
     b.shake = blocked ? 4 : (crit ? 16 : 10);
-    b.fx.push({x: (a.x + d.x)/2 + facing*30, y: b.groundY - 90 + (Math.random()*30-15), t: crit?0.28:0.2, kind: blocked?'block':(crit?'crit':'hit')});
+    b.fx.push({x: (a.x + d.x)/2 + facing*30, y: b.groundY - 90 + (Math.random()*30-15), t: crit?0.28:0.2, kind: blocked?'block':(crit?'crit':((style && style.fx) || kind))});
     if (crit && !blocked) b.fx.push({x:(a.x+d.x)/2+facing*20, y:b.groundY-130, t:0.35, kind:'crit'});
     return true;
+  }
+
+  function spawnShot(b, a, slot, dmg, crit) {
+    const cfg = slot.projectile || {};
+    const sc = b.scene3d ? b.scene3d.canvas.width / 900 : 1;
+    const facing = a.dir >= 0 ? 1 : -1;
+    b.shots.push({
+      x: a.x + facing * 62 * sc,
+      y: b.groundY - 128 * sc + (a.y || 0),
+      vx: facing * (cfg.speed || 800) * sc,
+      vy: 0,
+      life: cfg.life || 0.5,
+      radius: (cfg.radius || 14) * sc,
+      dmg: Math.floor(dmg),
+      crit: !!crit,
+      fx: slot.fx || 'rail',
+      owner: 'player',
+      dir: facing
+    });
+    b.fx.push({ x: a.x + facing * 70 * sc, y: b.groundY - 128 * sc, t:0.16, kind: slot.fx || 'rail' });
+  }
+
+  function updateShots(b, dt) {
+    const e = b.enemy2d;
+    const sc = b.scene3d ? b.scene3d.canvas.width / 900 : 1;
+    b.shots.forEach((shot) => {
+      shot.x += shot.vx * dt;
+      shot.y += shot.vy * dt;
+      shot.life -= dt;
+      if (e && e.hp > 0 && e.hit <= 0 && shot.life > 0) {
+        const hitX = Math.abs(shot.x - e.x) < shot.radius + 55 * sc;
+        const hitY = Math.abs(shot.y - (b.groundY - 120 * sc + (e.y || 0))) < 130 * sc;
+        if (hitX && hitY) {
+          const real = Math.floor(shot.dmg);
+          e.hp = Math.max(0, e.hp - real);
+          e.hit = 0.28;
+          e.vx = shot.dir * 360 * sc;
+          e.vy = -180 * sc;
+          e.pose = 'hit';
+          e.poseT = 0.35;
+          b.shake = shot.crit ? 16 : 10;
+          b.fx.push({ x: shot.x, y: shot.y, t:0.3, kind: shot.crit ? 'crit' : shot.fx });
+          b.combo = (b.combo || 0) + 1;
+          b.comboT = 1.4;
+          shot.life = 0;
+        }
+      }
+    });
+    b.shots = b.shots.filter((shot) => shot.life > 0);
   }
 
   function battle3DLoop(ts) {
@@ -4640,26 +4902,59 @@
     if (p.cd > 0) p.cd -= dt;
     if (p.hit > 0) p.hit -= dt;
     if (p.poseT > 0) p.poseT -= dt;
-    const pDmgBase = 12 + (state.attrs.str||0)*1.6 + (state.attrs.code||0)*0.5;
-    const w = (s.playerSkin && s.playerSkin.weapon) || 'fist';
-    const wpn = {katana:{p:1.15,k:1.0,r:1.1}, psi:{p:1.1,k:1.1,r:1.15}, gauntlet:{p:1.35,k:1.0,r:0.95}, staff:{p:1.1,k:1.2,r:1.2}, scalpel:{p:1.25,k:0.95,r:0.95}, blade:{p:1.2,k:1.05,r:1.05}, daggers:{p:1.3,k:1.0,r:0.95}, hammer:{p:1.35,k:1.25,r:1.15}, twinblade:{p:1.2,k:1.2,r:1.05}, orb:{p:1.1,k:1.15,r:1.25}, iceaxe:{p:1.25,k:1.15,r:1.05}, scythe:{p:1.3,k:1.2,r:1.2}, spear:{p:1.15,k:1.25,r:1.35}, karambit:{p:1.4,k:1.0,r:0.9}, shotgun:{p:1.45,k:1.1,r:1.1}, rifle:{p:1.2,k:1.1,r:1.45}}[w] || {p:1,k:1,r:1};
+    const hpScale = clamp(Math.sqrt((b.bossMaxHp || 1) / 200), 1, 26);
+    const pDmgBase = (12 + (state.attrs.str||0)*1.6 + (state.attrs.code||0)*0.5 + state.level*0.35) * hpScale;
     const comboBonus = 1 + Math.min((b.combo||0)*0.04, 0.4);
-    if (b._wantPunch && p.cd <= 0) { p.pose='punch'; p.poseT=0.22; p.cd=0.28; b._wantPunch=false; const crit = Math.random() < (0.08 + (state.attrs.dis||0)*0.005); const dmg = Math.floor((pDmgBase * wpn.p * comboBonus) * (crit?1.7:1)); const hit = sf2Hit(p,e, (145*wpn.r)*sc, dmg, b,'punch', crit); if(hit){ b.combo=(b.combo||0)+1; b.comboT=1.4; battleLog(b,(crit?'КРИТ! ':'')+'Удар рукой ('+w+'). Комбо x'+b.combo+'.'); } else { b.combo=0; } }
-    if (b._wantKick && p.cd <= 0) { p.pose='kick'; p.poseT=0.28; p.cd=0.36; b._wantKick=false; const crit = Math.random() < (0.06 + (state.attrs.dis||0)*0.004); const dmg = Math.floor(((pDmgBase+6) * wpn.k * comboBonus) * (crit?1.7:1)); const hit = sf2Hit(p,e, (165*wpn.r)*sc, dmg, b,'kick', crit); if(hit){ b.combo=(b.combo||0)+1; b.comboT=1.4; battleLog(b,(crit?'КРИТ! ':'')+'Удар ногой. Комбо x'+b.combo+'.'); } else { b.combo=0; } }
+    const pc = b.pCombat || fighterCombat(activeFighter());
+    const attack = (kind) => {
+      if (p.cd > 0 || p.hit > 0) return;
+      const slot = pc[kind] || DEFAULT_COMBAT[kind];
+      p.pose = kind;
+      p.poseT = kind === 'punch' ? 0.22 : 0.28;
+      p.cd = slot.cd;
+      p.attackFx = slot.fx;
+      if (slot.lunge) p.vx = p.dir * slot.lunge * sc;
+      const crit = Math.random() < (0.08 + (state.attrs.dis||0)*0.005 + (slot.critBonus||0));
+      const dmg = Math.floor(pDmgBase * slot.dmgMul * comboBonus * (crit?1.7:1) * (kind === 'kick' ? 1.08 : 1));
+      let hit;
+      if (slot.projectile) { spawnShot(b, p, slot, dmg, crit); hit = true; }
+      else { hit = sf2Hit(p, e, slot.range * sc, dmg, b, kind, crit, slot); }
+      if (hit) { b.combo = (b.combo||0) + 1; b.comboT = 1.4; battleLog(b, (crit?'КРИТ! ':'') + slot.name + '. Комбо x' + b.combo + '.'); }
+      else { b.combo = 0; }
+    };
+    if (b._wantPunch) attack('punch');
+    if (b._wantKick) attack('kick');
     b._wantPunch = false; b._wantKick = false;
 
     // enemy AI
+    const ec = b.eCombat || bossCombat(b.boss);
+    const maxRange = Math.max(ec.punch.range, ec.kick.range) * sc;
+    const enemyDmgCap = Math.max(8, Math.floor(b.playerMaxHp * 0.22));
     e.guard = false;
     const dist = e.x - p.x;
     const ad = Math.abs(dist);
     e.dir = dist < 0 ? 1 : -1;
     e.ai -= dt;
     if (e.hit <= 0) {
-      if (ad > 150 * sc) { e.vx = e.dir * 180 * sc; e.pose = e.onGround ? 'run':'jump'; }
-      else { e.vx *= 0.7; if (e.onGround) e.pose='idle'; if (e.ai <= 0 && e.cd <= 0) {
-          if (Math.random() < 0.35) { e.guard = true; e.pose='block'; e.poseT=0.35; e.ai=0.35; }
-          else if (Math.random() < 0.5) { e.pose='punch'; e.poseT=0.22; e.cd=0.45; e.ai=0.35; sf2Hit(e,p,120*sc, 8 + b.boss.atk*0.22, b,'punch'); }
-          else { e.pose='kick'; e.poseT=0.28; e.cd=0.6; e.ai=0.45; sf2Hit(e,p,140*sc, 11 + b.boss.atk*0.28, b,'kick'); }
+      if (ad > maxRange * 0.92) { e.vx = e.dir * ec.speed * sc; e.pose = e.onGround ? 'run':'jump'; }
+      else {
+        e.vx *= 0.7;
+        if (e.onGround) e.pose = 'idle';
+        if (e.ai <= 0 && e.cd <= 0) {
+          const roll = Math.random();
+          if (roll < ec.guardChance) { e.guard = true; e.pose = 'block'; e.poseT = 0.35; e.ai = 0.35; }
+          else {
+            const kind = roll < ec.guardChance + (1 - ec.guardChance) * 0.55 ? 'punch' : 'kick';
+            const slot = ec[kind];
+            if (ad <= slot.range * sc) {
+              e.pose = kind; e.poseT = kind === 'punch' ? 0.22 : 0.28;
+              e.cd = slot.cd; e.ai = slot.ai; e.attackFx = slot.fx;
+              const crit = Math.random() < (slot.critBonus || 0.04);
+              const dmg = Math.min(enemyDmgCap, Math.floor((10 + b.boss.atk * 0.18) * slot.dmgMul * (kind === 'kick' ? 1.1 : 1) * (crit ? 1.5 : 1)));
+              sf2Hit(e, p, slot.range * sc, dmg, b, kind, crit, slot);
+              battleLog(b, 'Страж (' + ec.name + '): ' + (kind === 'punch' ? 'удар' : 'нога') + (crit ? ' · крит' : '') + '.');
+            } else { e.ai = 0.12; }
+          }
         }
       }
     }
@@ -4677,12 +4972,14 @@
       ch.x = clamp(ch.x, 80*sc, W-80*sc);
       if (ch.poseT <= 0 && ch.hit <= 0 && ch.onGround && !ch.guard && Math.abs(ch.vx) < 20*sc) ch.pose='idle';
       if (ch.poseT <= 0 && ch.guard) ch.pose='block';
+      if (ch.poseT <= 0) ch.attackFx = '';
     });
 
     b.playerHp = p.hp; b.bossHp = e.hp;
     b.shake = Math.max(0, b.shake - dt*30);
     if (b.comboT > 0) { b.comboT -= dt; if (b.comboT <= 0) b.combo = 0; }
     b.fx.forEach(f=>f.t-=dt); b.fx = b.fx.filter(f=>f.t>0);
+    updateShots(b, dt);
 
     drawBattle3D();
 
@@ -4691,6 +4988,49 @@
 
     if (p.hp <= 0 || e.hp <= 0) { finishBattle(e.hp <= 0 && p.hp > 0); return; }
     ui.battleRAF = requestAnimationFrame(battle3DLoop);
+  }
+
+  function drawAttackSignature(ctx, ch, color) {
+    const fx = ch && ch.attackFx;
+    const t = ch && ch.poseT > 0 ? clamp(ch.poseT / 0.28, 0, 1) : 0;
+    if (!fx || t <= 0) return;
+    const y = -126;
+    ctx.save();
+    ctx.globalAlpha = t;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 16;
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineCap = 'round';
+    if (fx === 'slash' || fx === 'arc' || fx === 'reap') {
+      ctx.lineWidth = 7 * t;
+      ctx.beginPath(); ctx.arc(58, y, 62, -1.1, 0.75); ctx.stroke();
+      ctx.globalAlpha = t * 0.35; ctx.lineWidth = 20 * t; ctx.beginPath(); ctx.arc(58, y, 62, -0.8, 0.5); ctx.stroke();
+    } else if (fx === 'psi' || fx === 'wave' || fx === 'shock') {
+      for (let i=0;i<3;i++) { ctx.globalAlpha = t * (0.8 - i*0.22); ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(74 + i*22, y, 18 + i*9, -1.2, 1.2); ctx.stroke(); }
+    } else if (fx === 'volt') {
+      ctx.lineWidth = 4; ctx.beginPath();
+      ctx.moveTo(42,y+20); ctx.lineTo(62,y-8); ctx.lineTo(56,y-4); ctx.lineTo(86,y-38); ctx.lineTo(78,y-8); ctx.lineTo(108,y-18);
+      ctx.stroke();
+    } else if (fx === 'rail' || fx === 'beam' || fx === 'shot') {
+      ctx.globalAlpha = t * 0.9; ctx.fillRect(48, y-5, 96*t, 10);
+      ctx.globalAlpha = t * 0.3; ctx.fillRect(48, y-16, 112*t, 32);
+    } else if (fx === 'heavy' || fx === 'slam') {
+      ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(46, y+10, 34 + (1-t)*18, -1.2, 1.1); ctx.stroke();
+      ctx.globalAlpha = t * 0.35; ctx.fillRect(20, y+30, 100*t, 8);
+    } else if (fx === 'flame') {
+      for (let i=0;i<5;i++) { ctx.globalAlpha = t * (0.8 - i*0.12); ctx.beginPath(); ctx.ellipse(52+i*17, y - i*5, 16-i*2, 22-i*3, -0.5, 0, Math.PI*2); ctx.fill(); }
+    } else if (fx === 'frost') {
+      ctx.lineWidth = 5; for (let i=0;i<6;i++) { const a=i*Math.PI/3; ctx.beginPath(); ctx.moveTo(64,y); ctx.lineTo(64+Math.cos(a)*48*t,y+Math.sin(a)*48*t); ctx.stroke(); }
+    } else if (fx === 'poison') {
+      ctx.globalAlpha = t * 0.65; for (let i=0;i<6;i++) { ctx.beginPath(); ctx.arc(48+i*16, y+Math.sin(i*1.7)*16, 10+i, 0, Math.PI*2); ctx.fill(); }
+    } else if (fx === 'shadow') {
+      ctx.globalAlpha = t * 0.55; ctx.beginPath(); ctx.ellipse(66,y,58*t,30*t,0,0,Math.PI*2); ctx.fill();
+      ctx.globalAlpha = t; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(46,y+18); ctx.lineTo(116,y-18); ctx.stroke();
+    } else {
+      ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(58,y,26,0,Math.PI*2); ctx.stroke();
+    }
+    ctx.restore();
   }
 
   function drawSilhouette(ctx, ch, color, name, roleLabel, fighter) {
@@ -4852,6 +5192,14 @@
       ctx.strokeStyle='#7f8a96'; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(10,-132+bob); ctx.lineTo(125,-122+bob); ctx.stroke();
       ctx.strokeStyle='#6b4f62'; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(0,-128+bob); ctx.lineTo(30,-132+bob); ctx.stroke();
       ctx.strokeStyle=color; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(70,-140+bob); ctx.lineTo(70,-126+bob); ctx.moveTo(64,-133+bob); ctx.lineTo(76,-133+bob); ctx.stroke();
+    } else if (weapon === 'railgun' || fid === 'cypher') {
+      ctx.strokeStyle='#9fb8c8'; ctx.lineWidth=6; ctx.beginPath(); ctx.moveTo(8,-132+bob); ctx.lineTo(132,-124+bob); ctx.stroke();
+      ctx.strokeStyle=color; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(34,-146+bob); ctx.lineTo(34,-110+bob); ctx.moveTo(100,-146+bob); ctx.lineTo(100,-110+bob); ctx.stroke();
+      ctx.fillStyle=color; ctx.globalAlpha=0.55; ctx.fillRect(50,-140+bob,46,8); ctx.globalAlpha=1;
+    } else if (weapon === 'kanabo' || fid === 'oni') {
+      ctx.strokeStyle='#6a3d2a'; ctx.lineWidth=9; ctx.beginPath(); ctx.moveTo(18,-142+bob); ctx.lineTo(104,-66+bob); ctx.stroke();
+      ctx.fillStyle='#8a4b2d'; ctx.fillRect(84,-92+bob,38,32);
+      ctx.fillStyle=color; ctx.globalAlpha=0.75; for(let i=0;i<4;i++){ ctx.fillRect(90+i*8,-98+bob,4,42); } ctx.globalAlpha=1;
     }
     // outfit body details (makes skins read different in 2D)
     if (fighter) {
@@ -4872,8 +5220,11 @@
       else if (fid==='phantom') { ctx.fillStyle='rgba(35,30,50,.95)'; ctx.fillRect(-28,-154+bob,56,30); ctx.fillStyle='#0f0f14'; ctx.fillRect(-18,-176+bob,36,8); ctx.strokeStyle=color; ctx.globalAlpha=0.4; ctx.lineWidth=2; ctx.strokeRect(-34,-146+bob,68,40); ctx.globalAlpha=1; ctx.fillStyle='#1a1822'; ctx.fillRect(-42,-112+bob,10,30); ctx.fillRect(32,-112+bob,10,30); }
       else if (fid==='bulldog') { ctx.fillStyle='#55657a'; ctx.fillRect(-44,-162+bob,88,38); ctx.fillStyle='#2a3442'; ctx.fillRect(-28,-184+bob,56,14); ctx.strokeStyle='#8fb3ff'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(-18,-176+bob); ctx.lineTo(18,-176+bob); ctx.stroke(); ctx.fillStyle='#445066'; ctx.fillRect(-46,-150+bob,16,24); ctx.fillRect(30,-150+bob,16,24); }
       else if (fid==='lynx') { ctx.fillStyle='rgba(90,45,75,.85)'; ctx.fillRect(-30,-150+bob,60,28); ctx.fillStyle='#d8c0cc'; ctx.globalAlpha=0.7; ctx.fillRect(-16,-170+bob,32,10); ctx.globalAlpha=1; ctx.strokeStyle=color; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(30,-188+bob); ctx.lineTo(52,-168+bob); ctx.stroke(); ctx.fillStyle='#3a2432'; ctx.fillRect(-10,-118+bob,20,45); }
+      else if (fid==='cypher') { ctx.fillStyle='rgba(20,55,75,.9)'; ctx.fillRect(-32,-152+bob,64,32); ctx.strokeStyle=color; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(-22,-144+bob); ctx.lineTo(22,-144+bob); ctx.moveTo(-18,-132+bob); ctx.lineTo(18,-132+bob); ctx.stroke(); ctx.fillStyle='#0a1620'; ctx.fillRect(-12,-184+bob,24,8); }
+      else if (fid==='oni') { ctx.fillStyle='rgba(90,28,18,.85)'; ctx.fillRect(-34,-154+bob,68,34); ctx.fillStyle='#1a0d0a'; ctx.fillRect(-28,-182+bob,56,12); ctx.strokeStyle=color; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(-22,-184+bob); ctx.lineTo(-30,-206+bob); ctx.lineTo(-8,-190+bob); ctx.moveTo(22,-184+bob); ctx.lineTo(30,-206+bob); ctx.lineTo(8,-190+bob); ctx.stroke(); }
       ctx.restore();
     }
+    drawAttackSignature(ctx, ch, color);
     if (hit) { ctx.fillStyle='rgba(255,80,80,.25)'; ctx.beginPath(); ctx.arc(0,-120+bob,60,0,Math.PI*2); ctx.fill(); }
     if (block) { ctx.strokeStyle='rgba(120,200,255,.7)'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(30,-120+bob,28,0,Math.PI*2); ctx.stroke(); }
 
@@ -4944,6 +5295,14 @@
       ctx.strokeStyle = f.kind==='block' ? '#8fd3ff' : '#ffd36a';
       ctx.lineWidth=3; ctx.shadowColor=ctx.strokeStyle; ctx.shadowBlur=12;
       for(let i=0;i<6;i++){ const a=i*Math.PI/3; ctx.beginPath(); ctx.moveTo(f.x+Math.cos(a)*8,f.y+Math.sin(a)*8); ctx.lineTo(f.x+Math.cos(a)*28,f.y+Math.sin(a)*28); ctx.stroke(); }
+      ctx.restore();
+    });
+    (b.shots || []).forEach((shot) => {
+      ctx.save();
+      const color = shot.fx === 'rail' ? '#9dfcff' : (shot.fx === 'shot' ? '#ffd36a' : '#c6b0ff');
+      ctx.strokeStyle = color; ctx.fillStyle = color; ctx.shadowColor = color; ctx.shadowBlur = 16;
+      ctx.globalAlpha = 0.35; ctx.fillRect(shot.x - shot.dir * shot.radius * 2.4, shot.y - 3, shot.radius * 2.4, 6);
+      ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(shot.x, shot.y, shot.radius * 0.7, 0, Math.PI*2); ctx.fill();
       ctx.restore();
     });
 
@@ -5135,7 +5494,11 @@
   function saveSettings() {
     const input = $('#settingsName');
     const lang = $('#settingsLang');
-    const name = input ? input.value.trim().slice(0, 24) : state.name;
+    const name = input ? cleanDisplayName(input.value) : state.name;
+    if (isForbiddenName(name)) {
+      showToast(getLang() === 'en' ? 'Name admin is forbidden' : 'Имя admin запрещено', 'bad');
+      return;
+    }
     if (!name) {
       showToast(getLang() === 'en' ? 'Name cannot be empty' : 'Имя не может быть пустым', 'bad');
       return;
@@ -5219,7 +5582,8 @@
 
   function startSystem() {
     const input = $('#onboardName');
-    const name = input ? input.value.trim().slice(0, 24) : '';
+    const name = input ? cleanDisplayName(input.value) : '';
+    if (isForbiddenName(name)) { showToast('Имя admin запрещено', 'bad'); return; }
     state.name = name || 'Оператор';
     state.onboarded = true;
     addLog('Система активирована. Оператор: ' + state.name + '.');
@@ -6148,7 +6512,16 @@
       ui.socialFriend = element.dataset.friend || '';
       renderView('social');
     }
-    if (action === 'social-flame') socialFlame(element.dataset.friend || ui.socialFriend);
+    if (action === 'social-flame') {
+      const friend = element.dataset.friend || ui.socialFriend;
+      const codeInput = $('[data-form="social-message"] input[name="sendCode"]');
+      socialFlame(friend, codeInput ? codeInput.value : '');
+    }
+    if (action === 'social-copy-codes') {
+      const text = 'Код друга: ' + (social.friendCode || '—') + '\nКод отправки: ' + (social.sendCode || '—');
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => showToast('Коды скопированы', 'good')).catch(() => showToast(text));
+      else showToast(text);
+    }
     if (action === 'settings') openSettings();
     if (action === 'close-modal') closeModal();
     if (action === 'start-system') startSystem();
@@ -6320,16 +6693,27 @@
       }
       if (kind === 'social-add') {
         event.preventDefault();
-        const input = form.querySelector('input[name="friend"]');
-        const name = input ? input.value.trim().toLowerCase().replace(/[^\p{L}\p{N}_.-]/gu, '') : '';
-        if (!name) { showToast('Введи имя игрока', 'bad'); return; }
+        const input = form.querySelector('input[name="friendCode"]');
+        const raw = input ? input.value.trim().toUpperCase() : '';
+        const code = raw === ADMIN_CODE ? raw : raw.replace(/[^A-Z0-9]/g, '');
+        const nameInput = form.querySelector('input[name="friend"]');
+        const friendName = nameInput ? nameInput.value.trim() : '';
+        if (!code) { showToast('Введи код друга', 'bad'); return; }
         if (input) input.value = '';
-        socialAddContact(name);
+        if (nameInput) nameInput.value = '';
+        socialAddContact(code, friendName);
       }
       if (kind === 'social-message') {
         event.preventDefault();
         const input = form.querySelector('input[name="message"]');
-        socialMessage(ui.socialFriend, input ? input.value : '');
+        const codeInput = form.querySelector('input[name="sendCode"]');
+        const code = codeInput ? codeInput.value.trim().toUpperCase() : '';
+        socialMessage(ui.socialFriend, input ? input.value : '', code);
+        if (ui.socialFriend && code) {
+          social.sendCodes = social.sendCodes || {};
+          social.sendCodes[ui.socialFriend] = code;
+          saveSocialCache();
+        }
       }
       if (kind === 'raid-join') {
         event.preventDefault();
@@ -6345,6 +6729,13 @@
       const input = event.target.closest('[data-import="save"]');
       if (!input || !input.files || !input.files[0]) return;
       importSave(input.files[0]);
+    });
+
+    ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach((type) => {
+      document.addEventListener(type, markActivity, { passive: true });
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) markActivity();
     });
 
     document.addEventListener('keydown', (event) => {
@@ -6372,6 +6763,7 @@
       if (!auth.username || !auth.session) return;
       if (ui.view === 'social' || ui.view === 'raid') syncSocial(true);
     }, 4000);
+    window.setInterval(tickActiveTime, 1000);
     ensureFlame();
     state.level = clamp(Math.floor(Number(state.level) || 1), 1, MAX_LEVEL);
     if (state.level >= MAX_LEVEL) state.xp = 0;
