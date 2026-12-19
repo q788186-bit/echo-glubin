@@ -4319,14 +4319,17 @@
     refresh();
   }
 
-  function startQuiz(storyQuestions) {
+  async function startQuiz(storyQuestions) {
+    await ensureLangData();
     const deckKey = ui.deck;
     const deck = DECKS[deckKey];
     const level = state.learn && LEVEL_LABELS[state.learn.level] ? state.learn.level : 'beginner';
-    const known = wordsFor(deckKey, level).filter((item) => state.wordsKnown.includes(deckKey + ':' + item.word));
+    const allWords = wordsFor(deckKey, level);
+    if (!allWords.length) { showToast('Словарь ещё не загрузился. Попробуй ещё раз.', 'bad'); return; }
+    const known = allWords.filter((item) => state.wordsKnown.includes(deckKey + ':' + item.word));
     const pool = storyQuestions && known.length >= 3
       ? shuffled(known).slice(0, 5)
-      : shuffled(wordsFor(deckKey, level)).slice(0, 5);
+      : shuffled(allWords).slice(0, 5);
     const questions = pool.map((item) => {
       const wrong = shuffled(deck.words.filter((entry) => entry.word !== item.word && entry.translation !== item.translation)).slice(0, 3).map((entry) => entry.translation);
       return {
