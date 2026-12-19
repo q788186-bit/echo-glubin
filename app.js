@@ -2013,26 +2013,24 @@
     const friendName = ui.socialFriend && users.includes(ui.socialFriend) ? ui.socialFriend : (users[0] || '');
     const chats = social.chats || {};
     const messages = chats[friendName] || [];
-    const sendCodes = social.sendCodes || {};
-    const savedSendCode = friendName ? (sendCodes[friendName] || '') : '';
     const userButtons = users.map((name) => {
       const streak = friends.find((item) => item.username === name);
       return '<button class="social-user ' + (friendName === name ? 'active' : '') + '" type="button" data-act="social-select" data-friend="' + esc(name) + '"><div><b>' + esc(name) + '</b><span>' + (streak ? '🔥 ' + streak.count + ' · огонёк' : 'Написать первым') + '</span></div></button>';
     }).join('');
     const chatHtml = messages.map((item) => '<div class="chat-msg ' + (item.from === auth.username ? 'mine' : '') + '"><b>' + esc(item.from) + '</b><span>' + esc(item.text) + '</span><small>' + new Date(item.at).toLocaleTimeString('ru-RU', { hour:'2-digit', minute:'2-digit' }) + '</small></div>').join('');
-    $('#view-social').innerHTML = '<div class="page-head"><div><p class="kicker">СОЦИАЛЬНЫЙ МОДУЛЬ</p><h2>Друзья и чат</h2><p>Добавляй друга только по его коду. Сообщения и огонёк требуют код отправки выбранного друга. Код ADMIN-GKUBIN-999 подтверждает доступ администратора.</p></div><div class="head-meta"><span class="chip cyan">ВЫ: ' + esc(auth.username) + '</span><span class="chip amber">ДРУЗЕЙ ' + friends.length + '</span></div></div>' +
-      '<section class="panel panel-pad"><div class="panel-head"><h3>Мои коды</h3><span>НЕ ПЕРЕДАВАЙ КОД ОТПРАВКИ</span></div><div class="social-form"><span class="chip">Код друга: <b>' + esc(social.friendCode || '—') + '</b></span><span class="chip amber">Код отправки: <b>' + esc(social.sendCode || '—') + '</b></span><button class="btn" type="button" data-act="social-copy-codes">Скопировать</button></div></section>' +
+    $('#view-social').innerHTML = '<div class="page-head"><div><p class="kicker">СОЦИАЛЬНЫЙ МОДУЛЬ</p><h2>Друзья и чат</h2><p>Добавляй друга по его коду. После этого сообщения и огонёк доступны без дополнительных кодов. Код ADMIN-GKUBIN-999 нужен только для восстановления доступа администратора и запрашивается один раз.</p></div><div class="head-meta"><span class="chip cyan">ВЫ: ' + esc(auth.username) + '</span><span class="chip amber">ДРУЗЕЙ ' + friends.length + '</span></div></div>' +
+      '<section class="panel panel-pad"><div class="panel-head"><h3>Мой код друга</h3><span>ПЕРЕДАЙ ДРУГУ</span></div><div class="social-form"><span class="chip">Код друга: <b>' + esc(social.friendCode || '—') + '</b></span><button class="btn" type="button" data-act="social-copy-codes">Скопировать</button></div></section>' +
       '<div class="social-grid"><section class="panel panel-pad social-list"><div class="panel-head"><h3>Друзья</h3><span>' + users.length + '</span></div>' + (userButtons || '<div class="empty">Пока нет друзей. Добавь игрока по коду друга.</div>') +
       '<form class="social-form" data-form="social-add"><input name="friendCode" maxlength="32" placeholder="Код друга" aria-label="Код друга"><input name="friend" maxlength="24" placeholder="Имя при админ-коде" aria-label="Имя при админ-коде"><button class="btn" type="submit">Добавить</button></form></section>' +
       '<section class="panel panel-pad chat-panel"><div class="panel-head"><h3>' + (friendName ? esc(friendName) : 'Чат') + '</h3><span>LIVE</span></div>' +
       '<div class="chat-log">' + (chatHtml || '<div class="empty">Сообщений пока нет.</div>') + '</div>' +
-      (friendName ? '<div class="hero-actions"><button class="btn primary" type="button" data-act="social-flame" data-friend="' + esc(friendName) + '">Зажечь огонёк 🔥</button></div><form class="social-form" data-form="social-message"><input name="sendCode" maxlength="32" value="' + esc(savedSendCode) + '" placeholder="Код отправки друга" aria-label="Код отправки друга"><input name="message" maxlength="500" placeholder="Написать сообщение" aria-label="Сообщение"><button class="btn primary" type="submit">Отправить</button></form>' : '') + '</section></div>';
+      (friendName ? '<div class="hero-actions"><button class="btn primary" type="button" data-act="social-flame" data-friend="' + esc(friendName) + '">Зажечь огонёк 🔥</button></div><form class="social-form" data-form="social-message"><input name="message" maxlength="500" placeholder="Написать сообщение" aria-label="Сообщение"><button class="btn primary" type="submit">Отправить</button></form>' : '') + '</section></div>';
   }
 
   function openAccount() {
     if (auth.username && auth.session) {
       openModal('<h2 id="modalTitle">Аккаунт</h2><p class="lead">Вы вошли как <b>' + esc(auth.username) + '</b>. Прогресс этого аккаунта хранится отдельно от гостевого.</p>' +
-        '<div class="modal-note">Код друга: <b>' + esc(social.friendCode || '—') + '</b> · Код отправки: <b>' + esc(social.sendCode || '—') + '</b></div>' +
+        '<div class="modal-note">Код друга: <b>' + esc(social.friendCode || '—') + '</b></div>' +
         '<div class="form-actions"><button class="btn primary" type="button" data-act="social">Друзья и чат</button><button class="btn danger" type="button" data-act="account-logout">Выйти</button></div>');
       return;
     }
@@ -2110,19 +2108,17 @@
     if (ui.view === 'social') renderView('social');
   }
 
-  async function socialFlame(friend, sendCode) {
+  async function socialFlame(friend) {
     if (!friend) return;
     try {
-      const code = String(sendCode || '').trim().toUpperCase();
-      const payload = await apiRequest('/api/social/flame', { method:'POST', body:JSON.stringify({ friend, sendCode: code }) });
+      const payload = await apiRequest('/api/social/flame', { method:'POST', body:JSON.stringify({ friend }) });
       applyFlameResult(friend, payload.count);
       showToast(payload.already ? 'Огонёк уже зажжён сегодня' : 'Огонёк зажжён: ' + payload.count, 'good');
     } catch (error) { if (!error.sessionExpired) showToast(error.message, 'bad'); }
   }
 
-  async function socialMessage(friend, text, sendCode) {
+  async function socialMessage(friend, text) {
     const clean = String(text || '').trim().slice(0, 500);
-    const code = String(sendCode || '').trim().toUpperCase();
     if (!friend || !clean) return;
     if (!social.chats) social.chats = {};
     if (!social.chats[friend]) social.chats[friend] = [];
@@ -2131,7 +2127,7 @@
     saveSocialCache();
     if (ui.view === 'social') renderView('social');
     try {
-      const payload = await apiRequest('/api/social/message', { method:'POST', body:JSON.stringify({ friend, text:clean, sendCode:code }) });
+      const payload = await apiRequest('/api/social/message', { method:'POST', body:JSON.stringify({ friend, text:clean }) });
       const list = social.chats[friend] || [];
       const index = list.indexOf(pending);
       if (index >= 0) list[index] = payload.message || { from: auth.username, text: clean, at: Date.now() };
@@ -6517,12 +6513,10 @@
     }
     if (action === 'social-flame') {
       const friend = element.dataset.friend || ui.socialFriend;
-      const codeInput = $('[data-form="social-message"] input[name="sendCode"]');
-      const code = codeInput && codeInput.value ? codeInput.value : ((social.sendCodes || {})[friend] || '');
-      socialFlame(friend, code);
+      socialFlame(friend);
     }
     if (action === 'social-copy-codes') {
-      const text = 'Код друга: ' + (social.friendCode || '—') + '\nКод отправки: ' + (social.sendCode || '—');
+      const text = 'Код друга: ' + (social.friendCode || '—');
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => showToast('Коды скопированы', 'good')).catch(() => showToast(text));
       else showToast(text);
     }
@@ -6710,14 +6704,7 @@
       if (kind === 'social-message') {
         event.preventDefault();
         const input = form.querySelector('input[name="message"]');
-        const codeInput = form.querySelector('input[name="sendCode"]');
-        const code = codeInput ? codeInput.value.trim().toUpperCase() : '';
-        if (ui.socialFriend && code) {
-          social.sendCodes = social.sendCodes || {};
-          social.sendCodes[ui.socialFriend] = code;
-          saveSocialCache();
-        }
-        socialMessage(ui.socialFriend, input ? input.value : '', code);
+        socialMessage(ui.socialFriend, input ? input.value : '');
       }
       if (kind === 'raid-join') {
         event.preventDefault();

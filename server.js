@@ -590,12 +590,10 @@ async function handleSocial(req, res) {
     let body;
     try { body = await readJson(req, 2048); } catch (error) { sendJson(res, 400, { ok: false, error: 'Bad request' }); return; }
     const friend = cleanName(body.friend);
-    const sendCode = String(body.sendCode || body.code || '').trim().toUpperCase();
     const target = loadUsers().users[friend];
-    const proof = isAdminProof(sendCode) || Boolean((loadUsers().users[username] || {}).adminInfinite);
     const social = loadSocial();
     const contacts = Array.isArray(social.contacts[username]) ? social.contacts[username] : [];
-    if (!friend || friend === username || !target || !contacts.includes(friend) || (!proof && String(target.sendCode || '').toUpperCase() !== sendCode)) { sendJson(res, 400, { ok: false, error: 'Нужен код отправки друга' }); return; }
+    if (!friend || friend === username || !target || !contacts.includes(friend)) { sendJson(res, 400, { ok: false, error: 'Сначала добавь этого игрока в друзья' }); return; }
     const key = chatKey(username, friend);
     const entry = social.flames[key] || { count: 0, lastDay: null };
     const today = dayKey();
@@ -613,12 +611,10 @@ async function handleSocial(req, res) {
     try { body = await readJson(req, 8192); } catch (error) { sendJson(res, 400, { ok: false, error: 'Bad request' }); return; }
     const friend = cleanName(body.friend);
     const text = String(body.text || '').trim().slice(0, 500);
-    const sendCode = String(body.sendCode || body.code || '').trim().toUpperCase();
     const target = loadUsers().users[friend];
-    const proof = isAdminProof(sendCode) || Boolean((loadUsers().users[username] || {}).adminInfinite);
     const social = loadSocial();
     const contacts = Array.isArray(social.contacts[username]) ? social.contacts[username] : [];
-    if (!friend || !text || friend === username || !target || !contacts.includes(friend) || (!proof && String(target.sendCode || '').toUpperCase() !== sendCode)) { sendJson(res, 400, { ok: false, error: 'Нужен код отправки друга' }); return; }
+    if (!friend || !text || friend === username || !target || !contacts.includes(friend)) { sendJson(res, 400, { ok: false, error: 'Сначала добавь этого игрока в друзья' }); return; }
     const key = chatKey(username, friend);
     if (!social.chats[key]) social.chats[key] = [];
     const message = { from: username, text, at: Date.now() };
