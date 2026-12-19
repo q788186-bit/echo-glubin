@@ -1429,7 +1429,7 @@
     }
   ];
 
-  const MAX_BOSSES = 60;
+  const MAX_BOSSES = 10000;
   const BOSS_PREFIXES = ['Пепельный', 'Ледяной', 'Ржавый', 'Багровый', 'Хромой', 'Тихий', 'Медный', 'Слепой', 'Полый', 'Штормовой', 'Кристальный', 'Зеркальный', 'Проклятый', 'Кибернетический'];
   const BOSS_ROLES = ['Страж', 'Пожиратель', 'Разлом', 'Хранитель'];
   const BOSS_SYMBOLS = ['◈', '◇', '⌁', '◌', '⬡', '☷', '⟁', '⌖', '⌬', '◬', '✶', '⟡', '◉', '⌘'];
@@ -1787,8 +1787,7 @@
   const PROMO_CODES = {
     'START-ENERGY': { type:'energy', amount:5, label:' +5 энергии' },
     'COIN-BOOST': { type:'coins', amount:500, label:' +500 монет' },
-    'XP-PACK': { type:'boost', key:'xp2', amount:5, label:' x2 XP (5 использований)' },
-    'ADMIN-GLUBIN-999': { type:'admin', label:' режим администратора: бесконечная энергия и ресурсы' }
+    'XP-PACK': { type:'boost', key:'xp2', amount:5, label:' x2 XP (5 использований)' }
   };
 
   const I18N = {
@@ -1922,6 +1921,7 @@
     workout: null,
     camera: null,
     shopTab: 'boosts',
+    bossPage: 0,
     fighterPreview: { id: state.fighterId || 'ronin', rotY: -28, rotX: -10, dragging: false, px: 0, py: 0 },
     battleView: 'third'
   };
@@ -1995,6 +1995,8 @@
         return false;
       }
       if (payload.adminInfinite) state.adminInfinite = true;
+      auth.isAdmin = Boolean(payload.isAdmin || payload.adminInfinite);
+      saveAuth();
       return true;
     } catch (error) {
       return false;
@@ -2018,10 +2020,10 @@
       return '<button class="social-user ' + (friendName === name ? 'active' : '') + '" type="button" data-act="social-select" data-friend="' + esc(name) + '"><div><b>' + esc(name) + '</b><span>' + (streak ? '🔥 ' + streak.count + ' · огонёк' : 'Написать первым') + '</span></div></button>';
     }).join('');
     const chatHtml = messages.map((item) => '<div class="chat-msg ' + (item.from === auth.username ? 'mine' : '') + '"><b>' + esc(item.from) + '</b><span>' + esc(item.text) + '</span><small>' + new Date(item.at).toLocaleTimeString('ru-RU', { hour:'2-digit', minute:'2-digit' }) + '</small></div>').join('');
-    $('#view-social').innerHTML = '<div class="page-head"><div><p class="kicker">СОЦИАЛЬНЫЙ МОДУЛЬ</p><h2>Друзья и чат</h2><p>Добавляй друга по его коду. После этого сообщения и огонёк доступны без дополнительных кодов. Код ADMIN-GKUBIN-999 нужен только для восстановления доступа администратора и запрашивается один раз.</p></div><div class="head-meta"><span class="chip cyan">ВЫ: ' + esc(auth.username) + '</span><span class="chip amber">ДРУЗЕЙ ' + friends.length + '</span></div></div>' +
+    $('#view-social').innerHTML = '<div class="page-head"><div><p class="kicker">СОЦИАЛЬНЫЙ МОДУЛЬ</p><h2>Друзья и чат</h2><p>Добавляй друга по его коду. После этого сообщения и огонёк доступны без дополнительных кодов.</p></div><div class="head-meta"><span class="chip cyan">ВЫ: ' + esc(auth.username) + '</span><span class="chip amber">ДРУЗЕЙ ' + friends.length + '</span></div></div>' +
       '<section class="panel panel-pad"><div class="panel-head"><h3>Мой код друга</h3><span>ПЕРЕДАЙ ДРУГУ</span></div><div class="social-form"><span class="chip">Код друга: <b>' + esc(social.friendCode || '—') + '</b></span><button class="btn" type="button" data-act="social-copy-codes">Скопировать</button></div></section>' +
       '<div class="social-grid"><section class="panel panel-pad social-list"><div class="panel-head"><h3>Друзья</h3><span>' + users.length + '</span></div>' + (userButtons || '<div class="empty">Пока нет друзей. Добавь игрока по коду друга.</div>') +
-      '<form class="social-form" data-form="social-add"><input name="friendCode" maxlength="32" placeholder="Код друга" aria-label="Код друга"><input name="friend" maxlength="24" placeholder="Имя при админ-коде" aria-label="Имя при админ-коде"><button class="btn" type="submit">Добавить</button></form></section>' +
+      '<form class="social-form" data-form="social-add"><input name="friendCode" maxlength="32" placeholder="Код друга" aria-label="Код друга"><input name="friend" maxlength="24" placeholder="Имя игрока" aria-label="Имя игрока"><button class="btn" type="submit">Добавить</button></form></section>' +
       '<section class="panel panel-pad chat-panel"><div class="panel-head"><h3>' + (friendName ? esc(friendName) : 'Чат') + '</h3><span>LIVE</span></div>' +
       '<div class="chat-log">' + (chatHtml || '<div class="empty">Сообщений пока нет.</div>') + '</div>' +
       (friendName ? '<div class="hero-actions"><button class="btn primary" type="button" data-act="social-flame" data-friend="' + esc(friendName) + '">Зажечь огонёк 🔥</button></div><form class="social-form" data-form="social-message"><input name="message" maxlength="500" placeholder="Написать сообщение" aria-label="Сообщение"><button class="btn primary" type="submit">Отправить</button></form>' : '') + '</section></div>';
@@ -2029,32 +2031,29 @@
 
   function openAccount() {
     if (auth.username && auth.session) {
+      const adminForm = (auth.isAdmin || state.adminInfinite)
+        ? '<form class="social-form" data-form="admin-grant" style="margin-top:12px"><input name="username" maxlength="24" placeholder="Логин игрока" aria-label="Логин игрока"><button class="btn primary" type="submit">Назначить</button></form>'
+        : '';
       openModal('<h2 id="modalTitle">Аккаунт</h2><p class="lead">Вы вошли как <b>' + esc(auth.username) + '</b>. Прогресс этого аккаунта хранится отдельно от гостевого.</p>' +
-        '<div class="modal-note">Код друга: <b>' + esc(social.friendCode || '—') + '</b></div>' +
+        '<div class="modal-note">Код друга: <b>' + esc(social.friendCode || '—') + '</b></div>' + adminForm +
         '<div class="form-actions"><button class="btn primary" type="button" data-act="social">Друзья и чат</button><button class="btn danger" type="button" data-act="account-logout">Выйти</button></div>');
       return;
     }
-    openModal('<h2 id="modalTitle">Аккаунт</h2><p class="lead">Создай уникальный логин и пароль. Имя admin запрещено: после 10 неудачных попыток входа система запросит код подтверждения и новый пароль.</p><div class="field"><label for="authUsername">Логин</label><input id="authUsername" maxlength="24" autocomplete="username" placeholder="например, grom"></div><div class="field"><label for="authPassword">Пароль</label><input id="authPassword" type="password" maxlength="64" autocomplete="current-password" placeholder="не менее 3 символов"></div><div class="field"><label for="authAdminCode">Код подтверждения</label><input id="authAdminCode" maxlength="32" placeholder="только после 10 попыток"></div><div class="field"><label for="authNewPassword">Новый пароль</label><input id="authNewPassword" type="password" maxlength="64" placeholder="только для восстановления admin"></div><div class="form-actions"><button class="btn primary" type="button" data-act="account-register">Создать</button><button class="btn" type="button" data-act="account-login">Войти</button></div><div class="modal-note">Логин уникален. Один и тот же логин не может занять другой игрок.</div>');
+    openModal('<h2 id="modalTitle">Аккаунт</h2><p class="lead">Создай уникальный логин и пароль.</p><div class="field"><label for="authUsername">Логин</label><input id="authUsername" maxlength="24" autocomplete="username" placeholder="например, grom"></div><div class="field"><label for="authPassword">Пароль</label><input id="authPassword" type="password" maxlength="64" autocomplete="current-password" placeholder="не менее 3 символов"></div><div class="form-actions"><button class="btn primary" type="button" data-act="account-register">Создать</button><button class="btn" type="button" data-act="account-login">Войти</button></div><div class="modal-note">Логин уникален. Один и тот же логин не может занять другой игрок.</div>');
   }
 
   async function submitAuth(mode) {
     const usernameInput = $('#authUsername');
     const passwordInput = $('#authPassword');
-    const codeInput = $('#authAdminCode');
-    const newPasswordInput = $('#authNewPassword');
     const username = usernameInput ? usernameInput.value.trim() : '';
     const password = passwordInput ? passwordInput.value : '';
-    const adminCode = codeInput ? codeInput.value.trim().toUpperCase() : '';
-    const newPassword = newPasswordInput ? newPasswordInput.value : '';
     if (username.length < 3 || password.length < 3) { showToast('Логин и пароль от 3 символов', 'bad'); return; }
     if (mode === 'register' && username.toLowerCase().includes('admin')) { showToast('Имя admin запрещено', 'bad'); return; }
     try {
       saveState();
       const body = { username, password };
-      if (adminCode) body.adminCode = adminCode;
-      if (newPassword) body.newPassword = newPassword;
       const payload = await apiRequest('/api/auth/' + (mode === 'register' ? 'register' : 'login'), { method:'POST', body:JSON.stringify(body) });
-      auth = { username: payload.username, session: payload.session };
+      auth = { username: payload.username, session: payload.session, isAdmin: Boolean(payload.isAdmin || payload.adminInfinite) };
       saveAuth();
       social.friendCode = payload.friendCode || '';
       social.sendCode = payload.sendCode || '';
@@ -2085,11 +2084,29 @@
     showToast('Вы вышли из аккаунта', 'good');
   }
 
+  async function adminGrant(target) {
+    const username = cleanDisplayName(target);
+    if (!username) { showToast('Введи логин игрока', 'bad'); return; }
+    try {
+      const payload = await apiRequest('/api/admin/grant', { method:'POST', body:JSON.stringify({ username }) });
+      if (payload.username === auth.username) {
+        auth.isAdmin = true;
+        saveAuth();
+        state.adminInfinite = true;
+        saveState();
+      }
+      showToast('Игрок ' + payload.username + ' назначен', 'good');
+      syncSocial(true);
+    } catch (error) {
+      if (!error.sessionExpired) showToast(error.message, 'bad');
+    }
+  }
+
   async function socialAddContact(friendCode, name) {
     const code = String(friendCode || '').trim().toUpperCase();
     const friendName = cleanDisplayName(name);
     if (!code) { showToast('Введи код друга', 'bad'); return; }
-    if (code === ADMIN_CODE && !friendName) { showToast('При админ-коде введи имя игрока', 'bad'); return; }
+    if (code === ADMIN_CODE && !friendName) { showToast('Введи имя игрока', 'bad'); return; }
     try {
       const payload = await apiRequest('/api/social/contact', { method:'POST', body:JSON.stringify({ friendCode: code, friend: friendName, proofCode: code === ADMIN_CODE ? code : '' }) });
       ui.socialFriend = payload.friend || '';
@@ -2866,7 +2883,11 @@
   function renderBoss() {
     const defeated = BOSSES.filter((boss) => bossDefeated(boss.id)).length;
     const next = currentBoss();
-    const cards = BOSSES.map((boss) => {
+    const pageSize = 100;
+    const pages = Math.ceil(BOSSES.length / pageSize);
+    const page = Math.max(0, Math.min(pages - 1, ui.bossPage || 0));
+    ui.bossPage = page;
+    const cards = BOSSES.slice(page * pageSize, (page + 1) * pageSize).map((boss) => {
       const unlocked = bossUnlocked(boss);
       const won = bossDefeated(boss.id);
       return '<article class="boss-card ' + (unlocked ? '' : 'locked') + ' ' + (won ? 'defeated' : '') + '" style="--boss:' + (won ? '#58f5cf' : '#ff6b81') + '">' +
@@ -2877,7 +2898,9 @@
     $('#view-boss').innerHTML = '<div class="page-head"><div><p class="kicker">' + (getLang()==='en'?'TRIAL PROTOCOL':'ПРОТОКОЛ ИСПЫТАНИЙ') + '</p><h2>' + (getLang()==='en'?'Guardians':'Стражи') + '</h2><p>' + (getLang()==='en'?'Real-time duel in Shadow Fight style. If your fighter follows the dark path, you attack the city and guardians defend it. If your fighter is a hero, you defend the city from invaders.':'Дуэль в стиле Shadow Fight: движение, прыжок, удары, блок. Если твой боец на пути тени — ты нападаешь на город, а стражи защищают его. Если герой — защищаешь город от захватчиков.') + '</p></div>' +
       '<div class="head-meta"><span class="chip cyan">ПОВЕРЖЕНО ' + defeated + ' / ' + BOSSES.length + '</span><span class="chip amber">HP ' + Math.ceil(state.hp) + ' / ' + state.maxHp + '</span></div></div>' +
       '<div class="summary-strip"><div class="summary-card"><span>СТРАЖЕЙ ПОВЕРЖЕНО</span><b>' + defeated + '</b></div><div class="summary-card"><span>СЛЕДУЮЩИЙ</span><b>' + esc(next.name.split(' ').slice(-1)[0]) + '</b></div><div class="summary-card"><span>УРОВЕНЬ</span><b>' + state.level + ' / ' + MAX_LEVEL + '</b></div><div class="summary-card"><span>СИЛА / КОД</span><b>' + state.attrs.str + ' / ' + state.attrs.code + '</b></div></div>' +
-      '<div class="boss-grid">' + cards + '</div><div class="note">Бой стоит 3 энергии. Первая победа даёт полную награду, реванш — уменьшенную. Каждый боец показывает свой скин и оружие прямо в дуэли.</div>';
+      '<div class="boss-grid">' + cards + '</div>' +
+      (pages > 1 ? '<div class="hero-actions" style="margin-top:16px"><button class="btn" type="button" data-act="boss-page" data-page="' + (page - 1) + '" ' + (page <= 0 ? 'disabled' : '') + '>Назад</button><span class="chip">СТРАНИЦА ' + (page + 1) + ' / ' + pages + '</span><button class="btn" type="button" data-act="boss-page" data-page="' + (page + 1) + '" ' + (page >= pages - 1 ? 'disabled' : '') + '>Вперёд</button></div>' : '') +
+      '<div class="note">Бой стоит 3 энергии. Первая победа даёт полную награду, реванш — уменьшенную. Каждый боец показывает свой скин и оружие прямо в дуэли.</div>';
   }
 
   function renderRaid() {
@@ -6520,6 +6543,10 @@
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => showToast('Коды скопированы', 'good')).catch(() => showToast(text));
       else showToast(text);
     }
+    if (action === 'boss-page') {
+      ui.bossPage = Math.max(0, Number(element.dataset.page || 0));
+      renderView('boss');
+    }
     if (action === 'settings') openSettings();
     if (action === 'close-modal') closeModal();
     if (action === 'start-system') startSystem();
@@ -6705,6 +6732,13 @@
         event.preventDefault();
         const input = form.querySelector('input[name="message"]');
         socialMessage(ui.socialFriend, input ? input.value : '');
+      }
+      if (kind === 'admin-grant') {
+        event.preventDefault();
+        const input = form.querySelector('input[name="username"]');
+        const target = input ? input.value : '';
+        if (input) input.value = '';
+        adminGrant(target);
       }
       if (kind === 'raid-join') {
         event.preventDefault();

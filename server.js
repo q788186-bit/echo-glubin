@@ -384,7 +384,7 @@ async function handleSocial(req, res) {
     const username = cleanName(body.username);
     const password = String(body.password || '').slice(0, 64);
     if (username.length < 3 || password.length < 3) { sendJson(res, 400, { ok: false, error: 'Логин и пароль от 3 символов' }); return; }
-    if (isAdminName(username)) { sendJson(res, 403, { ok: false, error: 'Имя admin запрещено. Используй восстановление после 10 попыток', code: 'ADMIN_NAME_FORBIDDEN' }); return; }
+    if (isAdminName(username)) { sendJson(res, 403, { ok: false, error: 'Имя admin запрещено', code: 'ADMIN_NAME_FORBIDDEN' }); return; }
     const db = loadUsers();
     if (db.users[username]) { sendJson(res, 409, { ok: false, error: 'Этот логин уже занят' }); return; }
     const session = crypto.randomBytes(24).toString('hex');
@@ -427,11 +427,11 @@ async function handleSocial(req, res) {
         const next = attempts + 1;
         adminAttempts.set(attemptKey, next);
         if (user) { user.loginAttempts = next; writeStoredJson(USERS_FILE, db, 'auth: failed admin attempt ' + username, false); }
-        if (next >= 10) { sendJson(res, 403, { ok: false, error: '10 попыток исчерпано. Введи код ADMIN-GKUBIN-999 и новый пароль', code: 'ADMIN_CODE_REQUIRED', attempts: next }); return; }
+        if (next >= 10) { sendJson(res, 403, { ok: false, error: 'Доступ ограничен. Обратись к администратору', code: 'ADMIN_CODE_REQUIRED', attempts: next }); return; }
         sendJson(res, 401, { ok: false, error: 'Неверный логин или пароль', attempts: next });
         return;
       }
-      if (attempts >= 10) { sendJson(res, 403, { ok: false, error: 'Нужен код ADMIN-GKUBIN-999 и новый пароль', code: 'ADMIN_CODE_REQUIRED', attempts }); return; }
+      if (attempts >= 10) { sendJson(res, 403, { ok: false, error: 'Доступ ограничен. Обратись к администратору', code: 'ADMIN_CODE_REQUIRED', attempts }); return; }
     }
     if (!user || user.hash !== hashPassword(username, password)) { sendJson(res, 401, { ok: false, error: 'Неверный логин или пароль' }); return; }
     user.session = crypto.randomBytes(24).toString('hex');
@@ -449,6 +449,20 @@ async function handleSocial(req, res) {
   }
   const username = sessionUser(req);
   if (!username) { sendJson(res, 401, { ok: false, error: 'Нужно войти' }); return; }
+  if (pathname === '/api/admin/grant' && req.method === 'POST') {
+    let body;
+    try { body = await readJson(req, 2048); } catch (error) { sendJson(res, 400, { ok: false, error: 'Bad request' }); return; }
+    const db = loadUsers();
+    const me = db.users[username] || {};
+    if (!me.isAdmin && !me.adminInfinite) { sendJson(res, 403, { ok: false, error: 'Недостаточно прав' }); return; }
+    const target = cleanName(body.username);
+    if (!target || !db.users[target]) { sendJson(res, 400, { ok: false, error: 'Игрок не найден' }); return; }
+    db.users[target].isAdmin = true;
+    db.users[target].adminInfinite = true;
+    await writeStoredJson(USERS_FILE, db, 'admin: grant ' + target + ' by ' + username);
+    sendJson(res, 200, { ok: true, username: target, isAdmin: true, adminInfinite: true });
+    return;
+  }
   if (pathname === '/api/auth/logout' && req.method === 'POST') {
     const db = loadUsers();
     if (db.users[username]) { db.users[username].session = ''; await writeStoredJson(USERS_FILE, db, 'auth: logout ' + username); }
