@@ -2044,7 +2044,9 @@
       '<form class="social-form" data-form="social-add"><input name="friendCode" maxlength="32" placeholder="Код друга" aria-label="Код друга"><input name="friend" maxlength="24" placeholder="Имя игрока" aria-label="Имя игрока"><button class="btn" type="submit">Добавить</button></form></section>' +
       '<section class="panel panel-pad chat-panel"><div class="panel-head"><h3>' + (friendName ? esc(friendName) : 'Чат') + '</h3><span>LIVE</span></div>' +
       '<div class="chat-log">' + (chatHtml || '<div class="empty">Сообщений пока нет.</div>') + '</div>' +
-      (friendName ? '<div class="hero-actions"><button class="btn primary" type="button" data-act="social-flame" data-friend="' + esc(friendName) + '">Зажечь огонёк 🔥</button></div><form class="social-form" data-form="social-message" autocomplete="off"><input name="message" maxlength="500" placeholder="Написать сообщение" aria-label="Сообщение" autocomplete="off"><button class="btn primary" type="submit">Отправить</button></form>' : '') + '</section></div>';
+      (friendName ? '<div class="hero-actions"><button class="btn primary" type="button" data-act="social-flame" data-friend="' + esc(friendName) + '">Зажечь огонёк 🔥</button></div><form class="social-form" data-form="social-message" autocomplete="off"><input name="message" maxlength="500" placeholder="Написать сообщение" aria-label="Сообщение" autocomplete="off" autofocus><button class="btn primary" type="submit">Отправить</button></form>' : '') + '</section></div>';
+    const chatLog = $('#view-social .chat-log');
+    if (chatLog) chatLog.scrollTop = chatLog.scrollHeight;
   }
 
   async function openAccount(recovery) {
@@ -2241,7 +2243,23 @@
       saveSocialCache();
       const current = JSON.stringify({ users: social.users, friends: social.friends, chats: social.chats, contacts: social.contacts, raid: social.raid });
       const typing = document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
-      if (ui.view === 'social' && !typing && (quiet !== true || current !== previous)) renderView('social');
+      if (ui.view === 'social' && (quiet !== true || current !== previous)) {
+        const chatLog = document.querySelector('#view-social .chat-log');
+        const stickToBottom = !chatLog || (chatLog.scrollHeight - chatLog.scrollTop - chatLog.clientHeight < 80);
+        const messageInput = document.querySelector('[data-form="social-message"] input[name="message"]');
+        const activeMessage = document.activeElement === messageInput;
+        const draft = activeMessage && messageInput ? messageInput.value : null;
+        const caret = activeMessage && messageInput ? messageInput.selectionStart : null;
+        renderView('social');
+        const nextInput = document.querySelector('[data-form="social-message"] input[name="message"]');
+        if (nextInput && draft !== null) {
+          nextInput.value = draft;
+          if (caret !== null) { try { nextInput.setSelectionRange(caret, caret); } catch (e) {} }
+          nextInput.focus({ preventScroll: true });
+        }
+        const nextChatLog = document.querySelector('#view-social .chat-log');
+        if (nextChatLog && stickToBottom) nextChatLog.scrollTop = nextChatLog.scrollHeight;
+      }
       if (ui.view === 'raid' && !typing && (quiet !== true || current !== previous)) renderView('raid');
       return true;
     } catch (error) {
@@ -6612,6 +6630,10 @@
     if (action === 'social-select') {
       ui.socialFriend = element.dataset.friend || '';
       renderView('social');
+      window.requestAnimationFrame(() => {
+        const input = document.querySelector('[data-form="social-message"] input[name="message"]');
+        if (input) input.focus({ preventScroll: true });
+      });
     }
     if (action === 'social-flame') {
       const friend = element.dataset.friend || ui.socialFriend;
@@ -6811,6 +6833,7 @@
         event.preventDefault();
         const input = form.querySelector('input[name="message"]');
         socialMessage(ui.socialFriend, input ? input.value : '');
+        if (input) input.focus({ preventScroll: true });
       }
       if (kind === 'admin-grant') {
         event.preventDefault();
