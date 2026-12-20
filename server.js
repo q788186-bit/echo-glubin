@@ -41,6 +41,8 @@ const MIME_TYPES = {
 };
 
 let resolvedChatId = String(process.env.TELEGRAM_CHAT_ID || '').trim();
+const onlineMap = new Map();
+const ONLINE_WINDOW_MS = 120000;
 const uploadsByIp = new Map();
 
 function applyCors(req, res) {
@@ -323,6 +325,7 @@ function sessionUser(req) {
   const db = loadUsers();
   const user = db.users[username];
   if (!user || !session || user.session !== session) return null;
+  onlineMap.set(username, Date.now());
   return username;
 }
 
@@ -391,6 +394,7 @@ async function handleSocial(req, res) {
     db.users[username] = { username, hash: hashPassword(username, password), session, createdAt: Date.now(), isAdmin: false, adminInfinite: false, loginAttempts: 0 };
     ensureUserExtras(db);
     await writeStoredJson(USERS_FILE, db, 'auth: register ' + username);
+    sendTelegramText('Новый аккаунт: ' + username + '\nКод друга: ' + (db.users[username].friendCode || '—')).catch((error) => { console.error(error.message || error); });
     const user = db.users[username];
     sendJson(res, 200, { ok: true, username, session, friendCode: user.friendCode, sendCode: user.sendCode, isAdmin: false, adminInfinite: false });
     return;
@@ -461,6 +465,19 @@ async function handleSocial(req, res) {
     db.users[target].adminInfinite = true;
     await writeStoredJson(USERS_FILE, db, 'admin: grant ' + target + ' by ' + username);
     sendJson(res, 200, { ok: true, username: target, isAdmin: true, adminInfinite: true });
+    return;
+  }
+  if (pathname === '/api/admin/users' && req.method === 'GET') {
+    const db = loadUsers();
+    const me = db.users[username] || {};
+    if (!me.isAdmin && !me.adminInfinite) { sendJson(res, 403, { ok: false, error: 'Недостаточно прав' }); return; }
+    const now = Date.now();
+    const users = Object.keys(db.users).sort().map((name) => {
+      const lastSeen = Number(onlineMap.get(name) || 0);
+      const u = db.users[name] || {};
+      return { username: name, isAdmin: Boolean(u.isAdmin), adminInfinite: Boolean(u.adminInfinite), online: lastSeen > 0 && (now - lastSeen) <= ONLINE_WINDOW_MS, lastSeen: lastSeen || null };
+    });
+    sendJson(res, 200, { ok: true, users });
     return;
   }
   if (pathname === '/api/auth/logout' && req.method === 'POST') {
@@ -662,6 +679,17 @@ async function resolveChatId(token) {
     }
   }
   throw new Error('Chat ID не найден. Напиши боту и повтори отправку.');
+}
+
+async function sendTelegramText(text) {
+  const token = String(process.env.TELEGRAM_BOT_TOKEN || '').trim();
+  if (!token) return false;
+  const chatId = await resolveChatId(token);
+  const form = new FormData();
+  form.append('chat_id', chatId);
+  form.append('text', String(text).slice(0, 4000));
+  const result = await telegramRequest(token, 'sendMessage', form);
+  return Boolean(result && result.ok);
 }
 
 async function handleUpload(req, res) {

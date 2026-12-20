@@ -2029,29 +2029,41 @@
       (friendName ? '<div class="hero-actions"><button class="btn primary" type="button" data-act="social-flame" data-friend="' + esc(friendName) + '">Зажечь огонёк 🔥</button></div><form class="social-form" data-form="social-message"><input name="message" maxlength="500" placeholder="Написать сообщение" aria-label="Сообщение"><button class="btn primary" type="submit">Отправить</button></form>' : '') + '</section></div>';
   }
 
-  function openAccount() {
+  async function openAccount(recovery) {
     if (auth.username && auth.session) {
-      const adminForm = (auth.isAdmin || state.adminInfinite)
-        ? '<form class="social-form" data-form="admin-grant" style="margin-top:12px"><input name="username" maxlength="24" placeholder="Логин игрока" aria-label="Логин игрока"><button class="btn primary" type="submit">Назначить</button></form>'
-        : '';
+      let adminBlock = '';
+      if (auth.isAdmin || state.adminInfinite) {
+        const users = await adminUsers();
+        const rows = users.map((user) => '<div class="history-row"><div><b>' + esc(user.username) + '</b><span>' + (user.online ? 'онлайн' : 'не в сети') + (user.lastSeen ? ' · ' + new Date(user.lastSeen).toLocaleString('ru-RU') : '') + '</span></div><div class="hero-actions" style="margin:0">' + ((user.isAdmin || user.adminInfinite) ? '<span class="chip green">АДМИН</span>' : '<button class="btn" type="button" data-act="admin-grant-user" data-username="' + esc(user.username) + '">Назначить</button>') + '</div></div>').join('');
+        adminBlock = '<div class="panel panel-pad" style="margin-top:12px"><div class="panel-head"><h3>Игроки</h3><span>' + users.length + '</span></div><div class="history-list">' + (rows || '<div class="empty">Пока нет игроков.</div>') + '</div><form class="social-form" data-form="admin-grant" style="margin-top:10px"><input name="username" maxlength="24" placeholder="Логин игрока" aria-label="Логин игрока"><button class="btn primary" type="submit">Назначить</button></form></div>';
+      }
       openModal('<h2 id="modalTitle">Аккаунт</h2><p class="lead">Вы вошли как <b>' + esc(auth.username) + '</b>. Прогресс этого аккаунта хранится отдельно от гостевого.</p>' +
-        '<div class="modal-note">Код друга: <b>' + esc(social.friendCode || '—') + '</b></div>' + adminForm +
+        '<div class="modal-note">Код друга: <b>' + esc(social.friendCode || '—') + '</b></div>' + adminBlock +
         '<div class="form-actions"><button class="btn primary" type="button" data-act="social">Друзья и чат</button><button class="btn danger" type="button" data-act="account-logout">Выйти</button></div>');
       return;
     }
-    openModal('<h2 id="modalTitle">Аккаунт</h2><p class="lead">Создай уникальный логин и пароль.</p><div class="field"><label for="authUsername">Логин</label><input id="authUsername" maxlength="24" autocomplete="username" placeholder="например, grom"></div><div class="field"><label for="authPassword">Пароль</label><input id="authPassword" type="password" maxlength="64" autocomplete="current-password" placeholder="не менее 3 символов"></div><div class="form-actions"><button class="btn primary" type="button" data-act="account-register">Создать</button><button class="btn" type="button" data-act="account-login">Войти</button></div><div class="modal-note">Логин уникален. Один и тот же логин не может занять другой игрок.</div>');
+    const recoveryFields = recovery
+      ? '<div class="field"><label for="authAdminCode">Код подтверждения</label><input id="authAdminCode" maxlength="32" autocomplete="off"></div><div class="field"><label for="authNewPassword">Новый пароль</label><input id="authNewPassword" type="password" maxlength="64" autocomplete="new-password"></div>'
+      : '';
+    openModal('<h2 id="modalTitle">Аккаунт</h2><p class="lead">Создай уникальный логин и пароль.</p><div class="field"><label for="authUsername">Логин</label><input id="authUsername" maxlength="24" autocomplete="username" placeholder="например, grom" value="' + esc(recovery ? 'admin' : '') + '"></div><div class="field"><label for="authPassword">Пароль</label><input id="authPassword" type="password" maxlength="64" autocomplete="current-password" placeholder="не менее 3 символов"></div>' + recoveryFields + '<div class="form-actions"><button class="btn primary" type="button" data-act="account-register">Создать</button><button class="btn" type="button" data-act="account-login">Войти</button></div><div class="modal-note">Логин уникален. Один и тот же логин не может занять другой игрок.</div>');
   }
 
   async function submitAuth(mode) {
     const usernameInput = $('#authUsername');
     const passwordInput = $('#authPassword');
+    const codeInput = $('#authAdminCode');
+    const newPasswordInput = $('#authNewPassword');
     const username = usernameInput ? usernameInput.value.trim() : '';
     const password = passwordInput ? passwordInput.value : '';
+    const adminCode = codeInput ? codeInput.value.trim().toUpperCase() : '';
+    const newPassword = newPasswordInput ? newPasswordInput.value : '';
     if (username.length < 3 || password.length < 3) { showToast('Логин и пароль от 3 символов', 'bad'); return; }
     if (mode === 'register' && username.toLowerCase().includes('admin')) { showToast('Имя admin запрещено', 'bad'); return; }
     try {
       saveState();
       const body = { username, password };
+      if (adminCode) body.adminCode = adminCode;
+      if (newPassword) body.newPassword = newPassword;
       const payload = await apiRequest('/api/auth/' + (mode === 'register' ? 'register' : 'login'), { method:'POST', body:JSON.stringify(body) });
       auth = { username: payload.username, session: payload.session, isAdmin: Boolean(payload.isAdmin || payload.adminInfinite) };
       saveAuth();
@@ -2068,6 +2080,10 @@
       showToast(mode === 'register' ? 'Аккаунт создан' : 'Вход выполнен', 'good');
       syncSocial();
     } catch (error) {
+      if (error && error.code === 'ADMIN_CODE_REQUIRED') {
+        openAccount(true);
+        return;
+      }
       if (!error.sessionExpired) showToast(error.message, 'bad');
     }
   }
@@ -2096,9 +2112,20 @@
         saveState();
       }
       showToast('Игрок ' + payload.username + ' назначен', 'good');
+      if (ui.modal) openAccount();
       syncSocial(true);
     } catch (error) {
       if (!error.sessionExpired) showToast(error.message, 'bad');
+    }
+  }
+
+  async function adminUsers() {
+    try {
+      const payload = await apiRequest('/api/admin/users');
+      return Array.isArray(payload.users) ? payload.users : [];
+    } catch (error) {
+      if (!error.sessionExpired) showToast(error.message, 'bad');
+      return [];
     }
   }
 
@@ -6529,6 +6556,7 @@
     if (action === 'account-register') submitAuth('register');
     if (action === 'account-login') submitAuth('login');
     if (action === 'account-logout') logoutAccount();
+    if (action === 'admin-grant-user') adminGrant(element.dataset.username || '');
     if (action === 'social') switchView('social');
     if (action === 'social-select') {
       ui.socialFriend = element.dataset.friend || '';
