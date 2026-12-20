@@ -12,7 +12,6 @@
   const MAX_LEVEL = 100;
   const DAILY_XP_CAP = 1000;
   const DAILY_ACTIVE_LIMIT_SECONDS = 10 * 60 * 60;
-  const ACTIVE_HOURS_TO_MAX = 10 * 365 * 2;
   const ADMIN_NAME = 'admin';
   const ADMIN_CODE = 'ADMIN-GKUBIN-999';
   const MP_BASE = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
@@ -1704,23 +1703,6 @@
   function xpNeeded(level) {
     const lvl = clamp(Math.floor(Number(level) || 1), 1, MAX_LEVEL - 1);
     return Math.round(5000 * Math.pow(2000, (lvl - 1) / 98));
-  }
-
-  function activeHours() {
-    return (Number(state.activeSeconds) || 0) / 3600;
-  }
-
-  function dailyActiveHours() {
-    return (Number(state.daily.activeSeconds) || 0) / 3600;
-  }
-
-  function activeHoursForLevel(level) {
-    if (level <= 1) return 0;
-    return Math.ceil(((level - 1) * ACTIVE_HOURS_TO_MAX) / (MAX_LEVEL - 1));
-  }
-
-  function activeGateOpen(level) {
-    return activeHours() >= activeHoursForLevel(level);
   }
 
   function markActivity() {
