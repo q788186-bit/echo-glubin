@@ -1785,9 +1785,19 @@
   }
 
   const PROMO_CODES = {
-    'START-ENERGY': { type:'energy', amount:5, label:' +5 энергии' },
-    'COIN-BOOST': { type:'coins', amount:500, label:' +500 монет' },
-    'XP-PACK': { type:'boost', key:'xp2', amount:5, label:' x2 XP (5 использований)' }
+    'ROST-START-01': { type:'energy', amount:10, label:' +10 энергии' },
+    'ROST-START-02': { type:'coins', amount:500, label:' +500 монет' },
+    'ROST-START-03': { type:'coins', amount:750, label:' +750 монет' },
+    'ROST-START-04': { type:'boost', key:'xp2', amount:3, label:' x2 XP (3 использования)' },
+    'ROST-START-05': { type:'boost', key:'xp2', amount:5, label:' x2 XP (5 использований)' },
+    'ROST-START-06': { type:'energy', amount:20, label:' +20 энергии' },
+    'ROST-START-07': { type:'coins', amount:1000, label:' +1000 монет' },
+    'ROST-START-08': { type:'boost', key:'shield', amount:3, label:' щит (3 использования)' },
+    'ROST-START-09': { type:'coins', amount:1500, label:' +1500 монет' },
+    'ROST-START-10': { type:'boost', key:'xp2', amount:10, label:' x2 XP (10 использований)' },
+    'ROST-TEST-01': { type:'bundle', energy:30, coins:2000, boostKey:'xp2', boostAmount:10, label:' пакет тестировщика' },
+    'ROST-OWNER-01': { type:'bundle', energy:100, coins:10000, boostKey:'xp2', boostAmount:50, admin:true, label:' пакет владельца' },
+    'ROST-ADMIN-01': { type:'admin', label:' режим администратора' }
   };
 
   const I18N = {
@@ -5654,14 +5664,19 @@
     if (promo.type === 'energy') state.energy = Math.min(state.maxEnergy, state.energy + promo.amount);
     if (promo.type === 'coins') state.coins = (state.coins || 0) + promo.amount;
     if (promo.type === 'boost') state.boosts[promo.key] = (state.boosts[promo.key] || 0) + promo.amount;
+    if (promo.type === 'bundle') {
+      if (promo.energy) state.energy = Math.min(state.maxEnergy, state.energy + promo.energy);
+      if (promo.coins) state.coins = (state.coins || 0) + promo.coins;
+      if (promo.boostKey) state.boosts[promo.boostKey] = (state.boosts[promo.boostKey] || 0) + (promo.boostAmount || 0);
+      if (promo.admin) { state.adminInfinite = true; state.energy = state.maxEnergy; state.coins = Math.max(state.coins || 0, 99999); state.boosts.xp2 = Math.max(state.boosts.xp2 || 0, 99); state.boosts.shield = Math.max(state.boosts.shield || 0, 99); state.boosts.freeze = Math.max(state.boosts.freeze || 0, 99); }
+    }
     if (promo.type === 'admin') {
       state.adminInfinite = true;
-      state.coins = Math.max(state.coins || 0, 999999);
       state.energy = state.maxEnergy;
-      state.hp = state.maxHp;
       state.boosts.xp2 = Math.max(state.boosts.xp2 || 0, 99);
-      state.boosts.str2 = Math.max(state.boosts.str2 || 0, 99);
-      state.boosts.code2 = Math.max(state.boosts.code2 || 0, 99);
+      state.boosts.shield = Math.max(state.boosts.shield || 0, 99);
+      state.boosts.freeze = Math.max(state.boosts.freeze || 0, 99);
+      state.coins = Math.max(state.coins || 0, 99999);
     }
     state.usedPromos.push(raw);
     addLog('Промокод ' + raw + ' активирован:' + promo.label + '.');
