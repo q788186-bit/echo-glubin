@@ -2025,6 +2025,7 @@
     const users = (social.contacts || []).filter((name) => name !== auth.username && accounts.includes(name));
     const friends = social.friends || [];
     const friendName = ui.socialFriend && users.includes(ui.socialFriend) ? ui.socialFriend : (users[0] || '');
+    if (friendName && ui.socialFriend !== friendName) ui.socialFriend = friendName;
     const chats = social.chats || {};
     const messages = chats[friendName] || [];
     const userButtons = users.map((name) => {
@@ -6832,7 +6833,8 @@
       if (kind === 'social-message') {
         event.preventDefault();
         const input = form.querySelector('input[name="message"]');
-        socialMessage(ui.socialFriend, input ? input.value : '');
+        const activeFriend = ui.socialFriend || (document.querySelector('.social-user.active') && document.querySelector('.social-user.active').dataset.friend) || '';
+        socialMessage(activeFriend, input ? input.value : '');
         if (input) input.focus({ preventScroll: true });
       }
       if (kind === 'admin-grant') {
