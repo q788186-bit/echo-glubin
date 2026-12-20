@@ -1702,7 +1702,8 @@
   }
 
   function xpNeeded(level) {
-    return Math.round(120 + 1.35 * Math.pow(Math.max(1, level), 2.1));
+    const lvl = clamp(Math.floor(Number(level) || 1), 1, MAX_LEVEL - 1);
+    return Math.round(5000 * Math.pow(2000, (lvl - 1) / 98));
   }
 
   function activeHours() {
@@ -2511,7 +2512,7 @@
     let levelUps = 0;
     if (state.level < MAX_LEVEL) {
       state.xp += finalAmount;
-      while (state.level < MAX_LEVEL && state.xp >= xpNeeded(state.level) && activeGateOpen(state.level + 1)) {
+      while (state.level < MAX_LEVEL && state.xp >= xpNeeded(state.level)) {
         state.xp -= xpNeeded(state.level);
         state.level += 1;
         state.maxHp += 6;
@@ -2693,9 +2694,9 @@
     $('#playerName').textContent = state.name || 'Оператор';
     $('#playerTitle').textContent = state.title || 'Без титула';
     $('#playerRank').textContent = rankFor(state.level);
-    $('#xpText').textContent = maxed ? 'МАКС · 100' : Math.floor(state.xp) + ' / ' + need + ' · ' + activeHours().toFixed(1) + 'ч / ' + activeHoursForLevel(state.level + 1) + 'ч';
+    $('#xpText').textContent = maxed ? 'МАКС · 100' : Math.floor(state.xp) + ' / ' + need + ' XP';
     $('#xpFill').style.width = xpPct + '%';
-    $('#xpFill').title = 'Необходимо ' + DAILY_ACTIVE_LIMIT_SECONDS / 3600 + ' активных часов в день и ' + ACTIVE_HOURS_TO_MAX + ' часов до 100 уровня';
+    $('#xpFill').title = maxed ? 'Максимальный уровень' : 'До следующего уровня: ' + Math.max(0, need - Math.floor(state.xp)) + ' XP';
     $('#hpText').textContent = Math.ceil(state.hp) + ' / ' + state.maxHp;
     $('#hpBar').firstElementChild.style.width = hpPct + '%';
     $('#energyText').textContent = state.adminInfinite ? ('∞ / ' + state.maxEnergy) : (state.energy + ' / ' + state.maxEnergy);
@@ -2757,11 +2758,9 @@
     ensureRaid();
     ensureFlame();
     const need = xpNeeded(state.level);
-    const nextLevelHours = activeHoursForLevel(state.level + 1);
-    const dailyHoursLeft = Math.max(0, DAILY_ACTIVE_LIMIT_SECONDS - (Number(state.daily.activeSeconds) || 0));
     const xpGoalText = state.level >= MAX_LEVEL
       ? 'МАКС. УРОВЕНЬ'
-      : 'до ' + need + ' XP · актив ' + activeHours().toFixed(1) + '/' + nextLevelHours + 'ч · сегодня ' + dailyActiveHours().toFixed(1) + '/' + DAILY_ACTIVE_LIMIT_SECONDS / 3600 + 'ч';
+      : Math.max(0, need - Math.floor(state.xp)) + ' XP до уровня ' + (state.level + 1);
     const quests = getDailyQuestProgress();
     const doneQuests = quests.filter((quest) => quest.done).length;
     const dailyQuestDone = quests.some((quest) => quest.done);
@@ -2812,7 +2811,7 @@
       '<div class="hero-copy"><p class="kicker">ПРОТОКОЛ РЕАЛЬНОГО ПРОГРЕССА</p>' +
       '<h2>СИСТЕМА<br><span>РОСТА</span></h2>' +
       '<p>Твои настоящие действия становятся опытом. Одно упражнение, одна задача, одно новое слово и одна привычка двигают систему вперёд.</p>' +
-      '<p class="note">Марафон: 10 активных часов в день, максимум 1000 XP в день, 7300 часов и примерно 690000 XP до 100 уровня. Осталось сегодня: ' + Math.ceil(dailyHoursLeft / 360) / 10 + ' ч, до следующего уровня: ' + nextLevelHours + ' ч.</p>' +
+      '<p class="note">Лимит: максимум 1000 XP в день. До 1 уровня нужно 5000 XP, до 100 уровня — 10 000 000 XP.</p>' +
       '<div class="hero-actions"><button class="btn primary" type="button" data-view="train">Начать тренировку</button><button class="btn violet" type="button" data-view="learn">Открыть знания</button></div></div>' +
       '<div class="hero-orbit"><div class="orbit a"></div><div class="orbit b"></div><div class="orbit c"><span class="core"></span><span class="sweep"></span><span class="tag"><b>' + state.level + '</b><span>УРОВЕНЬ</span></span></div></div>' +
       '</section>' +
