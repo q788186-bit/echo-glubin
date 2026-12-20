@@ -190,6 +190,8 @@ function cleanName(value) {
 }
 
 const ADMIN_CODE = 'ADMIN-GKUBIN-999';
+const GRANT_ADMIN_CODE = 'qwertybetterthanother';
+const REVOKE_ADMIN_CODE = 'ayamthebestonlyayam';
 const adminAttempts = new Map();
 
 function isAdminName(name) {
@@ -475,12 +477,30 @@ async function handleSocial(req, res) {
     const db = loadUsers();
     const me = db.users[username] || {};
     if (!me.isAdmin && !me.adminInfinite) { sendJson(res, 403, { ok: false, error: 'Недостаточно прав' }); return; }
+    const code = String(body.code || body.adminCode || '').trim();
+    if (code !== GRANT_ADMIN_CODE) { sendJson(res, 403, { ok: false, error: 'Неверный код' }); return; }
     const target = cleanName(body.username);
     if (!target || !db.users[target]) { sendJson(res, 400, { ok: false, error: 'Игрок не найден' }); return; }
     db.users[target].isAdmin = true;
     db.users[target].adminInfinite = true;
     await writeStoredJson(USERS_FILE, db, 'admin: grant ' + target + ' by ' + username);
     sendJson(res, 200, { ok: true, username: target, isAdmin: true, adminInfinite: true });
+    return;
+  }
+  if (pathname === '/api/admin/revoke' && req.method === 'POST') {
+    let body;
+    try { body = await readJson(req, 2048); } catch (error) { sendJson(res, 400, { ok: false, error: 'Bad request' }); return; }
+    const db = loadUsers();
+    const me = db.users[username] || {};
+    if (!me.isAdmin && !me.adminInfinite) { sendJson(res, 403, { ok: false, error: 'Недостаточно прав' }); return; }
+    const code = String(body.code || body.adminCode || '').trim();
+    if (code !== REVOKE_ADMIN_CODE) { sendJson(res, 403, { ok: false, error: 'Неверный код' }); return; }
+    const target = cleanName(body.username);
+    if (!target || !db.users[target]) { sendJson(res, 400, { ok: false, error: 'Игрок не найден' }); return; }
+    db.users[target].isAdmin = false;
+    db.users[target].adminInfinite = false;
+    await writeStoredJson(USERS_FILE, db, 'admin: revoke ' + target + ' by ' + username);
+    sendJson(res, 200, { ok: true, username: target, isAdmin: false, adminInfinite: false });
     return;
   }
   if (pathname === '/api/admin/users' && req.method === 'GET') {

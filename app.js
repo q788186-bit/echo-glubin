@@ -2046,7 +2046,7 @@
       let adminBlock = '';
       if (auth.isAdmin || state.adminInfinite) {
         const users = await adminUsers();
-        const renderUser = (user) => '<div class="history-row"><div><b>' + esc(user.username) + '</b><span>' + (user.online ? 'онлайн' : 'не в сети') + (user.lastSeen ? ' · ' + new Date(user.lastSeen).toLocaleString('ru-RU') : '') + '</span></div><div class="hero-actions" style="margin:0">' + ((user.isAdmin || user.adminInfinite) ? '<span class="chip green">АДМИН</span>' : '<button class="btn" type="button" data-act="admin-grant-user" data-username="' + esc(user.username) + '">Назначить</button>') + '</div></div>';
+        const renderUser = (user) => '<div class="history-row"><div><b>' + esc(user.username) + '</b><span>' + (user.online ? 'онлайн' : 'не в сети') + (user.lastSeen ? ' · ' + new Date(user.lastSeen).toLocaleString('ru-RU') : '') + '</span></div><div class="hero-actions" style="margin:0">' + ((user.isAdmin || user.adminInfinite) ? '<span class="chip green">АДМИН</span><button class="btn danger" type="button" data-act="admin-revoke-user" data-username="' + esc(user.username) + '">Снять</button>' : '<button class="btn" type="button" data-act="admin-grant-user" data-username="' + esc(user.username) + '">Назначить</button>') + '</div></div>';
         const online = users.filter((user) => user.online);
         const offline = users.filter((user) => !user.online);
         adminBlock = '<div class="panel panel-pad" style="margin-top:12px"><div class="panel-head"><h3>Онлайн</h3><span>' + online.length + '</span></div><div class="history-list">' + (online.map(renderUser).join('') || '<div class="empty">Сейчас никого нет в сети.</div>') + '</div></div>' +
@@ -2119,8 +2119,10 @@
   async function adminGrant(target) {
     const username = cleanDisplayName(target);
     if (!username) { showToast('Введи логин игрока', 'bad'); return; }
+    const code = window.prompt('Код для назначения админа');
+    if (code === null) return;
     try {
-      const payload = await apiRequest('/api/admin/grant', { method:'POST', body:JSON.stringify({ username }) });
+      const payload = await apiRequest('/api/admin/grant', { method:'POST', body:JSON.stringify({ username, code: String(code).trim() }) });
       if (payload.username === auth.username) {
         auth.isAdmin = true;
         saveAuth();
@@ -2128,6 +2130,27 @@
         saveState();
       }
       showToast('Игрок ' + payload.username + ' назначен', 'good');
+      if (ui.modal) openAccount();
+      syncSocial(true);
+    } catch (error) {
+      if (!error.sessionExpired) showToast(error.message, 'bad');
+    }
+  }
+
+  async function adminRevoke(target) {
+    const username = cleanDisplayName(target);
+    if (!username) { showToast('Введи логин игрока', 'bad'); return; }
+    const code = window.prompt('Код для снятия админа');
+    if (code === null) return;
+    try {
+      const payload = await apiRequest('/api/admin/revoke', { method:'POST', body:JSON.stringify({ username, code: String(code).trim() }) });
+      if (payload.username === auth.username) {
+        auth.isAdmin = false;
+        saveAuth();
+        state.adminInfinite = false;
+        saveState();
+      }
+      showToast('С игрока ' + payload.username + ' снят админ', 'good');
       if (ui.modal) openAccount();
       syncSocial(true);
     } catch (error) {
@@ -6578,6 +6601,7 @@
     if (action === 'account-login') submitAuth('login');
     if (action === 'account-logout') logoutAccount();
     if (action === 'admin-grant-user') adminGrant(element.dataset.username || '');
+    if (action === 'admin-revoke-user') adminRevoke(element.dataset.username || '');
     if (action === 'social') switchView('social');
     if (action === 'social-select') {
       ui.socialFriend = element.dataset.friend || '';
