@@ -1762,15 +1762,17 @@
     return DEFAULT_HABITS.map((habit) => ({ ...habit, days: [] }));
   }
 
-  function raidMaxHp() {
-    return 18000 + (state ? state.level : 1) * 1200;
+  function raidMaxHp(level) {
+    const lvl = Number(level) || 1;
+    return 18000 + lvl * 1200;
   }
-  function raidRewardXp() {
-    return 800 + (state ? state.level : 1) * 20;
+  function raidRewardXp(level) {
+    const lvl = Number(level) || 1;
+    return 800 + lvl * 20;
   }
-  function defaultRaid() {
+  function defaultRaid(level) {
     const boss = RAID_BOSSES[hashStr(weekKey()) % RAID_BOSSES.length];
-    const maxHp = raidMaxHp();
+    const maxHp = raidMaxHp(level || 1);
     return {
       week: weekKey(),
       bossName: boss.name,
@@ -1862,7 +1864,7 @@
       habits: defaultHabits(),
       wordsKnown: [],
       bosses: {},
-      raid: defaultRaid(),
+      raid: defaultRaid(1),
       achievements: [],
       passClaimed: [],
       log: [],
@@ -2411,7 +2413,7 @@
 
   function ensureRaid() {
     const week = weekKey();
-    const targetMax = raidMaxHp();
+    const targetMax = raidMaxHp(state.level);
     if (state.raid.week !== week || !state.raid.maxHp) {
       const boss = RAID_BOSSES[hashStr(week) % RAID_BOSSES.length];
       state.raid = {
@@ -5431,8 +5433,8 @@
     state.coins = (state.coins || 0) + 600;
     state.maxHp += 10;
     state.hp = state.maxHp;
-    addLog('Награда рейда получена: +' + raidRewardXp() + ' XP, +600 монет, +3 очка навыков, +10 MAX HP.');
-    gainXp(raidRewardXp(), 'Награда рейда', { coinBonus: 40 });
+    addLog('Награда рейда получена: +' + raidRewardXp(state.level) + ' XP, +600 монет, +3 очка навыков, +10 MAX HP.');
+    gainXp(raidRewardXp(state.level), 'Награда рейда', { coinBonus: 40 });
     checkAchievements();
     saveState();
     refresh();
