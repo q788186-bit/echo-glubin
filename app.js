@@ -6843,6 +6843,18 @@
     });
 
     document.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+        const msgInput = event.target.closest('[data-form="social-message"] input[name="message"]');
+        if (msgInput) {
+          event.preventDefault();
+          const form = msgInput.closest('form');
+          if (form) {
+            if (typeof form.requestSubmit === 'function') form.requestSubmit();
+            else form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+          }
+          return;
+        }
+      }
       if (event.key !== 'Escape') return;
       if (ui.camera) {
         stopCameraCheck();
