@@ -1763,14 +1763,14 @@
   }
 
   function raidMaxHp() {
-    return 8000 + (state ? state.level : 1) * 900;
+    return 18000 + (state ? state.level : 1) * 1200;
   }
   function raidRewardXp() {
     return 800 + (state ? state.level : 1) * 20;
   }
   function defaultRaid() {
     const boss = RAID_BOSSES[hashStr(weekKey()) % RAID_BOSSES.length];
-    const maxHp = 8000 + 900;
+    const maxHp = raidMaxHp();
     return {
       week: weekKey(),
       bossName: boss.name,

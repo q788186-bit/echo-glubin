@@ -360,7 +360,23 @@ function findRaid(username) {
   return code ? raids[code] : null;
 }
 
+function normalizeRaid(raid) {
+  if (!raid) return null;
+  const targetMax = 18000;
+  if ((raid.maxHp || 0) < targetMax) {
+    const oldMax = Math.max(1, raid.maxHp || 1800);
+    const ratio = Math.max(0, Math.min(1, (raid.bossHp || 0) / oldMax));
+    raid.maxHp = targetMax;
+    raid.bossHp = Math.round(targetMax * ratio);
+  }
+  raid.minPlayers = raid.minPlayers || 2;
+  raid.members = raid.members && typeof raid.members === 'object' ? raid.members : {};
+  raid.log = Array.isArray(raid.log) ? raid.log : [];
+  return raid;
+}
+
 function raidPublic(raid, username) {
+  raid = normalizeRaid(raid);
   if (!raid) return null;
   const me = raid.members[username] || { damage: 0, strikesUsed: 0, lastDay: '', claimed: false };
   return {
@@ -539,7 +555,7 @@ async function handleSocial(req, res) {
     const social = loadSocial();
     social.raids[code] = {
       code, week: weekKey(), bossName: boss.name, bossSym: boss.sym, lore: boss.reward,
-      maxHp: 1800, bossHp: 1800, minPlayers: 2, createdAt: Date.now(), owner: username,
+      maxHp: 18000, bossHp: 18000, minPlayers: 2, createdAt: Date.now(), owner: username,
       members: { [username]: { damage: 0, strikesUsed: 0, lastDay: '', claimed: false, joinedAt: Date.now() } },
       log: [{ t: Date.now(), u: username, type: 'create', text: 'Группа создана' }]
     };
