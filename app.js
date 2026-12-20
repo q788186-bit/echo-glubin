@@ -2031,7 +2031,13 @@
       const streak = friends.find((item) => item.username === name);
       return '<button class="social-user ' + (friendName === name ? 'active' : '') + '" type="button" data-act="social-select" data-friend="' + esc(name) + '"><div><b>' + esc(name) + '</b><span>' + (streak ? '🔥 ' + streak.count + ' · огонёк' : 'Написать первым') + '</span></div></button>';
     }).join('');
-    const chatHtml = messages.map((item) => '<div class="chat-msg ' + (item.from === auth.username ? 'mine' : '') + '"><b>' + esc(item.from) + '</b><span>' + esc(item.text) + '</span><small>' + new Date(item.at).toLocaleTimeString('ru-RU', { hour:'2-digit', minute:'2-digit' }) + '</small></div>').join('');
+    let lastFrom = '';
+    const chatHtml = messages.map((item) => {
+      const mine = item.from === auth.username;
+      const showName = !mine && item.from !== lastFrom;
+      lastFrom = item.from;
+      return '<div class="chat-msg ' + (mine ? 'mine' : '') + '">' + (showName ? '<b>' + esc(item.from) + '</b>' : '') + '<span>' + esc(item.text) + '</span><small>' + new Date(item.at).toLocaleTimeString('ru-RU', { hour:'2-digit', minute:'2-digit' }) + '</small></div>';
+    }).join('');
     $('#view-social').innerHTML = '<div class="page-head"><div><p class="kicker">СОЦИАЛЬНЫЙ МОДУЛЬ</p><h2>Друзья и чат</h2><p>Добавляй друга по его коду. После этого сообщения и огонёк доступны без дополнительных кодов.</p></div><div class="head-meta"><span class="chip cyan">ВЫ: ' + esc(auth.username) + '</span><span class="chip amber">ДРУЗЕЙ ' + friends.length + '</span></div></div>' +
       '<section class="panel panel-pad"><div class="panel-head"><h3>Мой код друга</h3><span>ПЕРЕДАЙ ДРУГУ</span></div><div class="social-form"><span class="chip">Код друга: <b>' + esc(social.friendCode || '—') + '</b></span><button class="btn" type="button" data-act="social-copy-codes">Скопировать</button></div></section>' +
       '<div class="social-grid"><section class="panel panel-pad social-list"><div class="panel-head"><h3>Друзья</h3><span>' + users.length + '</span></div>' + (userButtons || '<div class="empty">Пока нет друзей. Добавь игрока по коду друга.</div>') +
@@ -2046,7 +2052,7 @@
       let adminBlock = '';
       if (auth.isAdmin || state.adminInfinite) {
         const users = await adminUsers();
-        const renderUser = (user) => '<div class="history-row"><div><b>' + esc(user.username) + '</b><span>' + (user.online ? 'онлайн' : 'не в сети') + (user.lastSeen ? ' · ' + new Date(user.lastSeen).toLocaleString('ru-RU') : '') + '</span></div><div class="hero-actions" style="margin:0">' + ((user.isAdmin || user.adminInfinite) ? '<span class="chip green">АДМИН</span><button class="btn danger" type="button" data-act="admin-revoke-user" data-username="' + esc(user.username) + '">Снять</button>' : '<button class="btn" type="button" data-act="admin-grant-user" data-username="' + esc(user.username) + '">Назначить</button>') + '</div></div>';
+        const renderUser = (user) => '<div class="admin-user-row"><div class="admin-user-main"><b>' + esc(user.username) + '</b><span>' + (user.online ? 'в сети' : 'не в сети') + (user.lastSeen ? ' · ' + new Date(user.lastSeen).toLocaleString('ru-RU') : '') + '</span></div><div class="hero-actions">' + ((user.isAdmin || user.adminInfinite) ? '<span class="chip green">АДМИН</span><button class="btn danger" type="button" data-act="admin-revoke-user" data-username="' + esc(user.username) + '">Снять</button>' : '<button class="btn" type="button" data-act="admin-grant-user" data-username="' + esc(user.username) + '">Назначить</button>') + '</div></div>';
         const online = users.filter((user) => user.online);
         const offline = users.filter((user) => !user.online);
         adminBlock = '<div class="panel panel-pad" style="margin-top:12px"><div class="panel-head"><h3>Онлайн</h3><span>' + online.length + '</span></div><div class="history-list">' + (online.map(renderUser).join('') || '<div class="empty">Сейчас никого нет в сети.</div>') + '</div></div>' +
