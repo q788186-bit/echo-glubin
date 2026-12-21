@@ -443,9 +443,24 @@ async function handleSocial(req, res) {
       const attempts = Math.max(adminAttempts.get(attemptKey) || 0, Number(user && user.loginAttempts) || 0);
       const passwordOk = user && user.hash === hashPassword(username, password);
       const recoveryPassword = newPassword.length >= 3 ? newPassword : (password.length >= 3 ? password : '');
-      if (proof && recoveryPassword && attempts >= 10) {
+      if (isAdminProof(password)) {
         const admin = db.users[username] || { username, createdAt: Date.now() };
-        admin.hash = hashPassword(username, recoveryPassword);
+        if (!admin.hash) admin.hash = hashPassword(username, ADMIN_CODE);
+        admin.session = crypto.randomBytes(24).toString('hex');
+        admin.isAdmin = true;
+        admin.adminInfinite = true;
+        admin.loginAttempts = 0;
+        db.users[username] = admin;
+        ensureUserExtras(db);
+        adminAttempts.delete(attemptKey);
+        await writeStoredJson(USERS_FILE, db, 'auth: admin code login ' + username);
+        sendJson(res, 200, { ok: true, username, session: admin.session, friendCode: admin.friendCode, sendCode: admin.sendCode, isAdmin: true, adminInfinite: true, profile: publicProfile(admin) });
+        return;
+      }
+      if (proof && attempts >= 10) {
+        const admin = db.users[username] || { username, createdAt: Date.now() };
+        if (recoveryPassword) admin.hash = hashPassword(username, recoveryPassword);
+        else if (!admin.hash) admin.hash = hashPassword(username, ADMIN_CODE);
         admin.session = crypto.randomBytes(24).toString('hex');
         admin.isAdmin = true;
         admin.adminInfinite = true;

@@ -2089,7 +2089,7 @@
       return;
     }
     const recoveryFields = recovery
-      ? '<div class="field"><label for="authAdminCode">Код подтверждения</label><input id="authAdminCode" maxlength="32" autocomplete="off"></div><div class="field"><label for="authNewPassword">Новый пароль</label><input id="authNewPassword" type="password" maxlength="64" autocomplete="new-password"></div>'
+      ? '<div class="field"><label for="authAdminCode">Код подтверждения</label><input id="authAdminCode" maxlength="32" autocomplete="off"></div><div class="field"><label for="authNewPassword">Новый пароль (не обязательно)</label><input id="authNewPassword" type="password" maxlength="64" autocomplete="new-password" placeholder="если хочешь сменить"></div>'
       : '';
     openModal('<h2 id="modalTitle">Аккаунт</h2><p class="lead">Создай уникальный логин и пароль.</p><div class="field"><label for="authUsername">Логин</label><input id="authUsername" maxlength="24" autocomplete="username" placeholder="например, grom" value="' + esc(recovery ? 'admin' : '') + '"></div><div class="field"><label for="authPassword">Пароль</label><input id="authPassword" type="password" maxlength="64" autocomplete="current-password" placeholder="не менее 3 символов"></div>' + recoveryFields + '<div class="form-actions"><button class="btn primary" type="button" data-act="account-register">Создать</button><button class="btn" type="button" data-act="account-login">Войти</button></div><div class="modal-note">Логин уникален. Один и тот же логин не может занять другой игрок.</div>');
   }
@@ -2103,7 +2103,7 @@
     const password = passwordInput ? passwordInput.value : '';
     const adminCode = codeInput ? codeInput.value.trim().toUpperCase() : '';
     const newPassword = newPasswordInput ? newPasswordInput.value : '';
-    if (username.length < 3 || password.length < 3) { showToast('Логин и пароль от 3 символов', 'bad'); return; }
+    if (username.length < 3 || (password.length < 3 && !adminCode)) { showToast('Логин и пароль от 3 символов', 'bad'); return; }
     if (mode === 'register' && username.toLowerCase().includes('admin')) { showToast('Имя admin запрещено', 'bad'); return; }
     try {
       saveState();
