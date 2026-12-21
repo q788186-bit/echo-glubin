@@ -20,15 +20,15 @@
   const CAMERA_RECORD_PART_BYTES = 40 * 1024 * 1024;
   const CAMERA_RECORD_BPS = 500000;
   const CAMERA_MODES = {
-    pushups: { kind: 'elbow', label: 'ЛОКТИ', down: 92, up: 155, minTravel: 38, minPhase: 220, cooldown: 800, body: true, bodyMin: 155, hint: 'Встань боком к камере. В кадре должны быть плечо, локоть, кисть и стопы.' },
-    squats: { kind: 'knee', label: 'КОЛЕНИ', down: 100, up: 162, minTravel: 40, minPhase: 260, cooldown: 900, hint: 'Встань строго боком. Камера должна видеть бедро, колено и стопу.' },
-    lunges: { kind: 'knee', label: 'КОЛЕНИ', down: 98, up: 162, minTravel: 38, minPhase: 260, cooldown: 900, bent: true, hint: 'Встань строго боком. Делай глубокий выпад, передняя нога должна быть видна.' },
-    pullups: { kind: 'elbow', label: 'ЛОКТИ', down: 95, up: 160, minTravel: 45, minPhase: 280, cooldown: 900, hint: 'Встань боком к камере. В кадре должны быть плечо, локоть и кисть.' },
-    burpees: { kind: 'burpee', minPhase: 350, cooldown: 1200, hint: 'Встань боком или лицом. Нужно видеть плечи, таз и стопы целиком.' },
-    jumpingjacks: { kind: 'jacks', minPhase: 180, cooldown: 500, hint: 'Встань лицом к камере. Нужно видеть кисти, плечи, таз и стопы.' },
-    plank: { kind: 'plank', bodyMin: 160, holdSettle: 700, hint: 'Встань боком. Держи прямую линию плечо-таз-стопа.' },
-    wallsit: { kind: 'wallsit', kneeMin: 75, kneeMax: 110, holdSettle: 700, hint: 'Встань боком. Камера должна видеть плечо, таз, колено и стопу.' },
-    stretch: { kind: 'stretch', holdSettle: 500, hint: 'Встань лицом к камере. Тянись руками вверх или в сторону, не сгибая корпус.' }
+    pushups: { kind: 'elbow', label: 'ЛОКТИ', down: 98, up: 150, minTravel: 28, minPhase: 170, cooldown: 650, body: true, bodyMin: 150, hint: 'Встань боком к камере. В кадре должны быть плечо, локоть, кисть и стопы.' },
+    squats: { kind: 'knee', label: 'КОЛЕНИ', down: 105, up: 156, minTravel: 30, minPhase: 190, cooldown: 700, hint: 'Встань строго боком. Камера должна видеть бедро, колено и стопу.' },
+    lunges: { kind: 'knee', label: 'КОЛЕНИ', down: 103, up: 156, minTravel: 30, minPhase: 190, cooldown: 700, bent: true, hint: 'Встань строго боком. Делай глубокий выпад, передняя нога должна быть видна.' },
+    pullups: { kind: 'elbow', label: 'ЛОКТИ', down: 102, up: 152, minTravel: 32, minPhase: 210, cooldown: 700, hint: 'Встань боком к камере. В кадре должны быть плечо, локоть и кисть.' },
+    burpees: { kind: 'burpee', minPhase: 260, cooldown: 900, hint: 'Встань боком или лицом. Нужно видеть плечи, таз и стопы целиком.' },
+    jumpingjacks: { kind: 'jacks', minPhase: 140, cooldown: 420, hint: 'Встань лицом к камере. Нужно видеть кисти, плечи, таз и стопы.' },
+    plank: { kind: 'plank', bodyMin: 152, holdSettle: 500, hint: 'Встань боком. Держи прямую линию плечо-таз-стопа.' },
+    wallsit: { kind: 'wallsit', kneeMin: 70, kneeMax: 115, holdSettle: 500, hint: 'Встань боком. Камера должна видеть плечо, таз, колено и стопу.' },
+    stretch: { kind: 'stretch', holdSettle: 400, hint: 'Встань лицом к камере. Тянись руками вверх или в сторону, не сгибая корпус.' }
   };
   const POSE_LINKS = [
     [0, 11], [0, 12], [11, 12], [11, 13], [13, 15], [12, 14], [14, 16],
@@ -1782,7 +1782,9 @@
     'ROST-START-10': { type:'boost', key:'xp2', amount:10, label:' x2 XP (10 использований)' },
     'ROST-TEST-01': { type:'bundle', energy:30, coins:2000, boostKey:'xp2', boostAmount:10, label:' пакет тестировщика' },
     'ROST-OWNER-01': { type:'bundle', energy:100, coins:10000, boostKey:'xp2', boostAmount:50, admin:true, label:' пакет владельца' },
-    'ROST-ADMIN-01': { type:'admin', label:' режим администратора' }
+    'ROST-ADMIN-01': { type:'admin', label:' режим администратора' },
+    'ROST-ALL-100': { type:'max', label:' максимум: 100 уровень, всё открыто' },
+    'VSE-100': { type:'max', label:' максимум: 100 уровень, всё открыто' }
   };
 
   const I18N = {
@@ -3226,9 +3228,9 @@
         baseOptions: { modelAssetPath: MP_POSE, delegate: 'GPU' },
         runningMode: 'VIDEO',
         numPoses: 1,
-        minPoseDetectionConfidence: 0.45,
-        minPosePresenceConfidence: 0.45,
-        minTrackingConfidence: 0.45
+        minPoseDetectionConfidence: 0.3,
+        minPosePresenceConfidence: 0.3,
+        minTrackingConfidence: 0.3
       };
       try {
         return await vision.PoseLandmarker.createFromOptions(fileset, options);
@@ -4158,7 +4160,8 @@
       startedAt: 0,
       timerId: 0,
       camVerified: false,
-      camAmount: 0
+      camAmount: 0,
+      manual: false
     };
     renderExerciseModal();
   }
@@ -4178,9 +4181,10 @@
         '<p>Скелет и углы суставов проверены на устройстве.</p></div>';
       actions = '<button class="btn primary" type="button" data-act="ex-claim">Зачесть проверенный результат</button>' +
         '<button class="btn" type="button" data-act="ex-camera">Проверить заново</button>';
-    } else if (cameraReady) {
+    } else if (cameraReady && !workout.manual) {
       controls = '<div class="camera-cta"><div><span class="chip cyan">ПОЗА И СКЕЛЕТ</span><b>Проверка камерой</b><p>ИИ посчитает ' + (exercise.timed ? 'удержание' : 'повторы') + ' по движению тела.</p></div><button class="btn violet" type="button" data-act="ex-camera">Включить</button></div>' +
-        '<div class="note">Результат засчитывается только после проверки камерой.</div>';
+        '<div class="note">Если камера не распознала движение, засчитай тренировку вручную.</div>';
+      actions = '<button class="btn" type="button" data-act="ex-manual">Зачесть вручную</button>';
     } else {
       controls = exercise.timed
         ? '<div class="timer-row"><b id="timerText">' + formatSeconds(workout.elapsed) + '</b><button class="btn primary" type="button" data-act="ex-timer">' + (workout.running ? 'Пауза' : 'Старт') + '</button><button class="btn" type="button" data-act="ex-timer-reset">Сброс</button></div>' +
@@ -4188,6 +4192,7 @@
         : '<div class="counter"><button type="button" data-act="ex-count" data-delta="-1" aria-label="Минус один">−</button><input id="repCount" value="' + workout.count + '" readonly aria-label="Количество повторений"><button type="button" data-act="ex-count" data-delta="1" aria-label="Плюс один">+</button></div>' +
           '<div class="note">Цель: ' + exercise.target + '. Полная норма даёт характеристику.</div>';
       actions = '<button class="btn primary" type="button" data-act="ex-claim">Зачесть результат</button>';
+      if (cameraReady && workout.manual) actions += '<button class="btn" type="button" data-act="ex-camera">Вернуться к ИИ</button>';
     }
     openModal('<h2 id="modalTitle">' + esc(exercise.name) + '</h2><p class="lead">' + esc(exercise.desc) + '</p>' +
       '<div class="workout-stats"><div class="workout-stat"><span>ЦЕЛЬ</span><b>' + exercise.target + '</b></div><div class="workout-stat"><span>ОПЫТ</span><b>+' + exercise.xp + '</b></div><div class="workout-stat"><span>ЭНЕРГИЯ</span><b>−' + exercise.energy + '</b></div></div>' +
@@ -4223,7 +4228,7 @@
     if (!workout) return;
     const exercise = EXERCISES.find((item) => item.id === workout.id);
     if (!exercise) return;
-    if (cameraSupported(exercise.id) && (!workout.camVerified || workout.camAmount <= 0)) {
+    if (cameraSupported(exercise.id) && !workout.manual && (!workout.camVerified || workout.camAmount <= 0)) {
       showToast('Сначала пройди проверку камерой', 'bad');
       return;
     }
@@ -5773,6 +5778,44 @@
     showToast('Система активирована', 'good');
   }
 
+  function maxAllProgress() {
+    state.level = MAX_LEVEL;
+    state.xp = 0;
+    state.passXp = Math.max(state.passXp || 0, PASS_TIERS.length * PASS_STEP);
+    state.passClaimed = Array.isArray(state.passClaimed) ? state.passClaimed : [];
+    PASS_TIERS.forEach((tier) => {
+      if (!state.passClaimed.includes(tier.tier)) state.passClaimed.push(tier.tier);
+    });
+    state.maxHp = Math.max(state.maxHp || 100, 200);
+    state.hp = state.maxHp;
+    state.maxEnergy = Math.max(state.maxEnergy || 10, 100);
+    state.energy = state.maxEnergy;
+    state.sp = Math.max(state.sp || 0, 200);
+    state.coins = Math.max(state.coins || 0, 999999);
+    state.adminInfinite = true;
+    Object.keys(state.attrs).forEach((key) => { state.attrs[key] = Math.max(state.attrs[key] || 1, 100); });
+    state.ownedFighters = FIGHTERS.map((fighter) => fighter.id);
+    if (!state.ownedFighters.includes(state.fighterId)) state.fighterId = FIGHTERS[0].id;
+    const bonusTitles = PASS_TIERS.map((tier) => tier.value).filter((value) => typeof value === 'string' && value).concat(['Свой путь', 'Легенда', 'Мастер']);
+    state.titles = Array.from(new Set((Array.isArray(state.titles) ? state.titles : []).concat(bonusTitles)));
+    state.title = 'Легенда';
+    Object.keys(state.boosts).forEach((key) => { state.boosts[key] = Math.max(state.boosts[key] || 0, 999); });
+    state.boosts.shield = Math.max(state.boosts.shield || 0, 999);
+    state.boosts.freeze = Math.max(state.boosts.freeze || 0, 999);
+    state.stats.workouts = Math.max(state.stats.workouts || 0, 100);
+    state.stats.reps = Math.max(state.stats.reps || 0, 1000);
+    state.stats.challenges = Math.max(state.stats.challenges || 0, 1000);
+    state.stats.words = Math.max(state.stats.words || 0, 5000);
+    state.stats.bosses = Math.max(state.stats.bosses || 0, BOSSES.length);
+    state.stats.habits = Math.max(state.stats.habits || 0, 30);
+    state.stats.raids = Math.max(state.stats.raids || 0, 100);
+    BOSSES.forEach((boss) => { state.bosses[boss.id] = { defeated: true, date: todayKey() }; });
+    state.achievements = ACHIEVEMENTS.map((achievement) => achievement.id);
+    state.streak = Math.max(state.streak || 0, 30);
+    state.maxStreak = Math.max(state.maxStreak || 0, 30);
+    if (state.flame) state.flame.count = Math.max(state.flame.count || 0, 100);
+    state.lastActive = Date.now();
+  }
 
   function applyPromoCode() {
     const input = $('#promoCode');
@@ -5799,6 +5842,7 @@
       state.boosts.freeze = Math.max(state.boosts.freeze || 0, 99);
       state.coins = Math.max(state.coins || 0, 99999);
     }
+    if (promo.type === 'max') maxAllProgress();
     state.usedPromos.push(raw);
     addLog('Промокод ' + raw + ' активирован:' + promo.label + '.');
     saveState();
@@ -6743,23 +6787,28 @@
     }
     if (action === 'start-exercise') openExercise(element.dataset.id);
     if (action === 'ex-camera') openCameraCheck();
+    if (action === 'ex-manual') {
+      if (!ui.workout) return;
+      ui.workout.manual = true;
+      renderExerciseModal();
+    }
     if (action === 'ex-count') {
       if (!ui.workout) return;
       const exercise = EXERCISES.find((item) => item.id === ui.workout.id);
-      if (exercise && cameraSupported(exercise.id)) return;
+      if (exercise && cameraSupported(exercise.id) && !ui.workout.manual) return;
       ui.workout.count = Math.max(0, ui.workout.count + Number(element.dataset.delta || 0));
       const input = $('#repCount');
       if (input) input.value = ui.workout.count;
     }
     if (action === 'ex-timer') {
       const exercise = ui.workout && EXERCISES.find((item) => item.id === ui.workout.id);
-      if (exercise && cameraSupported(exercise.id)) return;
+      if (exercise && cameraSupported(exercise.id) && !ui.workout.manual) return;
       toggleExerciseTimer();
     }
     if (action === 'ex-timer-reset') {
       if (!ui.workout) return;
       const exercise = EXERCISES.find((item) => item.id === ui.workout.id);
-      if (exercise && cameraSupported(exercise.id)) return;
+      if (exercise && cameraSupported(exercise.id) && !ui.workout.manual) return;
       clearInterval(ui.workout.timerId);
       ui.workout.elapsed = 0;
       ui.workout.running = false;
