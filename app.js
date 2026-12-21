@@ -1789,8 +1789,9 @@
   const I18N = {
     ru: {
       nav_hub:'ЯДРО', nav_fighter:'БОЕЦ', nav_physical:'ТРЕНИРОВКИ', nav_code:'КОДЕКС', nav_study:'ЯЗЫКИ', nav_raid:'РЕЙД', nav_bosses:'СТРАЖИ', nav_profile:'ПРОФИЛЬ', nav_shop:'МАГАЗИН',
-      settings_title:'Настройки системы', settings_lead:'Имя, язык, промокод, резервная копия и сброс локального прогресса.',
+      settings_title:'Настройки системы', settings_lead:'Инструменты, имя, язык, промокод и резервная копия прогресса.',
       settings_name:'Имя оператора', settings_lang:'Язык / Language', save_name:'Сохранить', export_save:'Экспорт', import_save:'Импорт прогресса',
+      set_tools:'Инструменты', set_ex_view:'Вид упражнений', set_ex_2d:'2D', set_ex_3d:'3D', set_code_mode:'Проверка кода', set_code_self:'Свой код', set_code_auto:'Автопроверка', set_code_lang:'Язык программирования', set_solution:'Показывать ответ', set_scale:'Размер интерфейса', set_scale_normal:'Обычный', set_scale_large:'Крупный',
       danger_zone:'Опасная зона', reset_progress:'Сбросить прогресс', promo_title:'Промокод', promo_placeholder:'Введите промокод', promo_apply:'Активировать',
       promo_ok:'Промокод активирован', promo_bad:'Промокод не найден', promo_used:'Промокод уже использован', promo_empty:'Введите промокод',
       shop_title:'Магазин', shop_kicker:'ТОРГОВЫЙ УЗЕЛ', shop_desc:'Покупай энергию, бусты и бойцов за монеты. Монеты даёт любой полезный прогресс: задачи, слова, тренировки, привычки.',
@@ -1800,8 +1801,9 @@
     },
     en: {
       nav_hub:'HUB', nav_fighter:'FIGHTER', nav_physical:'TRAINING', nav_code:'CODEX', nav_study:'LANGUAGES', nav_raid:'RAID', nav_bosses:'GUARDIANS', nav_profile:'PROFILE', nav_shop:'SHOP',
-      settings_title:'System Settings', settings_lead:'Name, language, promo code, backup and local progress reset.',
+      settings_title:'System Settings', settings_lead:'Tools, name, language, promo code and local progress backup.',
       settings_name:'Operator name', settings_lang:'Language', save_name:'Save', export_save:'Export', import_save:'Import progress',
+      set_tools:'Tools', set_ex_view:'Exercise view', set_ex_2d:'2D', set_ex_3d:'3D', set_code_mode:'Code check', set_code_self:'Write my own', set_code_auto:'Auto tests', set_code_lang:'Programming language', set_solution:'Show answer', set_scale:'Interface scale', set_scale_normal:'Normal', set_scale_large:'Large',
       danger_zone:'Danger zone', reset_progress:'Reset progress', promo_title:'Promo code', promo_placeholder:'Enter promo code', promo_apply:'Apply',
       promo_ok:'Promo code activated', promo_bad:'Promo code not found', promo_used:'Promo code already used', promo_empty:'Enter a promo code',
       shop_title:'Shop', shop_kicker:'TRADE NODE', shop_desc:'Buy energy, boosts, and fighters with coins. Any useful progress gives coins: tasks, words, workouts, habits.',
@@ -1814,6 +1816,15 @@
   function getLang() { return (state && state.settings && state.settings.lang === 'en') ? 'en' : 'ru'; }
   function t(key) { const l = getLang(); return (I18N[l] && I18N[l][key]) || (I18N.ru && I18N.ru[key]) || key; }
   function applyLang() { document.documentElement.lang = getLang(); }
+  function settingValue(key, fallback) {
+    return state && state.settings && state.settings[key] != null ? state.settings[key] : fallback;
+  }
+  function isSelfCodeMode() { return settingValue('codeMode', 'self') === 'self'; }
+  function showSolutionAllowed() { return Boolean(settingValue('showSolution', false)); }
+  function applyUiSettings() {
+    document.body.classList.toggle('exercise-3d', settingValue('exerciseView', '2d') === '3d');
+    document.body.classList.toggle('ui-large', settingValue('uiScale', 'normal') === 'large');
+  }
 
   function defaultState() {
     return {
@@ -1852,7 +1863,7 @@
       achievements: [],
       passClaimed: [],
       log: [],
-      settings: { lang: 'ru' },
+      settings: { lang: 'ru', exerciseView: '2d', codeMode: 'self', showSolution: false, uiScale: 'normal' },
       usedPromos: [],
       adminInfinite: false
     };
@@ -1945,7 +1956,7 @@
     saveSocialCache();
     ui.socialFriend = '';
     state = loadState();
-    ensureDaily(); ensureRaid(); ensureCode(); ensureFlame();
+    ensureDaily(); ensureRaid(); ensureCode(); ensureFlame(); applyUiSettings();
     closeModal();
     refresh();
     const now = Date.now();
@@ -2121,7 +2132,7 @@
       state.name = payload.username;
       state.adminInfinite = Boolean(payload.adminInfinite);
       state.onboarded = true;
-      ensureDaily(); ensureRaid(); ensureCode(); ensureFlame();
+      ensureDaily(); ensureRaid(); ensureCode(); ensureFlame(); applyUiSettings();
       closeModal();
       refresh();
       showToast(mode === 'register' ? 'Аккаунт создан' : 'Вход выполнен', 'good');
@@ -2141,7 +2152,7 @@
     auth = { username:'', session:'' };
     saveAuth();
     state = loadState();
-    ensureDaily(); ensureRaid(); ensureCode(); ensureFlame();
+    ensureDaily(); ensureRaid(); ensureCode(); ensureFlame(); applyUiSettings();
     closeModal();
     refresh();
     showToast('Вы вышли из аккаунта', 'good');
@@ -3171,9 +3182,16 @@
   }
 
   function openSettings() {
+    const codeLangOptions = Object.keys(CODE_LANGUAGES).map((key) => '<option value="' + key + '"' + (state.code.selectedLang === key ? ' selected' : '') + '>' + esc(CODE_LANGUAGES[key].name) + '</option>').join('');
     openModal('<h2 id="modalTitle">' + esc(t('settings_title')) + '</h2><p class="lead">' + esc(t('settings_lead')) + '</p>' +
       '<div class="field"><label for="settingsName">' + esc(t('settings_name')) + '</label><input id="settingsName" maxlength="24" value="' + esc(state.name) + '"></div>' +
       '<div class="field"><label for="settingsLang">' + esc(t('settings_lang')) + '</label><select id="settingsLang"><option value="ru"' + (getLang()==='ru'?' selected':'') + '>Русский</option><option value="en"' + (getLang()==='en'?' selected':'') + '>English</option></select></div>' +
+      '<h3>' + esc(t('set_tools')) + '</h3>' +
+      '<div class="field"><label for="settingsExerciseView">' + esc(t('set_ex_view')) + '</label><select id="settingsExerciseView"><option value="2d"' + (settingValue('exerciseView','2d')==='2d'?' selected':'') + '>' + esc(t('set_ex_2d')) + '</option><option value="3d"' + (settingValue('exerciseView','2d')==='3d'?' selected':'') + '>' + esc(t('set_ex_3d')) + '</option></select></div>' +
+      '<div class="field"><label for="settingsCodeMode">' + esc(t('set_code_mode')) + '</label><select id="settingsCodeMode"><option value="self"' + (isSelfCodeMode()?' selected':'') + '>' + esc(t('set_code_self')) + '</option><option value="auto"' + (!isSelfCodeMode()?' selected':'') + '>' + esc(t('set_code_auto')) + '</option></select></div>' +
+      '<div class="field"><label for="settingsCodeLang">' + esc(t('set_code_lang')) + '</label><select id="settingsCodeLang">' + codeLangOptions + '</select></div>' +
+      '<div class="field"><label for="settingsSolution">' + esc(t('set_solution')) + '</label><select id="settingsSolution"><option value="no"' + (!showSolutionAllowed()?' selected':'') + '>' + (getLang()==='en'?'No':'Нет') + '</option><option value="yes"' + (showSolutionAllowed()?' selected':'') + '>' + (getLang()==='en'?'Yes':'Да') + '</option></select></div>' +
+      '<div class="field"><label for="settingsUiScale">' + esc(t('set_scale')) + '</label><select id="settingsUiScale"><option value="normal"' + (settingValue('uiScale','normal')==='normal'?' selected':'') + '>' + esc(t('set_scale_normal')) + '</option><option value="large"' + (settingValue('uiScale','normal')==='large'?' selected':'') + '>' + esc(t('set_scale_large')) + '</option></select></div>' +
       '<div class="form-actions"><button class="btn primary" type="button" data-act="save-settings">' + esc(t('save_name')) + '</button><button class="btn" type="button" data-act="export-save">' + esc(t('export_save')) + '</button></div>' +
       '<h3>' + esc(t('promo_title')) + '</h3>' +
       '<div class="field"><label for="promoCode">' + esc(t('promo_title')) + '</label><input id="promoCode" maxlength="40" placeholder="' + esc(t('promo_placeholder')) + '"></div>' +
@@ -4307,12 +4325,17 @@
     ui.challenge = id;
     ui.challengeSolutionShown = Boolean(hintsShown[id]);
     const already = challengeDoneToday(id);
-    const detail = (challenge.tests ? 'Название функции: ' + challenge.fnName + '. Результат проверяется автоматическими тестами.' : 'Задача проверяется по ключевым конструкциям.') + (already ? ' Награда за сегодня уже получена, но можно решать повторно.' : '');
+    const selfMode = isSelfCodeMode();
+    const detail = (selfMode
+      ? 'Напиши решение сам. У каждого может быть свой вариант — прими его как правильный, когда закончишь.'
+      : (challenge.tests ? 'Название функции: ' + challenge.fnName + '. Результат проверяется автоматическими тестами.' : 'Задача проверяется по ключевым конструкциям.'))
+      + (already ? ' Награда за сегодня уже получена, но можно решать повторно.' : '');
+    const solutionButton = showSolutionAllowed() ? '<button class="btn" type="button" data-act="challenge-solution">Показать ответ без очков</button>' : '';
     openModal('<h2 id="modalTitle">' + esc(challenge.title) + '</h2><p class="lead">' + esc(challenge.desc) + '</p>' +
       '<div class="challenge-meta"><span class="chip violet">' + challenge.lang + '</span><span class="chip cyan">+' + challenge.xp + ' XP</span><span class="chip">' + esc(challenge.task || 'Проверка конструкции') + '</span></div>' +
-      '<div class="code-wrap"><label for="codeAnswer">Твой код</label><textarea class="code-editor" id="codeAnswer" spellcheck="false">' + esc(challenge.starter) + '</textarea></div>' +
+      '<div class="code-wrap"><label for="codeAnswer">Твой код</label><textarea class="code-editor" id="codeAnswer" spellcheck="false" placeholder="' + (selfMode ? 'Напиши своё решение' : 'Введи код') + '">' + esc(selfMode ? '' : (challenge.starter || '')) + '</textarea></div>' +
       '<div class="hint-box">' + esc(detail) + '</div>' +
-      '<div class="form-actions"><button class="btn primary" id="runChallengeBtn" type="button" data-act="run-challenge">Проверить</button><button class="btn" type="button" data-act="challenge-solution">Показать ответ без очков</button></div>' +
+      '<div class="form-actions"><button class="btn primary" id="runChallengeBtn" type="button" data-act="run-challenge">' + (selfMode ? 'Засчитать свой вариант' : 'Проверить') + '</button>' + solutionButton + '</div>' +
       '<div class="code-result" id="codeResult"></div>');
   }
 
@@ -4407,6 +4430,15 @@
     const code = editor.value.trim();
     if (!code) {
       showToast('Введи решение', 'bad');
+      return;
+    }
+    if (isSelfCodeMode()) {
+      if (code.length < 12) {
+        showToast('Напиши свой вариант полностью', 'bad');
+        return;
+      }
+      renderChallengeResult(true, [], [{ label: 'Свой вариант принят', pass: true }]);
+      completeChallenge(challenge);
       return;
     }
     if (!challenge.tests) {
@@ -5683,7 +5715,22 @@
     }
     state.name = name;
     if (lang && (lang.value === 'ru' || lang.value === 'en')) state.settings.lang = lang.value;
+    const exView = $('#settingsExerciseView');
+    if (exView && (exView.value === '2d' || exView.value === '3d')) state.settings.exerciseView = exView.value;
+    const codeMode = $('#settingsCodeMode');
+    if (codeMode && (codeMode.value === 'self' || codeMode.value === 'auto')) state.settings.codeMode = codeMode.value;
+    const codeLang = $('#settingsCodeLang');
+    if (codeLang && CODE_LANGUAGES[codeLang.value]) {
+      ensureCode();
+      state.code.selectedLang = codeLang.value;
+      state.code.page = 0;
+    }
+    const solution = $('#settingsSolution');
+    if (solution) state.settings.showSolution = solution.value === 'yes';
+    const scale = $('#settingsUiScale');
+    if (scale && (scale.value === 'normal' || scale.value === 'large')) state.settings.uiScale = scale.value;
     state.onboarded = true;
+    applyUiSettings();
     saveState();
     closeModal();
     refresh();
@@ -5735,6 +5782,7 @@
         ensureDaily();
         ensureRaid();
         ensureCode();
+        applyUiSettings();
         closeModal();
         refresh();
         showToast('Прогресс импортирован', 'good');
@@ -7046,6 +7094,7 @@
     ensureDaily();
     ensureRaid();
     ensureCode();
+    applyUiSettings();
     checkAchievements();
     applyI18n();
     bindEvents();

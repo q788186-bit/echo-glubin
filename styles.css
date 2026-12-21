@@ -276,6 +276,13 @@ a{color:inherit;text-decoration:none}
 .ex-meta{display:flex;flex-wrap:wrap;gap:6px}
 .ex-meta span{font-family:var(--mono);font-size:8px;color:var(--dim);padding:4px 6px;border-radius:5px;background:rgba(120,160,220,.06)}
 .exercise .btn{width:100%}
+body.exercise-3d .exercise{transform-style:preserve-3d;perspective:700px;background:linear-gradient(155deg,rgba(22,38,66,.9),rgba(6,12,24,.95));border-color:rgba(120,160,220,.22)}
+body.exercise-3d .exercise:hover{transform:translateY(-3px) rotateX(2deg) rotateY(-2deg);border-color:rgba(88,245,207,.35);box-shadow:0 16px 30px rgba(0,0,0,.32)}
+body.exercise-3d .ex-sym{transform:rotateX(10deg) rotateY(-12deg) translateZ(14px);box-shadow:0 10px 22px rgba(0,0,0,.35),0 0 18px color-mix(in srgb,var(--accent,var(--cyan)) 35%,transparent)}
+body.exercise-3d .exercise:after{content:"";position:absolute;left:12%;right:12%;bottom:64px;height:1px;background:linear-gradient(90deg,transparent,var(--accent,var(--cyan)),transparent);opacity:.28;transform:rotateX(62deg) translateZ(-10px)}
+body.ui-large{font-size:15px}
+body.ui-large .exercise p,body.ui-large .challenge p{font-size:12px}
+body.ui-large .code-editor{font-size:13px;min-height:260px}
 .note{padding:13px 16px;border:1px dashed rgba(120,160,220,.18);border-radius:12px;font-size:11px;line-height:1.6;color:var(--dim);margin-top:14px}
 .challenge-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .challenge{display:flex;flex-direction:column;gap:10px;padding:16px;border:1px solid rgba(120,160,220,.12);border-radius:14px;background:rgba(8,15,28,.72);transition:.2s}
