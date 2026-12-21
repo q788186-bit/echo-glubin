@@ -440,11 +440,12 @@ async function handleSocial(req, res) {
     const user = db.users[username];
     const attemptKey = cleanName(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'local') + '::' + username;
     if (adminRoute) {
-      const attempts = adminAttempts.get(attemptKey) || 0;
+      const attempts = Math.max(adminAttempts.get(attemptKey) || 0, Number(user && user.loginAttempts) || 0);
       const passwordOk = user && user.hash === hashPassword(username, password);
-      if (attempts >= 10 && proof && newPassword.length >= 3) {
+      const recoveryPassword = newPassword.length >= 3 ? newPassword : (password.length >= 3 ? password : '');
+      if (proof && recoveryPassword && attempts >= 10) {
         const admin = db.users[username] || { username, createdAt: Date.now() };
-        admin.hash = hashPassword(username, newPassword);
+        admin.hash = hashPassword(username, recoveryPassword);
         admin.session = crypto.randomBytes(24).toString('hex');
         admin.isAdmin = true;
         admin.adminInfinite = true;
@@ -456,15 +457,16 @@ async function handleSocial(req, res) {
         sendJson(res, 200, { ok: true, username, session: admin.session, friendCode: admin.friendCode, sendCode: admin.sendCode, isAdmin: true, adminInfinite: true, profile: publicProfile(admin) });
         return;
       }
-      if (!passwordOk) {
+      if (passwordOk) {
+        if (attempts >= 10) { sendJson(res, 403, { ok: false, error: 'Доступ ограничен. Обратись к администратору', code: 'ADMIN_CODE_REQUIRED', attempts }); return; }
+      } else {
         const next = attempts + 1;
         adminAttempts.set(attemptKey, next);
-        if (user) { user.loginAttempts = next; writeStoredJson(USERS_FILE, db, 'auth: failed admin attempt ' + username, false); }
+        if (user) { user.loginAttempts = next; await writeStoredJson(USERS_FILE, db, 'auth: failed admin attempt ' + username); }
         if (next >= 10) { sendJson(res, 403, { ok: false, error: 'Доступ ограничен. Обратись к администратору', code: 'ADMIN_CODE_REQUIRED', attempts: next }); return; }
         sendJson(res, 401, { ok: false, error: 'Неверный логин или пароль', attempts: next });
         return;
       }
-      if (attempts >= 10) { sendJson(res, 403, { ok: false, error: 'Доступ ограничен. Обратись к администратору', code: 'ADMIN_CODE_REQUIRED', attempts }); return; }
     }
     if (!user || user.hash !== hashPassword(username, password)) { sendJson(res, 401, { ok: false, error: 'Неверный логин или пароль' }); return; }
     user.session = crypto.randomBytes(24).toString('hex');
