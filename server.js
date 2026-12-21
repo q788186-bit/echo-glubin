@@ -243,6 +243,17 @@ function ensureUserExtras(db) {
   return changed;
 }
 
+function publicProfile(user) {
+  const profile = user && user.profile && typeof user.profile === 'object' ? user.profile : {};
+  const avatar = typeof profile.avatar === 'string' ? profile.avatar.trim() : '';
+  const avatarOk = /^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(avatar) && avatar.length <= 220000;
+  return {
+    avatar: avatarOk ? avatar : '',
+    bio: typeof profile.bio === 'string' ? profile.bio.slice(0, 160) : '',
+    updatedAt: Number(profile.updatedAt) || 0
+  };
+}
+
 let usersDb = { users: {} };
 let socialDb = { flames: {}, chats: {}, contacts: {}, raids: {} };
 let storeQueue = Promise.resolve();
@@ -412,9 +423,9 @@ async function handleSocial(req, res) {
     db.users[username] = { username, hash: hashPassword(username, password), session, createdAt: Date.now(), isAdmin: false, adminInfinite: false, loginAttempts: 0 };
     ensureUserExtras(db);
     await writeStoredJson(USERS_FILE, db, 'auth: register ' + username);
-    sendTelegramText('Новый аккаунт: ' + username + '\nКод друга: ' + (db.users[username].friendCode || '—')).catch((error) => { console.error(error.message || error); });
+    sendTelegramText('Новый аккаунт\nЛогин: ' + username + '\nКод друга: ' + (db.users[username].friendCode || '—')).catch((error) => { console.error(error.message || error); });
     const user = db.users[username];
-    sendJson(res, 200, { ok: true, username, session, friendCode: user.friendCode, sendCode: user.sendCode, isAdmin: false, adminInfinite: false });
+    sendJson(res, 200, { ok: true, username, session, friendCode: user.friendCode, sendCode: user.sendCode, isAdmin: false, adminInfinite: false, profile: publicProfile(user) });
     return;
   }
   if (pathname === '/api/auth/login' && req.method === 'POST') {
@@ -442,7 +453,7 @@ async function handleSocial(req, res) {
         ensureUserExtras(db);
         adminAttempts.delete(attemptKey);
         await writeStoredJson(USERS_FILE, db, 'auth: admin recovery ' + username);
-        sendJson(res, 200, { ok: true, username, session: admin.session, friendCode: admin.friendCode, sendCode: admin.sendCode, isAdmin: true, adminInfinite: true });
+        sendJson(res, 200, { ok: true, username, session: admin.session, friendCode: admin.friendCode, sendCode: admin.sendCode, isAdmin: true, adminInfinite: true, profile: publicProfile(admin) });
         return;
       }
       if (!passwordOk) {
@@ -460,17 +471,33 @@ async function handleSocial(req, res) {
     user.loginAttempts = 0;
     if (adminRoute) adminAttempts.delete(attemptKey);
     await writeStoredJson(USERS_FILE, db, 'auth: login ' + username);
-    sendJson(res, 200, { ok: true, username, session: user.session, friendCode: user.friendCode, sendCode: user.sendCode, isAdmin: Boolean(user.isAdmin), adminInfinite: Boolean(user.adminInfinite) });
+    sendJson(res, 200, { ok: true, username, session: user.session, friendCode: user.friendCode, sendCode: user.sendCode, isAdmin: Boolean(user.isAdmin), adminInfinite: Boolean(user.adminInfinite), profile: publicProfile(user) });
     return;
   }
   if (pathname === '/api/auth/check' && req.method === 'GET') {
     const username = sessionUser(req);
     const user = username && loadUsers().users[username];
-    sendJson(res, 200, { ok: Boolean(username), username: username || null, isAdmin: Boolean(user && user.isAdmin), adminInfinite: Boolean(user && user.adminInfinite) });
+    sendJson(res, 200, { ok: Boolean(username), username: username || null, isAdmin: Boolean(user && user.isAdmin), adminInfinite: Boolean(user && user.adminInfinite), profile: publicProfile(user) });
     return;
   }
   const username = sessionUser(req);
   if (!username) { sendJson(res, 401, { ok: false, error: 'Нужно войти' }); return; }
+  if (pathname === '/api/profile/update' && req.method === 'POST') {
+    let body;
+    try { body = await readJson(req, 300000); } catch (error) { sendJson(res, 400, { ok: false, error: 'Bad request' }); return; }
+    const db = loadUsers();
+    const user = db.users[username];
+    if (!user) { sendJson(res, 401, { ok: false, error: 'Нужно войти' }); return; }
+    const previous = publicProfile(user);
+    const avatar = Object.prototype.hasOwnProperty.call(body, 'avatar') && typeof body.avatar === 'string' ? body.avatar.trim() : previous.avatar;
+    const avatarOk = !avatar || (/^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(avatar) && avatar.length <= 220000);
+    if (!avatarOk) { sendJson(res, 400, { ok: false, error: 'Фото слишком большое или неподходящего формата' }); return; }
+    const bio = String(body.bio || '').trim().slice(0, 160);
+    user.profile = { avatar, bio, updatedAt: Date.now() };
+    await writeStoredJson(USERS_FILE, db, 'profile: update ' + username);
+    sendJson(res, 200, { ok: true, profile: publicProfile(user) });
+    return;
+  }
   if (pathname === '/api/admin/grant' && req.method === 'POST') {
     let body;
     try { body = await readJson(req, 2048); } catch (error) { sendJson(res, 400, { ok: false, error: 'Bad request' }); return; }

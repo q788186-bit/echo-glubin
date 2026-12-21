@@ -1910,6 +1910,8 @@
     wordPage: 0,
     storyReveal: false,
     socialFriend: '',
+    profileAvatarDraft: null,
+    profileAvatarRemove: false,
     challengeSolutionShown: false,
     quiz: null,
     battle: null,
@@ -1952,6 +1954,31 @@
     }
   }
 
+  function readProfileImage(file) {
+    return new Promise((resolve, reject) => {
+      if (!file) { resolve(''); return; }
+      if (!/^image\//.test(file.type)) { reject(new Error('Нужен файл изображения')); return; }
+      if (file.size > 8 * 1024 * 1024) { reject(new Error('Фото слишком большое')); return; }
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Не удалось прочитать фото'));
+      reader.onload = () => {
+        const image = new Image();
+        image.onerror = () => reject(new Error('Не удалось открыть фото'));
+        image.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = 256;
+          canvas.height = 256;
+          const ctx = canvas.getContext('2d');
+          const side = Math.min(image.width, image.height);
+          ctx.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, 256, 256);
+          resolve(canvas.toDataURL('image/jpeg', 0.82));
+        };
+        image.src = String(reader.result || '');
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
   async function apiRequest(path, options) {
     const opts = options || {};
     const headers = Object.assign({}, opts.headers || {});
@@ -1991,6 +2018,7 @@
       }
       if (payload.adminInfinite) state.adminInfinite = true;
       auth.isAdmin = Boolean(payload.isAdmin || payload.adminInfinite);
+      auth.profile = payload.profile || auth.profile || null;
       saveAuth();
       return true;
     } catch (error) {
@@ -2045,8 +2073,18 @@
           '<div class="panel panel-pad" style="margin-top:12px"><div class="panel-head"><h3>Не в сети</h3><span>' + offline.length + '</span></div><div class="history-list">' + (offline.map(renderUser).join('') || '<div class="empty">Все игроки онлайн.</div>') + '</div></div>' +
           '<div class="panel panel-pad" style="margin-top:12px"><div class="panel-head"><h3>Назначить админом</h3><span>по логину</span></div><form class="social-form" data-form="admin-grant"><input name="username" maxlength="24" placeholder="Логин игрока" aria-label="Логин игрока"><button class="btn primary" type="submit">Назначить</button></form></div>';
       }
+      const profile = auth.profile || {};
+      const profilePreview = profile.avatar
+        ? '<img class="profile-avatar-preview" src="' + esc(profile.avatar) + '" alt="">'
+        : '<span class="profile-avatar-preview empty-avatar">' + esc((auth.username || 'О').charAt(0).toUpperCase()) + '</span>';
+      const profileBlock = '<div class="panel panel-pad" style="margin-top:12px"><div class="panel-head"><h3>Профиль</h3><span>ФОТО И О СЕБЕ</span></div>' +
+        '<div class="profile-editor"><div class="profile-avatar-wrap">' + profilePreview +
+        '<label class="btn" for="profileAvatar">Загрузить фото</label><input id="profileAvatar" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>' +
+        (profile.avatar ? '<button class="btn danger" type="button" data-act="profile-avatar-clear">Удалить фото</button>' : '') +
+        '</div><div class="field"><label for="profileBio">О себе</label><textarea id="profileBio" maxlength="160" placeholder="Коротко о себе">' + esc(profile.bio || '') + '</textarea></div></div>' +
+        '<div class="form-actions"><button class="btn primary" type="button" data-act="profile-save">Сохранить профиль</button></div></div>';
       openModal('<h2 id="modalTitle">Аккаунт</h2><p class="lead">Вы вошли как <b>' + esc(auth.username) + '</b>. Прогресс этого аккаунта хранится отдельно от гостевого.</p>' +
-        '<div class="modal-note">Код друга: <b>' + esc(social.friendCode || '—') + '</b></div>' + adminBlock +
+        '<div class="modal-note">Код друга: <b>' + esc(social.friendCode || '—') + '</b></div>' + profileBlock + adminBlock +
         '<div class="form-actions"><button class="btn primary" type="button" data-act="social">Друзья и чат</button><button class="btn danger" type="button" data-act="account-logout">Выйти</button></div>');
       return;
     }
@@ -2073,7 +2111,7 @@
       if (adminCode) body.adminCode = adminCode;
       if (newPassword) body.newPassword = newPassword;
       const payload = await apiRequest('/api/auth/' + (mode === 'register' ? 'register' : 'login'), { method:'POST', body:JSON.stringify(body) });
-      auth = { username: payload.username, session: payload.session, isAdmin: Boolean(payload.isAdmin || payload.adminInfinite) };
+      auth = { username: payload.username, session: payload.session, isAdmin: Boolean(payload.isAdmin || payload.adminInfinite), profile: payload.profile || null };
       saveAuth();
       social.friendCode = payload.friendCode || '';
       social.sendCode = payload.sendCode || '';
@@ -2106,6 +2144,30 @@
     closeModal();
     refresh();
     showToast('Вы вышли из аккаунта', 'good');
+  }
+
+  async function saveProfile() {
+    const bioInput = $('#profileBio');
+    const avatarInput = $('#profileAvatar');
+    const bio = bioInput ? bioInput.value.trim().slice(0, 160) : '';
+    let avatar = auth.profile && auth.profile.avatar ? auth.profile.avatar : '';
+    if (ui.profileAvatarRemove) avatar = '';
+    else if (ui.profileAvatarDraft || (avatarInput && avatarInput.files && avatarInput.files[0])) {
+      try { avatar = await readProfileImage(ui.profileAvatarDraft || avatarInput.files[0]); }
+      catch (error) { showToast(error.message, 'bad'); return; }
+    }
+    try {
+      const payload = await apiRequest('/api/profile/update', { method:'POST', body:JSON.stringify({ avatar, bio }) });
+      auth.profile = payload.profile || null;
+      ui.profileAvatarDraft = null;
+      ui.profileAvatarRemove = false;
+      saveAuth();
+      renderHeader();
+      openAccount();
+      showToast('Профиль сохранён', 'good');
+    } catch (error) {
+      if (!error.sessionExpired) showToast(error.message, 'bad');
+    }
   }
 
   async function adminGrant(target) {
@@ -2672,7 +2734,31 @@
     const letter = (state.name || 'О').trim().charAt(0).toUpperCase() || 'О';
 
     $('#playerLevel').textContent = state.level;
-    $('#avatarLetter').textContent = letter;
+    const avatarBox = $('.avatar');
+    const avatarPhoto = auth.profile && auth.profile.avatar ? auth.profile.avatar : '';
+    if (avatarBox) {
+      let photo = avatarBox.querySelector('.avatar-photo');
+      if (avatarPhoto) {
+        if (!photo) {
+          const oldLetter = avatarBox.querySelector('#avatarLetter');
+          if (oldLetter) oldLetter.remove();
+          photo = document.createElement('img');
+          photo.className = 'avatar-photo';
+          photo.alt = '';
+          avatarBox.appendChild(photo);
+        }
+        if (photo.getAttribute('src') !== avatarPhoto) photo.src = avatarPhoto;
+      } else {
+        if (photo) photo.remove();
+        let letterNode = avatarBox.querySelector('#avatarLetter');
+        if (!letterNode) {
+          letterNode = document.createElement('i');
+          letterNode.id = 'avatarLetter';
+          avatarBox.appendChild(letterNode);
+        }
+        letterNode.textContent = letter;
+      }
+    }
     $('#playerName').textContent = state.name || 'Оператор';
     $('#playerTitle').textContent = state.title || 'Без титула';
     $('#playerRank').textContent = rankFor(state.level);
@@ -6606,6 +6692,18 @@
     if (action === 'account-register') submitAuth('register');
     if (action === 'account-login') submitAuth('login');
     if (action === 'account-logout') logoutAccount();
+    if (action === 'profile-save') saveProfile();
+    if (action === 'profile-avatar-clear') {
+      ui.profileAvatarDraft = null;
+      ui.profileAvatarRemove = true;
+      const preview = $('.profile-avatar-preview');
+      if (preview) {
+        preview.classList.add('empty-avatar');
+        preview.textContent = (auth.username || 'О').charAt(0).toUpperCase();
+        preview.removeAttribute('src');
+      }
+      showToast('Фото будет удалено после сохранения', 'good');
+    }
     if (action === 'admin-grant-user') adminGrant(element.dataset.username || '');
     if (action === 'admin-revoke-user') adminRevoke(element.dataset.username || '');
     if (action === 'social') switchView('social');
@@ -6836,6 +6934,20 @@
     });
 
     document.addEventListener('change', (event) => {
+      const avatarInput = event.target.closest('#profileAvatar');
+      if (avatarInput && avatarInput.files && avatarInput.files[0]) {
+        const file = avatarInput.files[0];
+        ui.profileAvatarRemove = false;
+        readProfileImage(file).then((dataUrl) => {
+          ui.profileAvatarDraft = file;
+          const preview = $('.profile-avatar-preview');
+          if (preview) {
+            preview.classList.remove('empty-avatar');
+            preview.src = dataUrl;
+          }
+        }).catch((error) => showToast(error.message, 'bad'));
+        return;
+      }
       const input = event.target.closest('[data-import="save"]');
       if (!input || !input.files || !input.files[0]) return;
       importSave(input.files[0]);

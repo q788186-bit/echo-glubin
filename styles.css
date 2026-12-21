@@ -88,6 +88,12 @@ a{color:inherit;text-decoration:none}
 }
 .avatar #playerLevel{position:absolute;right:-5px;top:-6px;min-width:24px;padding:3px 6px;border-radius:99px;background:var(--amber);color:#171006;font-family:var(--mono);font-size:11px;font-weight:700;text-align:center;box-shadow:0 0 16px rgba(255,191,105,.35)}
 .avatar i{font-style:normal;font-family:var(--mono);font-size:22px;font-weight:700;color:var(--cyan)}
+.avatar-photo{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;object-fit:cover}
+.profile-editor{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;align-items:start}
+.profile-avatar-wrap{display:flex;flex-direction:column;gap:8px}
+.profile-avatar-preview{width:130px;height:130px;border-radius:20px;object-fit:cover;border:1px solid rgba(88,245,207,.35);background:linear-gradient(145deg,rgba(88,245,207,.16),rgba(167,139,250,.14));display:grid;place-items:center;font-family:var(--mono);font-size:32px;font-weight:700;color:var(--cyan)}
+.profile-editor textarea{min-height:84px;resize:vertical}
+@media(max-width:700px){.profile-editor{grid-template-columns:1fr}}
 .player-id{min-width:0}
 .player-name{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;min-width:0}
 .player-name b{font-size:16px;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
