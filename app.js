@@ -10,7 +10,6 @@
   const LANG_DATA = { loaded: false, words: null, loading: null };
   const PASS_STEP = 160;
   const MAX_LEVEL = 100;
-  const DAILY_XP_CAP = 1000;
   const DAILY_ACTIVE_LIMIT_SECONDS = 10 * 60 * 60;
   const ADMIN_NAME = 'admin';
   const ADMIN_CODE = 'ADMIN-GKUBIN-999';
@@ -2544,12 +2543,6 @@
       finalAmount *= 2;
       state.boosts.xp2 -= 1;
       addLog('Буст x2 XP сработал. Осталось: ' + state.boosts.xp2 + '.');
-    }
-    const remaining = Math.max(0, DAILY_XP_CAP - Number(state.daily.xpEarned || 0));
-    finalAmount = Math.min(finalAmount, remaining);
-    if (finalAmount <= 0) {
-      if (!options.quiet) showToast('Дневной лимит XP исчерпан. Возвращайся завтра.', 'bad');
-      return;
     }
     state.daily.xpEarned = Number(state.daily.xpEarned || 0) + finalAmount;
     const coinsGain = Math.max(1, Math.floor(finalAmount / 10)) + (options.coinBonus || 0);
