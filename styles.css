@@ -409,6 +409,14 @@ label{display:block;margin-bottom:6px;font-family:var(--mono);font-size:8px;lett
 .workout-stat{padding:10px;border:1px solid rgba(120,160,220,.1);border-radius:9px;background:rgba(5,11,22,.4)}
 .workout-stat span{display:block;font-family:var(--mono);font-size:8px;color:var(--dim)}
 .workout-stat b{display:block;margin-top:4px;font-family:var(--mono);font-size:15px;color:var(--cyan)}
+.ex-demo{margin:12px 0;padding:12px;border:1px solid rgba(120,160,220,.16);border-radius:12px;background:rgba(5,11,22,.36)}
+.ex-demo .panel-head{margin:0 0 10px}
+.ex-demo-stage{position:relative;border:1px solid rgba(120,160,220,.14);border-radius:10px;overflow:hidden;background:#0b1018}
+.ex-demo-stage canvas{display:block;width:100%;height:auto}
+.ex-demo-phase{position:absolute;right:10px;top:10px;padding:5px 9px;border:1px solid rgba(88,245,207,.28);border-radius:6px;background:rgba(3,8,17,.82);font-family:var(--mono);font-size:9px;letter-spacing:.08em;color:var(--cyan)}
+.ex-demo-controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ex-demo-steps{margin:10px 0 0;padding-left:20px;display:grid;gap:5px;font-size:11px;line-height:1.5;color:var(--muted)}
+.ex-demo-steps li::marker{color:var(--cyan);font-family:var(--mono)}
 .counter{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center;margin:10px 0}
 .counter button{height:42px;border:1px solid var(--line);border-radius:10px;background:rgba(16,28,48,.7);color:var(--cyan);font-size:20px;cursor:pointer}
 .counter input{text-align:center;font-family:var(--mono);font-size:20px;height:42px}

@@ -128,6 +128,19 @@
     { id: 'stretch', name: 'Растяжка', sym: '⌄', cat: 'mobility', catName: 'МОБИЛЬНОСТЬ', stat: 'dis', target: 120, unit: 'секунд', timed: true, xp: 18, energy: 1, desc: 'Спокойная растяжка шеи, плеч, спины и ног. Без боли и рывков.' }
   ];
 
+  const EXERCISE_GUIDE = {
+    pushups: ['Ладони под плечами, тело одной линией', 'Сгибай локти, опускай грудь к полу', 'Выжимай вверх, не прогибая поясницу'],
+    squats: ['Стопы на ширине плеч, спина прямая', 'Таз назад и вниз, колени по линии носков', 'Вставай через пятки, колени разгибай полностью'],
+    lunges: ['Шаг вперёд, заднее колено к полу', 'Переднее колено над стопой, корпус ровно', 'Отталкивайся передней ногой и меняй сторону'],
+    pullups: ['Хват чуть шире плеч, плечи вниз', 'Тяни грудь к перекладине, локти веди вниз', 'Опускайся медленно, до полного выпрямления'],
+    burpees: ['Присядь, руки на пол', 'Отпрыгни в планку и вернись', 'Встань и подпрыгни с подъёмом рук'],
+    jumpingjacks: ['Ноги вместе, руки вдоль тела', 'Разводи ноги и руки одновременно вверх', 'Своди обратно, приземляйся мягко'],
+    walk: ['Темп бодрый, но без бега', 'Дыши ровно, руки работают свободно', 'Держи осанку, смотри вперёд'],
+    plank: ['Локти под плечами, предплечья на полу', 'Напряги живот и ягодицы, таз не поднимай', 'Дыши ровно, не задерживай дыхание'],
+    wallsit: ['Спина плотно к стене, стопы чуть вперёд', 'Спускайся до угла 90° в коленях', 'Держись ровно, дыши без рывков'],
+    stretch: ['Начинай мягко, без боли', 'Тянись вверх, затем наклоняйся в стороны', 'Дыши глубоко и расслабляйся']
+  };
+
   const CHALLENGES = [
     {
       id: 'js-double',
@@ -1935,6 +1948,7 @@
     battleView: 'third'
   };
   let toastTimer = 0;
+  const exDemo = { raf: 0, playing: true, speed: 1, t: 0, last: 0, id: '', accent: '#58f5cf' };
   let sessionNoticeAt = 0;
   let checkingAchievements = false;
   let lastActivityAt = Date.now();
@@ -3174,6 +3188,7 @@
   }
 
   function closeModal() {
+    stopExerciseDemo();
     if (ui.camera) stopCameraCheck(null, true);
     const root = $('#modalRoot');
     if (root) { root.classList.add('hidden'); root.classList.remove('fullscreen-modal'); }
@@ -4190,6 +4205,7 @@
     const exercise = EXERCISES.find((item) => item.id === workout.id);
     if (!exercise) return;
     const cameraReady = cameraSupported(exercise.id);
+    const accent = ATTRS[exercise.stat].color;
     const verified = Boolean(workout.camVerified && workout.camAmount > 0);
     let controls = '';
     let actions = '';
@@ -4212,10 +4228,216 @@
       actions = '<button class="btn primary" type="button" data-act="ex-claim">Зачесть результат</button>';
       if (cameraReady && workout.manual) actions += '<button class="btn" type="button" data-act="ex-camera">Вернуться к ИИ</button>';
     }
+    const steps = EXERCISE_GUIDE[exercise.id] || [];
+    const demo = '<section class="ex-demo"><div class="panel-head"><h3>Видео-разбор техники</h3><span>ДЕМОНСТРАЦИЯ</span></div>' +
+      '<div class="ex-demo-stage"><canvas id="exDemo" width="360" height="210" aria-label="Анимация техники: ' + esc(exercise.name) + '"></canvas><span class="ex-demo-phase" id="exDemoPhase">ИСХОДНОЕ</span></div>' +
+      '<div class="ex-demo-controls"><button class="btn small" type="button" data-act="ex-demo-toggle">' + (exDemo.playing ? 'Пауза' : 'Смотреть') + '</button><button class="btn small" type="button" data-act="ex-demo-speed">' + (exDemo.speed === 1 ? 'Медленно 0.5×' : 'Обычно 1×') + '</button></div>' +
+      '<ol class="ex-demo-steps">' + steps.map((step) => '<li>' + esc(step) + '</li>').join('') + '</ol></section>';
     openModal('<h2 id="modalTitle">' + esc(exercise.name) + '</h2><p class="lead">' + esc(exercise.desc) + '</p>' +
       '<div class="workout-stats"><div class="workout-stat"><span>ЦЕЛЬ</span><b>' + exercise.target + '</b></div><div class="workout-stat"><span>ОПЫТ</span><b>+' + exercise.xp + '</b></div><div class="workout-stat"><span>ЭНЕРГИЯ</span><b>−' + exercise.energy + '</b></div></div>' +
-      controls +
+      demo + controls +
       (actions ? '<div class="form-actions">' + actions + '</div>' : ''));
+    startExerciseDemo(exercise.id, accent);
+  }
+
+  function stopExerciseDemo() {
+    if (exDemo.raf) { cancelAnimationFrame(exDemo.raf); exDemo.raf = 0; }
+  }
+
+  function startExerciseDemo(id, accent) {
+    stopExerciseDemo();
+    exDemo.id = id;
+    exDemo.accent = accent || '#58f5cf';
+    exDemo.t = 0;
+    exDemo.last = 0;
+    exDemo.playing = true;
+    exDemo.speed = 1;
+    const frame = (now) => {
+      const canvas = document.getElementById('exDemo');
+      if (!canvas || !ui.workout || ui.workout.id !== id) { stopExerciseDemo(); return; }
+      if (!exDemo.last) exDemo.last = now;
+      const dt = Math.min(0.05, (now - exDemo.last) / 1000);
+      exDemo.last = now;
+      if (exDemo.playing) exDemo.t = (exDemo.t + dt * exDemo.speed / 2.6) % 1;
+      drawExerciseDemo(canvas, id, exDemo.t);
+      exDemo.raf = requestAnimationFrame(frame);
+    };
+    exDemo.raf = requestAnimationFrame(frame);
+  }
+
+  function drawExerciseDemo(canvas, id, t) {
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width, h = canvas.height;
+    const accent = exDemo.accent;
+    ctx.clearRect(0, 0, w, h);
+    const bg = ctx.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#122033');
+    bg.addColorStop(1, '#0b1018');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(120,180,220,0.09)';
+    ctx.lineWidth = 1;
+    for (let x = 30; x < w; x += 30) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    for (let y = 30; y < h; y += 30) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(180,210,235,0.35)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(24, 180); ctx.lineTo(w - 24, 180); ctx.stroke();
+
+    const wave = (Math.sin(t * Math.PI * 2 - Math.PI / 2) + 1) / 2;
+    const rising = Math.cos(t * Math.PI * 2) < 0;
+    let joints, extra = '', phase = wave < 0.12 ? 'ИСХОДНОЕ' : (rising ? 'ВВЕРХ' : 'ВНИЗ');
+
+    if (id === 'squats') {
+      const p = wave;
+      const hip = { x: 176 - 20 * p, y: 108 + 48 * p };
+      const shoulder = { x: hip.x + 6 + 8 * p, y: hip.y - 48 + 6 * p };
+      joints = {
+        head: { x: shoulder.x + 2, y: shoulder.y - 17 },
+        shoulder, hip,
+        elbow: { x: shoulder.x + 20, y: shoulder.y + 14 - 4 * p },
+        hand: { x: shoulder.x + 42, y: shoulder.y + 4 - 10 * p },
+        knee: { x: hip.x + 24 + 6 * p, y: 146 + 6 * p },
+        ankle: { x: 198, y: 178 }
+      };
+      phase = p > 0.8 ? 'ПРИСЕД' : (rising ? 'ВСТАЁМ' : 'САДИМСЯ');
+    } else if (id === 'pushups') {
+      const p = wave;
+      joints = {
+        head: { x: 232, y: 118 + 36 * p },
+        shoulder: { x: 212, y: 134 + 34 * p },
+        hip: { x: 166, y: 148 + 24 * p },
+        elbow: { x: 218, y: 156 + 10 * p },
+        hand: { x: 235, y: 178 },
+        knee: { x: 136, y: 162 + 12 * p },
+        ankle: { x: 100, y: 178 }
+      };
+      phase = p > 0.8 ? 'НИЗ' : (rising ? 'ВЫЖИМ' : 'ОПУСКАЕМСЯ');
+    } else if (id === 'lunges') {
+      const p = wave;
+      const hip = { x: 176, y: 112 + 34 * p };
+      const shoulder = { x: 180, y: 66 + 34 * p };
+      joints = {
+        head: { x: 182, y: shoulder.y - 17 }, shoulder, hip,
+        elbow: { x: 186, y: shoulder.y + 28 }, hand: { x: 186, y: shoulder.y + 50 },
+        knee: { x: 214 + 10 * p, y: 146 + 10 * p }, ankle: { x: 224 + 12 * p, y: 178 },
+        knee2: { x: 146 - 6 * p, y: 150 + 22 * p }, ankle2: { x: 124 - 8 * p, y: 178 }
+      };
+      phase = p > 0.8 ? 'ВЫПАД' : (rising ? 'ВСТАЁМ' : 'ВНИЗ');
+    } else if (id === 'pullups') {
+      const p = wave;
+      const shoulder = { x: 180, y: 86 - 38 * p };
+      const hip = { x: 180, y: shoulder.y + 46 };
+      extra = 'bar';
+      joints = {
+        head: { x: 180, y: shoulder.y - 17 }, shoulder, hip,
+        elbow: { x: 158 - 8 * (1 - p), y: 62 + 6 * p }, hand: { x: 158, y: 40 },
+        elbow2: { x: 202 + 8 * (1 - p), y: 62 + 6 * p }, hand2: { x: 202, y: 40 },
+        knee: { x: 172, y: hip.y + 34 }, ankle: { x: 176, y: hip.y + 62 }
+      };
+      phase = p > 0.8 ? 'ВВЕРХУ' : (rising ? 'ТЯНЕМ' : 'ОПУСКАЕМСЯ');
+    } else if (id === 'burpees') {
+      const m = Math.sin(t * Math.PI);
+      joints = {
+        head: { x: 180 + 24 * m, y: 62 + 62 * m },
+        shoulder: { x: 180 + 22 * m, y: 80 + 62 * m },
+        hip: { x: 176 + 4 * m, y: 122 + 20 * m },
+        elbow: { x: 180 + 38 * m, y: 116 + 44 * m },
+        hand: { x: 180 + 48 * m, y: 178 },
+        knee: { x: 178, y: 150 + 8 * m },
+        ankle: { x: 178, y: 178 }
+      };
+      phase = m > 0.72 ? 'ПЛАНКА' : (m > 0.3 ? 'ПРИСЕД / ПРЫЖОК' : 'ПРЫЖОК');
+    } else if (id === 'jumpingjacks') {
+      const p = wave;
+      joints = {
+        head: { x: 180, y: 60 - 6 * p }, shoulder: { x: 180, y: 78 - 6 * p }, hip: { x: 180, y: 120 },
+        elbow: { x: 180 + 10 + 26 * p, y: 100 - 24 * p }, hand: { x: 180 + 12 + 48 * p, y: 118 - 68 * p },
+        elbow2: { x: 180 - 10 - 26 * p, y: 100 - 24 * p }, hand2: { x: 180 - 12 - 48 * p, y: 118 - 68 * p },
+        knee: { x: 180 + 12 + 34 * p, y: 148 - 6 * p }, ankle: { x: 180 + 8 + 52 * p, y: 178 - 14 * p },
+        knee2: { x: 180 - 12 - 34 * p, y: 148 - 6 * p }, ankle2: { x: 180 - 8 - 52 * p, y: 178 - 14 * p }
+      };
+      phase = p > 0.7 ? 'РАЗВОД' : 'СВОД';
+    } else if (id === 'walk') {
+      const sw = Math.sin(t * Math.PI * 2);
+      const lift = (v) => 12 * Math.max(0, v);
+      joints = {
+        head: { x: 182, y: 50 }, shoulder: { x: 182, y: 68 }, hip: { x: 180, y: 112 },
+        elbow: { x: 180 - 18 * sw, y: 92 }, hand: { x: 180 - 32 * sw, y: 116 },
+        elbow2: { x: 180 + 18 * sw, y: 92 }, hand2: { x: 180 + 32 * sw, y: 116 },
+        knee: { x: 180 + 18 * sw, y: 146 - 7 * Math.abs(sw) }, ankle: { x: 180 + 34 * sw, y: 178 - lift(sw) },
+        knee2: { x: 180 - 18 * sw, y: 146 - 7 * Math.abs(sw) }, ankle2: { x: 180 - 34 * sw, y: 178 - lift(-sw) }
+      };
+      phase = 'ШАГ';
+    } else if (id === 'plank') {
+      const b = 2 * Math.sin(t * Math.PI * 2);
+      joints = {
+        head: { x: 232, y: 98 + b }, shoulder: { x: 214, y: 114 + b },
+        hip: { x: 166, y: 144 + b * 0.5 }, elbow: { x: 210, y: 146 }, hand: { x: 210, y: 178 },
+        knee: { x: 136, y: 160 }, ankle: { x: 104, y: 178 }
+      };
+      phase = 'УДЕРЖАНИЕ';
+    } else if (id === 'wallsit') {
+      const p = wave;
+      extra = 'wall';
+      joints = {
+        head: { x: 152, y: 50 + 18 * p }, shoulder: { x: 152, y: 66 + 18 * p },
+        hip: { x: 162, y: 112 + 18 * p }, elbow: { x: 172, y: 94 + 18 * p }, hand: { x: 178, y: 114 + 18 * p },
+        knee: { x: 202, y: 146 + 8 * p }, ankle: { x: 202, y: 178 }
+      };
+      phase = p > 0.7 ? 'УГОЛ 90°' : 'СПУСК';
+    } else {
+      const p = wave;
+      const lean = 12 * Math.sin(t * Math.PI * 2);
+      const shoulder = { x: 180 + lean, y: 78 - 6 * p };
+      joints = {
+        head: { x: shoulder.x, y: shoulder.y - 17 }, shoulder,
+        hip: { x: 180, y: 122 },
+        elbow: { x: shoulder.x + 16 + 12 * p, y: shoulder.y + 16 - 30 * p },
+        hand: { x: shoulder.x + 20 + 18 * p, y: shoulder.y + 36 - 72 * p },
+        elbow2: { x: shoulder.x - 16 - 12 * p, y: shoulder.y + 16 - 30 * p },
+        hand2: { x: shoulder.x - 20 - 18 * p, y: shoulder.y + 36 - 72 * p },
+        knee: { x: 180 - 12, y: 150 }, ankle: { x: 180 - 16, y: 178 },
+        knee2: { x: 180 + 12, y: 150 }, ankle2: { x: 180 + 16, y: 178 }
+      };
+      phase = p > 0.6 ? 'РАСТЯЖКА' : 'ВДОХ';
+    }
+
+    if (extra === 'bar') {
+      ctx.strokeStyle = '#c8d6e5'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(120, 40); ctx.lineTo(240, 40); ctx.stroke();
+    }
+    if (extra === 'wall') {
+      ctx.strokeStyle = '#5a718a'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(140, 30); ctx.lineTo(140, 180); ctx.stroke();
+    }
+
+    const bones = [
+      ['head', 'shoulder'], ['shoulder', 'hip'], ['hip', 'knee'], ['knee', 'ankle'],
+      ['shoulder', 'elbow'], ['elbow', 'hand']
+    ];
+    const drawLimb = (color, width, pairs, alpha) => {
+      ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.globalAlpha = alpha;
+      pairs.forEach(([from, to]) => {
+        if (!joints[from] || !joints[to]) return;
+        ctx.beginPath(); ctx.moveTo(joints[from].x, joints[from].y); ctx.lineTo(joints[to].x, joints[to].y); ctx.stroke();
+      });
+      ctx.globalAlpha = 1;
+    };
+    if (joints.knee2) drawLimb('#7c98b5', 5, [['hip', 'knee2'], ['knee2', 'ankle2']], 0.65);
+    if (joints.elbow2) drawLimb('#7c98b5', 5, [['shoulder', 'elbow2'], ['elbow2', 'hand2']], 0.65);
+    drawLimb(accent, 6, bones, 1);
+    Object.keys(joints).forEach((key) => {
+      const p = joints[key];
+      if (key === 'head') {
+        ctx.fillStyle = accent;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 11, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.fillStyle = '#e6f4ff';
+        ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fill();
+      }
+    });
+    const badge = document.getElementById('exDemoPhase');
+    if (badge) badge.textContent = phase;
   }
 
   function toggleExerciseTimer() {
@@ -6843,6 +7065,14 @@
       renderView('train');
     }
     if (action === 'start-exercise') openExercise(element.dataset.id);
+    if (action === 'ex-demo-toggle') {
+      exDemo.playing = !exDemo.playing;
+      element.textContent = exDemo.playing ? 'Пауза' : 'Смотреть';
+    }
+    if (action === 'ex-demo-speed') {
+      exDemo.speed = exDemo.speed === 1 ? 0.5 : 1;
+      element.textContent = exDemo.speed === 1 ? 'Медленно 0.5×' : 'Обычно 1×';
+    }
     if (action === 'ex-camera') openCameraCheck();
     if (action === 'ex-manual') {
       if (!ui.workout) return;
