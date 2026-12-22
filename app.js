@@ -1952,7 +1952,7 @@
     saveState();
     auth = { username:'', session:'' };
     saveAuth();
-    social = { users:[], friends:[], chats:{}, contacts:[], sendCodes:{}, friendCode:'', sendCode:'', raid:null };
+    social = { users:[], friends:[], chats:{}, contacts:[], incoming:[], outgoing:[], sendCodes:{}, friendCode:'', sendCode:'', raid:null };
     saveSocialCache();
     ui.socialFriend = '';
     state = loadState();
@@ -2046,6 +2046,8 @@
     }
     const accounts = social.users || [];
     const users = (social.contacts || []).filter((name) => name !== auth.username && accounts.includes(name));
+    const incoming = (social.incoming || []).filter((name) => name !== auth.username && accounts.includes(name));
+    const outgoing = (social.outgoing || []).filter((name) => name !== auth.username && accounts.includes(name));
     const friends = social.friends || [];
     const friendName = ui.socialFriend && users.includes(ui.socialFriend) ? ui.socialFriend : (users[0] || '');
     if (friendName && ui.socialFriend !== friendName) ui.socialFriend = friendName;
@@ -2062,10 +2064,15 @@
       lastFrom = item.from;
       return '<div class="chat-msg ' + (mine ? 'mine' : '') + '">' + (showName ? '<b>' + esc(item.from) + '</b>' : '') + '<span>' + esc(item.text) + '</span><small>' + new Date(item.at).toLocaleTimeString('ru-RU', { hour:'2-digit', minute:'2-digit' }) + '</small></div>';
     }).join('');
-    $('#view-social').innerHTML = '<div class="page-head"><div><p class="kicker">СОЦИАЛЬНЫЙ МОДУЛЬ</p><h2>Друзья и чат</h2><p>Добавляй друга по его коду. После этого сообщения и огонёк доступны без дополнительных кодов.</p></div><div class="head-meta"><span class="chip cyan">ВЫ: ' + esc(auth.username) + '</span><span class="chip amber">ДРУЗЕЙ ' + friends.length + '</span></div></div>' +
-      '<section class="panel panel-pad"><div class="panel-head"><h3>Мой код друга</h3><span>ПЕРЕДАЙ ДРУГУ</span></div><div class="social-form"><span class="chip">Код друга: <b>' + esc(social.friendCode || '—') + '</b></span><button class="btn" type="button" data-act="social-copy-codes">Скопировать</button></div></section>' +
+    const requestsHtml = (incoming.length || outgoing.length)
+      ? '<section class="panel panel-pad" style="margin-top:12px"><div class="panel-head"><h3>Заявки</h3><span>' + incoming.length + '</span></div>' +
+        (incoming.map((name) => '<div class="admin-user-row"><div class="admin-user-main"><b>' + esc(name) + '</b><span>хочет добавить тебя в друзья</span></div><div class="hero-actions"><button class="btn primary" type="button" data-act="social-request-accept" data-from="' + esc(name) + '">Принять</button><button class="btn danger" type="button" data-act="social-request-decline" data-from="' + esc(name) + '">Отклонить</button></div></div>').join('') || '') +
+        (outgoing.map((name) => '<div class="admin-user-row"><div class="admin-user-main"><b>' + esc(name) + '</b><span>заявка отправлена</span></div></div>').join('') || '') + '</section>'
+      : '';
+    $('#view-social').innerHTML = '<div class="page-head"><div><p class="kicker">СОЦИАЛЬНЫЙ МОДУЛЬ</p><h2>Друзья и чат</h2><p>Добавляй друга по его коду — ему придёт заявка. После принятия сообщения и огонёк доступны обоим.</p></div><div class="head-meta"><span class="chip cyan">ВЫ: ' + esc(auth.username) + '</span><span class="chip amber">ДРУЗЕЙ ' + friends.length + '</span></div></div>' +
+      '<section class="panel panel-pad"><div class="panel-head"><h3>Мой код друга</h3><span>ПЕРЕДАЙ ДРУГУ</span></div><div class="social-form"><span class="chip">Код друга: <b>' + esc(social.friendCode || '—') + '</b></span><button class="btn" type="button" data-act="social-copy-codes">Скопировать</button></div></section>' + requestsHtml +
       '<div class="social-grid"><section class="panel panel-pad social-list"><div class="panel-head"><h3>Друзья</h3><span>' + users.length + '</span></div>' + (userButtons || '<div class="empty">Пока нет друзей. Добавь игрока по коду друга.</div>') +
-      '<form class="social-form" data-form="social-add"><input name="friendCode" maxlength="32" placeholder="Код друга" aria-label="Код друга"><input name="friend" maxlength="24" placeholder="Имя игрока" aria-label="Имя игрока"><button class="btn" type="submit">Добавить</button></form></section>' +
+      '<form class="social-form" data-form="social-add"><input name="friendCode" maxlength="32" placeholder="Код друга" aria-label="Код друга"><input name="friend" maxlength="24" placeholder="Имя игрока" aria-label="Имя игрока"><button class="btn" type="submit">Отправить заявку</button></form></section>' +
       '<section class="panel panel-pad chat-panel"><div class="panel-head"><h3>' + (friendName ? esc(friendName) : 'Чат') + '</h3><span>LIVE</span></div>' +
       '<div class="chat-log">' + (chatHtml || '<div class="empty">Сообщений пока нет.</div>') + '</div>' +
       (friendName ? '<div class="hero-actions"><button class="btn primary" type="button" data-act="social-flame" data-friend="' + esc(friendName) + '">Зажечь огонёк 🔥</button></div><form class="social-form" data-form="social-message" autocomplete="off"><input name="message" maxlength="500" placeholder="Написать сообщение" aria-label="Сообщение" autocomplete="off" autofocus><button class="btn primary" type="submit">Отправить</button></form>' : '') + '</section></div>';
@@ -2241,9 +2248,9 @@
     if (code === ADMIN_CODE && !friendName) { showToast('Введи имя игрока', 'bad'); return; }
     try {
       const payload = await apiRequest('/api/social/contact', { method:'POST', body:JSON.stringify({ friendCode: code, friend: friendName, proofCode: code === ADMIN_CODE ? code : '' }) });
-      ui.socialFriend = payload.friend || '';
+      if (payload.mutual || payload.already) ui.socialFriend = payload.friend || '';
       await syncSocial(true);
-      showToast('Игрок добавлен в друзья: ' + payload.friend, 'good');
+      showToast(payload.request ? 'Заявка отправлена: ' + payload.friend : payload.pending ? 'Заявка уже отправлена: ' + payload.friend : payload.already ? 'Уже в друзьях: ' + payload.friend : 'Друзья: ' + payload.friend, 'good');
     } catch (error) { if (!error.sessionExpired) showToast(error.message, 'bad'); }
   }
 
@@ -2296,10 +2303,10 @@
     if (!auth.username || !auth.session) return false;
     try {
       const payload = await apiRequest('/api/social/state');
-      const previous = JSON.stringify({ users: social.users, friends: social.friends, chats: social.chats, contacts: social.contacts, raid: social.raid });
-      social = { users: payload.users || [], friends: payload.friends || [], chats: payload.chats || {}, contacts: payload.contacts || [], sendCodes: social.sendCodes || {}, friendCode: payload.friendCode || '', sendCode: payload.sendCode || '', raid: payload.raid || null };
+      const previous = JSON.stringify({ users: social.users, friends: social.friends, chats: social.chats, contacts: social.contacts, incoming: social.incoming, outgoing: social.outgoing, raid: social.raid });
+      social = { users: payload.users || [], friends: payload.friends || [], chats: payload.chats || {}, contacts: payload.contacts || [], incoming: payload.incoming || [], outgoing: payload.outgoing || [], sendCodes: social.sendCodes || {}, friendCode: payload.friendCode || '', sendCode: payload.sendCode || '', raid: payload.raid || null };
       saveSocialCache();
-      const current = JSON.stringify({ users: social.users, friends: social.friends, chats: social.chats, contacts: social.contacts, raid: social.raid });
+      const current = JSON.stringify({ users: social.users, friends: social.friends, chats: social.chats, contacts: social.contacts, incoming: social.incoming, outgoing: social.outgoing, raid: social.raid });
       const typing = document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
       if (ui.view === 'social' && (quiet !== true || current !== previous)) {
         const chatLog = document.querySelector('#view-social .chat-log');
@@ -6803,6 +6810,15 @@
     if (action === 'social-flame') {
       const friend = element.dataset.friend || ui.socialFriend;
       socialFlame(friend);
+    }
+    if (action === 'social-request-accept' || action === 'social-request-decline') {
+      const from = element.dataset.from || '';
+      const accept = action === 'social-request-accept';
+      apiRequest('/api/social/request/' + (accept ? 'accept' : 'decline'), { method:'POST', body:JSON.stringify({ from }) }).then(async () => {
+        if (accept) ui.socialFriend = from;
+        await syncSocial(true);
+        showToast(accept ? 'Друзья: ' + from : 'Заявка отклонена', accept ? 'good' : 'bad');
+      }).catch((error) => { if (!error.sessionExpired) showToast(error.message, 'bad'); });
     }
     if (action === 'social-copy-codes') {
       const text = 'Код друга: ' + (social.friendCode || '—');

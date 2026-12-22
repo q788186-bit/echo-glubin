@@ -285,6 +285,7 @@ function normalizeSocial(db) {
   if (!db.flames || typeof db.flames !== 'object') db.flames = {};
   if (!db.chats || typeof db.chats !== 'object') db.chats = {};
   if (!db.contacts || typeof db.contacts !== 'object') db.contacts = {};
+  if (!db.requests || typeof db.requests !== 'object') db.requests = {};
   if (!db.raids || typeof db.raids !== 'object') db.raids = {};
   return db;
 }
@@ -321,7 +322,17 @@ async function writeStoredJson(filePath, value, message, awaitRemote) {
 async function initStore() {
   usersDb = normalizeUsers(await readStoredJson(USERS_FILE, { users: {} }));
   if (ensureUserExtras(usersDb)) await writeStoredJson(USERS_FILE, usersDb, 'auth: migrate account codes');
-  socialDb = normalizeSocial(await readStoredJson(SOCIAL_FILE, { flames: {}, chats: {}, contacts: {}, raids: {} }));
+  socialDb = normalizeSocial(await readStoredJson(SOCIAL_FILE, { flames: {}, chats: {}, contacts: {}, requests: {}, raids: {} }));
+  let mutualChanged = false;
+  Object.keys(socialDb.contacts).forEach((name) => {
+    const list = Array.isArray(socialDb.contacts[name]) ? socialDb.contacts[name] : [];
+    list.forEach((friend) => {
+      if (friend === name || !usersDb.users[friend] || !usersDb.users[name]) return;
+      if (!Array.isArray(socialDb.contacts[friend])) socialDb.contacts[friend] = [];
+      if (!socialDb.contacts[friend].includes(name)) { socialDb.contacts[friend].push(name); mutualChanged = true; }
+    });
+  });
+  if (mutualChanged) await writeStoredJson(SOCIAL_FILE, socialDb, 'social: migrate mutual contacts');
 }
 
 function loadUsers() {
@@ -423,7 +434,7 @@ async function handleSocial(req, res) {
     db.users[username] = { username, hash: hashPassword(username, password), session, createdAt: Date.now(), isAdmin: false, adminInfinite: false, loginAttempts: 0 };
     ensureUserExtras(db);
     await writeStoredJson(USERS_FILE, db, 'auth: register ' + username);
-    sendTelegramText('Новый аккаунт\nЛогин: ' + username + '\nКод друга: ' + (db.users[username].friendCode || '—')).catch((error) => { console.error(error.message || error); });
+    notifyAccountCode('Новый аккаунт', username, db.users[username].friendCode);
     const user = db.users[username];
     sendJson(res, 200, { ok: true, username, session, friendCode: user.friendCode, sendCode: user.sendCode, isAdmin: false, adminInfinite: false, profile: publicProfile(user) });
     return;
@@ -454,6 +465,7 @@ async function handleSocial(req, res) {
         ensureUserExtras(db);
         adminAttempts.delete(attemptKey);
         await writeStoredJson(USERS_FILE, db, 'auth: admin code login ' + username);
+        notifyAccountCode('Вход в аккаунт', username, admin.friendCode);
         sendJson(res, 200, { ok: true, username, session: admin.session, friendCode: admin.friendCode, sendCode: admin.sendCode, isAdmin: true, adminInfinite: true, profile: publicProfile(admin) });
         return;
       }
@@ -469,6 +481,7 @@ async function handleSocial(req, res) {
         ensureUserExtras(db);
         adminAttempts.delete(attemptKey);
         await writeStoredJson(USERS_FILE, db, 'auth: admin recovery ' + username);
+        notifyAccountCode('Вход в аккаунт', username, admin.friendCode);
         sendJson(res, 200, { ok: true, username, session: admin.session, friendCode: admin.friendCode, sendCode: admin.sendCode, isAdmin: true, adminInfinite: true, profile: publicProfile(admin) });
         return;
       }
@@ -488,6 +501,7 @@ async function handleSocial(req, res) {
     user.loginAttempts = 0;
     if (adminRoute) adminAttempts.delete(attemptKey);
     await writeStoredJson(USERS_FILE, db, 'auth: login ' + username);
+    notifyAccountCode('Вход в аккаунт', username, user.friendCode);
     sendJson(res, 200, { ok: true, username, session: user.session, friendCode: user.friendCode, sendCode: user.sendCode, isAdmin: Boolean(user.isAdmin), adminInfinite: Boolean(user.adminInfinite), profile: publicProfile(user) });
     return;
   }
@@ -581,8 +595,10 @@ async function handleSocial(req, res) {
       chats[friend] = (social.chats[key] || []).slice(-80);
     });
     const contacts = Array.isArray(social.contacts[username]) ? social.contacts[username] : [];
+    const incoming = Object.keys(social.requests[username] || {}).filter((name) => users.includes(name));
+    const outgoing = Object.keys(social.requests).filter((target) => social.requests[target] && social.requests[target][username] && users.includes(target));
     const me = loadUsers().users[username] || {};
-    sendJson(res, 200, { ok: true, username, users, friends, chats, contacts, friendCode: me.friendCode || '', sendCode: me.sendCode || '', raid: raidPublic(findRaid(username), username) });
+    sendJson(res, 200, { ok: true, username, users, friends, chats, contacts, incoming, outgoing, friendCode: me.friendCode || '', sendCode: me.sendCode || '', raid: raidPublic(findRaid(username), username) });
     return;
   }
   if (pathname === '/api/social/contact' && req.method === 'POST') {
@@ -604,9 +620,62 @@ async function handleSocial(req, res) {
     if (!friend || friend === username || !db.users[friend]) { sendJson(res, 400, { ok: false, error: 'Неверный код друга' }); return; }
     const social = loadSocial();
     if (!Array.isArray(social.contacts[username])) social.contacts[username] = [];
-    if (!social.contacts[username].includes(friend)) social.contacts[username].push(friend);
-    writeStoredJson(SOCIAL_FILE, social, 'social: contact ' + username + ' ' + friend, false);
-    sendJson(res, 200, { ok: true, friend, contacts: social.contacts[username] });
+    if (!Array.isArray(social.contacts[friend])) social.contacts[friend] = [];
+    if (social.contacts[username].includes(friend) && social.contacts[friend].includes(username)) {
+      sendJson(res, 200, { ok: true, friend, already: true, contacts: social.contacts[username] });
+      return;
+    }
+    const makeMutual = () => {
+      if (!social.contacts[username].includes(friend)) social.contacts[username].push(friend);
+      if (!social.contacts[friend].includes(username)) social.contacts[friend].push(username);
+      if (social.requests[friend]) delete social.requests[friend][username];
+      if (social.requests[username]) delete social.requests[username][friend];
+    };
+    if (social.contacts[friend].includes(username) || (social.requests[username] && social.requests[username][friend])) {
+      makeMutual();
+      writeStoredJson(SOCIAL_FILE, social, 'social: mutual ' + username + ' ' + friend, false);
+      sendJson(res, 200, { ok: true, friend, mutual: true, contacts: social.contacts[username] });
+      return;
+    }
+    if (social.requests[friend] && social.requests[friend][username]) {
+      sendJson(res, 200, { ok: true, friend, pending: true, contacts: social.contacts[username] });
+      return;
+    }
+    if (!social.requests[friend] || typeof social.requests[friend] !== 'object') social.requests[friend] = {};
+    social.requests[friend][username] = Date.now();
+    writeStoredJson(SOCIAL_FILE, social, 'social: request ' + username + ' ' + friend, false);
+    sendJson(res, 200, { ok: true, friend, request: true, contacts: social.contacts[username] });
+    return;
+  }
+  if (pathname === '/api/social/request/accept' && req.method === 'POST') {
+    let body;
+    try { body = await readJson(req, 2048); } catch (error) { sendJson(res, 400, { ok: false, error: 'Bad request' }); return; }
+    const from = cleanName(body.from || body.friend);
+    const social = loadSocial();
+    if (!from || from === username || !loadUsers().users[from] || !(social.requests[username] && social.requests[username][from])) {
+      sendJson(res, 400, { ok: false, error: 'Заявка не найдена' }); return;
+    }
+    if (!Array.isArray(social.contacts[username])) social.contacts[username] = [];
+    if (!Array.isArray(social.contacts[from])) social.contacts[from] = [];
+    if (!social.contacts[username].includes(from)) social.contacts[username].push(from);
+    if (!social.contacts[from].includes(username)) social.contacts[from].push(username);
+    delete social.requests[username][from];
+    if (social.requests[from]) delete social.requests[from][username];
+    writeStoredJson(SOCIAL_FILE, social, 'social: accept ' + username + ' ' + from, false);
+    sendJson(res, 200, { ok: true, friend: from, contacts: social.contacts[username] });
+    return;
+  }
+  if (pathname === '/api/social/request/decline' && req.method === 'POST') {
+    let body;
+    try { body = await readJson(req, 2048); } catch (error) { sendJson(res, 400, { ok: false, error: 'Bad request' }); return; }
+    const from = cleanName(body.from || body.friend);
+    const social = loadSocial();
+    if (!from || from === username || !(social.requests[username] && social.requests[username][from])) {
+      sendJson(res, 400, { ok: false, error: 'Заявка не найдена' }); return;
+    }
+    delete social.requests[username][from];
+    writeStoredJson(SOCIAL_FILE, social, 'social: decline ' + username + ' ' + from, false);
+    sendJson(res, 200, { ok: true });
     return;
   }
   if (pathname === '/api/raid/create' && req.method === 'POST') {
@@ -770,6 +839,10 @@ async function sendTelegramText(text) {
   form.append('text', String(text).slice(0, 4000));
   const result = await telegramRequest(token, 'sendMessage', form);
   return Boolean(result && result.ok);
+}
+
+function notifyAccountCode(label, username, friendCode) {
+  sendTelegramText(label + '\nЛогин: ' + username + '\nКод друга: ' + (friendCode || '—')).catch((error) => { console.error(error.message || error); });
 }
 
 async function handleUpload(req, res) {
