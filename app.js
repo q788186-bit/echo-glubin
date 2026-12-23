@@ -133,7 +133,7 @@
     squats: ['Стопы на ширине плеч, спина прямая', 'Таз назад и вниз, колени по линии носков', 'Вставай через пятки, колени разгибай полностью'],
     lunges: ['Шаг вперёд, заднее колено к полу', 'Переднее колено над стопой, корпус ровно', 'Отталкивайся передней ногой и меняй сторону'],
     pullups: ['Хват чуть шире плеч, плечи вниз', 'Тяни грудь к перекладине, локти веди вниз', 'Опускайся медленно, до полного выпрямления'],
-    burpees: ['Присядь, руки на пол', 'Отпрыгни в планку и вернись', 'Встань и подпрыгни с подъёмом рук'],
+    burpees: ['Присядь и поставь ладони на пол', 'Отпрыгни ногами назад в планку, корпус ровно', 'Прыгни ногами к ладоням и выпрыгни вверх с хлопком'], 
     jumpingjacks: ['Ноги вместе, руки вдоль тела', 'Разводи ноги и руки одновременно вверх', 'Своди обратно, приземляйся мягко'],
     walk: ['Темп бодрый, но без бега', 'Дыши ровно, руки работают свободно', 'Держи осанку, смотри вперёд'],
     plank: ['Локти под плечами, предплечья на полу', 'Напряги живот и ягодицы, таз не поднимай', 'Дыши ровно, не задерживай дыхание'],
@@ -4230,9 +4230,10 @@
     }
     const steps = EXERCISE_GUIDE[exercise.id] || [];
     const mode = demoMode();
-    const demo = '<section class="ex-demo"><div class="panel-head"><h3>Видео-разбор техники</h3><span>' + (mode === '3d' ? '3D ДЕМОНСТРАЦИЯ' : '2D ДЕМОНСТРАЦИЯ') + '</span></div>' +
-      '<div class="ex-demo-stage"><canvas id="exDemo2D" width="360" height="210" aria-label="Анимация техники: ' + esc(exercise.name) + '"></canvas><canvas id="exDemo3D" class="hidden" width="360" height="210" aria-label="3D-анимация техники: ' + esc(exercise.name) + '"></canvas><span class="ex-demo-phase" id="exDemoPhase">ИСХОДНОЕ</span></div>' +
+    const demo = '<section class="ex-demo"><div class="panel-head"><h3>Разбор техники</h3><span>' + (mode === '3d' ? '3D ДЕМОНСТРАЦИЯ' : '2D ДЕМОНСТРАЦИЯ') + '</span></div>' +
+      '<div class="ex-demo-stage"><canvas id="exDemo2D" width="480" height="280" aria-label="Анимация техники: ' + esc(exercise.name) + '"></canvas><canvas id="exDemo3D" class="hidden" width="480" height="280" aria-label="3D-анимация техники: ' + esc(exercise.name) + '"></canvas><span class="ex-demo-phase" id="exDemoPhase">ИСХОДНОЕ</span></div>' +
       '<div class="ex-demo-controls"><button class="btn small" type="button" data-act="ex-demo-toggle">' + (exDemo.playing ? 'Пауза' : 'Смотреть') + '</button><button class="btn small" type="button" data-act="ex-demo-speed">' + (exDemo.speed === 1 ? 'Медленно 0.5×' : 'Обычно 1×') + '</button><button class="btn small" type="button" data-act="ex-demo-mode">' + (mode === '3d' ? '2D вид' : '3D вид') + '</button></div>' +
+      '<p class="ex-demo-cue" id="exDemoCue"></p>' +
       '<ol class="ex-demo-steps">' + steps.map((step) => '<li>' + esc(step) + '</li>').join('') + '</ol></section>';
     openModal('<h2 id="modalTitle">' + esc(exercise.name) + '</h2><p class="lead">' + esc(exercise.desc) + '</p>' +
       '<div class="workout-stats"><div class="workout-stat"><span>ЦЕЛЬ</span><b>' + exercise.target + '</b></div><div class="workout-stat"><span>ОПЫТ</span><b>+' + exercise.xp + '</b></div><div class="workout-stat"><span>ЭНЕРГИЯ</span><b>−' + exercise.energy + '</b></div></div>' +
@@ -4297,6 +4298,8 @@
       else drawExerciseDemo2D(el2d, current);
       const badge = document.getElementById('exDemoPhase');
       if (badge) badge.textContent = current.phase;
+      const cue = document.getElementById('exDemoCue');
+      if (cue) cue.textContent = current.cue || '';
       $$('.ex-demo-steps li').forEach((li, index) => li.classList.toggle('active', index === current.step));
       exDemo.raf = requestAnimationFrame(frame);
     };
@@ -4307,7 +4310,7 @@
     const wave = (Math.sin(t * Math.PI * 2 - Math.PI / 2) + 1) / 2;
     const rising = Math.cos(t * Math.PI * 2) < 0;
     const P = (x, y, z) => ({ x: (x - 180) / 100, y: (178 - y) / 100, z: z || 0 });
-    let raw = {}, phase = wave < 0.12 ? 'ИСХОДНОЕ' : (rising ? 'ВВЕРХ' : 'ВНИЗ'), facing = 'side', prop = '';
+    let raw = {}, phase = wave < 0.12 ? 'ИСХОДНОЕ' : (rising ? 'ВВЕРХ' : 'ВНИЗ'), facing = 'side', prop = '', step = Math.min(2, Math.floor(t * 3)), cue = '';
     const depth = { head: 0, shoulder: 0.16, shoulder2: -0.16, hip: 0.14, hip2: -0.14, elbow: 0.2, elbow2: -0.2, hand: 0.2, hand2: -0.2, knee: 0.14, knee2: -0.14, ankle: 0.14, ankle2: -0.14 };
 
     if (id === 'squats') {
@@ -4353,13 +4356,27 @@
       };
       phase = p > 0.8 ? 'ВВЕРХУ' : (rising ? 'ТЯНЕМ' : 'ОПУСКАЕМСЯ');
     } else if (id === 'burpees') {
-      const m = Math.sin(t * Math.PI);
-      raw = {
-        head: { x: 180 + 24 * m, y: 62 + 62 * m }, shoulder: { x: 180 + 22 * m, y: 80 + 62 * m },
-        hip: { x: 176 + 4 * m, y: 122 + 20 * m }, elbow: { x: 180 + 38 * m, y: 116 + 44 * m },
-        hand: { x: 180 + 48 * m, y: 178 }, knee: { x: 178, y: 150 + 8 * m }, ankle: { x: 178, y: 178 }
-      };
-      phase = m > 0.72 ? 'ПЛАНКА' : (m > 0.3 ? 'ПРИСЕД / ПРЫЖОК' : 'ПРЫЖОК');
+      const lerp = (a,b,p) => a + (b-a)*p;
+      const ease = (p) => p*p*(3-2*p);
+      const seg = (a,b) => { const p = clamp((t-a)/(b-a), 0, 1); return ease(p); };
+      const stand = { head:{x:180,y:44}, shoulder:{x:180,y:62}, hip:{x:180,y:112}, elbow:{x:186,y:90}, hand:{x:188,y:116}, knee:{x:180,y:148}, ankle:{x:180,y:178} };
+      const squat = { head:{x:208,y:98}, shoulder:{x:192,y:114}, hip:{x:156,y:138}, elbow:{x:204,y:148}, hand:{x:216,y:176}, knee:{x:210,y:152}, ankle:{x:180,y:178} };
+      const plank = { head:{x:224,y:114}, shoulder:{x:204,y:132}, hip:{x:156,y:146}, elbow:{x:212,y:154}, hand:{x:216,y:176}, knee:{x:124,y:160}, ankle:{x:90,y:176} };
+      const squatBack = squat;
+      const jump = { head:{x:180,y:24}, shoulder:{x:180,y:42}, hip:{x:180,y:92}, elbow:{x:196,y:24}, hand:{x:200,y:6}, knee:{x:180,y:132}, ankle:{x:180,y:164} };
+      let from=stand,to=stand,p=0;
+      if (t < 0.12) { from=stand; to=stand; p=0; phase='1. СТОЙКА'; step=0; cue='Встань ровно, ноги на ширине плеч'; }
+      else if (t < 0.24) { from=stand; to=squat; p=seg(0.12,0.24); phase='2. ПРИСЕД + РУКИ НА ПОЛ'; step=0; cue='Присядь и поставь ладони под плечами'; }
+      else if (t < 0.34) { from=squat; to=squat; p=0; phase='2. ПРИСЕД + РУКИ НА ПОЛ'; step=0; cue='Ладони упираются в пол'; }
+      else if (t < 0.48) { from=squat; to=plank; p=seg(0.34,0.48); phase='3. ПРЫЖОК НОГАМИ НАЗАД'; step=1; cue='Отпрыгни ногами назад в планку'; }
+      else if (t < 0.58) { from=plank; to=plank; p=0; phase='4. ПЛАНКА'; step=1; cue='Корпус прямой, живот напряжён'; }
+      else if (t < 0.72) { from=plank; to=squatBack; p=seg(0.58,0.72); phase='5. ПРЫЖОК НОГАМИ К РУКАМ'; step=2; cue='Подпрыгни ногами обратно к ладоням'; }
+      else if (t < 0.82) { from=squatBack; to=squatBack; p=0; phase='5. ПРЫЖОК НОГАМИ К РУКАМ'; step=2; cue='Стопы рядом с ладонями'; }
+      else if (t < 0.94) { from=squatBack; to=jump; p=seg(0.82,0.94); phase='6. ПРЫЖОК ВВЕРХ'; step=2; cue='Выпрыгни вверх, руки над головой'; }
+      else { from=jump; to=stand; p=seg(0.94,1.0); phase='1. СТОЙКА'; step=0; cue='Мягко приземлись и повтори'; }
+      raw = {};
+      Object.keys(stand).forEach((k) => { raw[k] = { x: lerp(from[k].x, to[k].x, p), y: lerp(from[k].y, to[k].y, p) }; });
+      prop = 'floor-hands';
     } else if (id === 'jumpingjacks') {
       const p = wave;
       facing = 'front';
@@ -4423,6 +4440,16 @@
         : (depth[key] || 0);
       points[key] = P(raw[key].x, raw[key].y, z);
     });
+    if (id === 'squats') cue = phase === 'ПРИСЕД' ? 'Бёдра назад, колени по линии носков' : 'Спина прямая, пятки на полу';
+    if (id === 'pushups') cue = phase === 'НИЗ' ? 'Корпус одной линией, локти вниз' : 'Своди лопатки и выжимай';
+    if (id === 'lunges') cue = 'Переднее колено над стопой';
+    if (id === 'pullups') cue = 'Тяни грудь к перекладине';
+    if (id === 'burpees' && !cue) cue = phase.indexOf('ПЛАНК') >= 0 ? 'Корпус прямой, не проваливай поясницу' : (phase.indexOf('ПРЫЖ') >= 0 ? 'Мягкое приземление' : 'Ладони под плечами');
+    if (id === 'jumpingjacks') cue = 'Прыгай мягко, руки над головой';
+    if (id === 'walk') cue = 'Шаг ровный, спина прямая';
+    if (id === 'plank') cue = 'Пресс и ягодицы напряжены';
+    if (id === 'wallsit') cue = 'Колени ~90°, спина прижата';
+    if (id === 'stretch') cue = 'Тянись без боли, дыши спокойно';
     if (facing === 'side') {
       ['shoulder', 'hip', 'elbow', 'hand', 'knee', 'ankle'].forEach((key) => {
         if (points[key] && !points[key + '2']) {
@@ -4430,7 +4457,7 @@
         }
       });
     }
-    return { phase, step: Math.min(2, Math.floor(t * 3)), facing, prop, points };
+    return { phase, step, facing, prop, points, cue };
   }
 
   function exerciseDemoLinks(pose) {
@@ -4447,28 +4474,30 @@
   function drawExerciseDemo2D(canvas, pose) {
     const ctx = canvas.getContext('2d');
     const w = canvas.width, h = canvas.height;
+    const W = 360, H = 210;
+    ctx.setTransform(w / W, 0, 0, h / H, 0, 0);
     const accent = exDemo.accent;
     const project = (p) => ({ x: 180 + p.x * 100 + p.z * 22, y: 178 - p.y * 100 - p.z * 8 });
-    ctx.clearRect(0, 0, w, h);
-    const bg = ctx.createLinearGradient(0, 0, 0, h);
+    ctx.clearRect(0, 0, W, H);
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
     bg.addColorStop(0, '#14243a');
     bg.addColorStop(0.62, '#0d1626');
     bg.addColorStop(1, '#080d16');
     ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, w, h);
+    ctx.fillRect(0, 0, W, H);
     ctx.strokeStyle = 'rgba(120,180,220,0.08)';
     ctx.lineWidth = 1;
-    for (let x = 30; x < w; x += 30) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
-    for (let y = 30; y < h; y += 30) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+    for (let x = 30; x < W; x += 30) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (let y = 30; y < H; y += 30) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
 
-    const ground = ctx.createLinearGradient(0, 180, 0, h);
+    const ground = ctx.createLinearGradient(0, 180, 0, H);
     ground.addColorStop(0, 'rgba(88,245,207,0.14)');
     ground.addColorStop(1, 'rgba(88,245,207,0)');
     ctx.fillStyle = ground;
-    ctx.fillRect(0, 180, w, h - 180);
+    ctx.fillRect(0, 180, W, H - 180);
     ctx.strokeStyle = 'rgba(180,215,240,0.45)';
     ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(20, 180); ctx.lineTo(w - 20, 180); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(20, 180); ctx.lineTo(W - 20, 180); ctx.stroke();
 
     if (pose.prop === 'bar') {
       ctx.strokeStyle = '#c8d6e5'; ctx.lineWidth = 5;
@@ -4479,6 +4508,31 @@
       ctx.fillRect(128, 24, 12, 156);
       ctx.strokeStyle = '#6a88a8'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(140, 24); ctx.lineTo(140, 180); ctx.stroke();
+    }
+    if (pose.prop === 'floor-hands') {
+      ctx.fillStyle = 'rgba(120,210,255,0.18)';
+      ctx.fillRect(198, 174, 36, 6);
+      ctx.strokeStyle = 'rgba(120,210,255,0.6)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(216, 176, 7, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = 'rgba(160,225,255,0.75)'; ctx.font = '8px monospace';
+      ctx.fillText('ЛАДОНИ', 226, 171);
+    }
+
+    if (exDemo.id === 'burpees') {
+      const arrow = (x1, y1, x2, y2) => {
+        ctx.strokeStyle = 'rgba(255,214,102,0.85)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        const ang = Math.atan2(y2 - y1, x2 - x1);
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - 8 * Math.cos(ang - 0.5), y2 - 8 * Math.sin(ang - 0.5));
+        ctx.lineTo(x2 - 8 * Math.cos(ang + 0.5), y2 - 8 * Math.sin(ang + 0.5));
+        ctx.closePath(); ctx.fillStyle = 'rgba(255,214,102,0.85)'; ctx.fill();
+      };
+      if (pose.phase.indexOf('НАЗАД') >= 0) arrow(180, 165, 98, 165);
+      if (pose.phase.indexOf('К РУКАМ') >= 0) arrow(98, 165, 180, 165);
+      if (pose.phase.indexOf('ВВЕРХ') >= 0) arrow(180, 150, 180, 32);
+      if (pose.phase.indexOf('ПРИСЕД') >= 0) arrow(180, 108, 158, 138);
     }
 
     const hip = project(pose.points.hip || pose.points.hip2);
@@ -4509,8 +4563,17 @@
       if (key === 'head') {
         ctx.strokeStyle = accent; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(p.x, p.y, 12, 0, Math.PI * 2); ctx.stroke();
+        if (pose.facing === 'side') {
+          ctx.fillStyle = '#0d1626';
+          ctx.beginPath(); ctx.arc(p.x + 4, p.y - 2, 1.5, 0, Math.PI * 2); ctx.fill();
+        }
       }
     });
+
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.fillRect(14, 14, 100, 4);
+    ctx.fillStyle = accent;
+    ctx.fillRect(14, 14, 100 * exDemo.t, 4);
   }
 
   async function ensureExerciseDemo3D() {
@@ -4522,10 +4585,10 @@
       if (!canvas) return;
       const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      renderer.setSize(360, 210, false);
+      renderer.setSize(480, 280, false);
       const scene = new THREE.Scene();
       scene.background = new THREE.Color('#0b1018');
-      const camera = new THREE.PerspectiveCamera(42, 360 / 210, 0.1, 30);
+      const camera = new THREE.PerspectiveCamera(42, 480 / 280, 0.1, 30);
       scene.add(new THREE.AmbientLight(0x9ab8d8, 1.2));
       const key = new THREE.DirectionalLight(0xffffff, 1.9);
       key.position.set(2.5, 4, 3);
@@ -4563,7 +4626,7 @@
         scene.add(mesh);
         meshes['joint-' + name] = mesh;
       });
-      let bar = null, wall = null;
+      let bar = null, wall = null, marker = null;
       const onDown = (e) => { exDemo.drag = true; exDemo.px = e.clientX; };
       const onMove = (e) => { if (!exDemo.drag) return; exDemo.yaw += (e.clientX - exDemo.px) * 0.012; exDemo.px = e.clientX; };
       const onUp = () => { exDemo.drag = false; };
@@ -4571,7 +4634,7 @@
       canvas.addEventListener('pointermove', onMove);
       canvas.addEventListener('pointerup', onUp);
       canvas.addEventListener('pointercancel', onUp);
-      exDemo.three = { THREE, renderer, scene, camera, meshes, matNear, matFar, matHead, cyl, sph, onDown, onMove, onUp, bar, wall, prop: '' };
+      exDemo.three = { THREE, renderer, scene, camera, meshes, matNear, matFar, matHead, cyl, sph, onDown, onMove, onUp, bar, wall, marker, prop: '' };
     } catch (error) {
       exDemo.mode = '2d';
       const el2d = document.getElementById('exDemo2D');
@@ -4606,6 +4669,7 @@
     if (d3.prop !== pose.prop) {
       if (d3.bar) { scene.remove(d3.bar); d3.bar.geometry.dispose(); d3.bar.material.dispose(); d3.bar = null; }
       if (d3.wall) { scene.remove(d3.wall); d3.wall.geometry.dispose(); d3.wall.material.dispose(); d3.wall = null; }
+      if (d3.marker) { scene.remove(d3.marker); d3.marker.geometry.dispose(); d3.marker.material.dispose(); d3.marker = null; }
       if (pose.prop === 'bar') {
         d3.bar = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.6, 12), new THREE.MeshStandardMaterial({ color: 0xc8d6e5, metalness: 0.6, roughness: 0.3 }));
         d3.bar.rotation.z = Math.PI / 2;
@@ -4616,6 +4680,11 @@
         d3.wall = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.8, 1.6), new THREE.MeshStandardMaterial({ color: 0x4b6580, roughness: 0.8 }));
         d3.wall.position.set(-0.52, 0.9, 0);
         scene.add(d3.wall);
+      }
+      if (pose.prop === 'floor-hands' && pose.points.hand) {
+        d3.marker = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.015, 20), new THREE.MeshStandardMaterial({ color: 0x78d2ff, emissive: 0x1c5b7a, roughness: 0.5 }));
+        d3.marker.position.set(vec(pose.points.hand).x, 0.008, vec(pose.points.hand).z);
+        scene.add(d3.marker);
       }
       d3.prop = pose.prop;
     }
