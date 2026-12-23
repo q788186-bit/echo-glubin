@@ -1948,7 +1948,7 @@
     battleView: 'third'
   };
   let toastTimer = 0;
-  const exDemo = { raf: 0, playing: true, speed: 1, t: 0, last: 0, id: '', accent: '#58f5cf' };
+  const exDemo = { raf: 0, playing: true, speed: 1, t: 0, last: 0, id: '', accent: '#58f5cf', mode: '2d', three: null, yaw: 0, drag: false, px: 0 };
   let sessionNoticeAt = 0;
   let checkingAchievements = false;
   let lastActivityAt = Date.now();
@@ -4229,9 +4229,10 @@
       if (cameraReady && workout.manual) actions += '<button class="btn" type="button" data-act="ex-camera">Вернуться к ИИ</button>';
     }
     const steps = EXERCISE_GUIDE[exercise.id] || [];
-    const demo = '<section class="ex-demo"><div class="panel-head"><h3>Видео-разбор техники</h3><span>ДЕМОНСТРАЦИЯ</span></div>' +
-      '<div class="ex-demo-stage"><canvas id="exDemo" width="360" height="210" aria-label="Анимация техники: ' + esc(exercise.name) + '"></canvas><span class="ex-demo-phase" id="exDemoPhase">ИСХОДНОЕ</span></div>' +
-      '<div class="ex-demo-controls"><button class="btn small" type="button" data-act="ex-demo-toggle">' + (exDemo.playing ? 'Пауза' : 'Смотреть') + '</button><button class="btn small" type="button" data-act="ex-demo-speed">' + (exDemo.speed === 1 ? 'Медленно 0.5×' : 'Обычно 1×') + '</button></div>' +
+    const mode = demoMode();
+    const demo = '<section class="ex-demo"><div class="panel-head"><h3>Видео-разбор техники</h3><span>' + (mode === '3d' ? '3D ДЕМОНСТРАЦИЯ' : '2D ДЕМОНСТРАЦИЯ') + '</span></div>' +
+      '<div class="ex-demo-stage"><canvas id="exDemo2D" width="360" height="210" aria-label="Анимация техники: ' + esc(exercise.name) + '"></canvas><canvas id="exDemo3D" class="hidden" width="360" height="210" aria-label="3D-анимация техники: ' + esc(exercise.name) + '"></canvas><span class="ex-demo-phase" id="exDemoPhase">ИСХОДНОЕ</span></div>' +
+      '<div class="ex-demo-controls"><button class="btn small" type="button" data-act="ex-demo-toggle">' + (exDemo.playing ? 'Пауза' : 'Смотреть') + '</button><button class="btn small" type="button" data-act="ex-demo-speed">' + (exDemo.speed === 1 ? 'Медленно 0.5×' : 'Обычно 1×') + '</button><button class="btn small" type="button" data-act="ex-demo-mode">' + (mode === '3d' ? '2D вид' : '3D вид') + '</button></div>' +
       '<ol class="ex-demo-steps">' + steps.map((step) => '<li>' + esc(step) + '</li>').join('') + '</ol></section>';
     openModal('<h2 id="modalTitle">' + esc(exercise.name) + '</h2><p class="lead">' + esc(exercise.desc) + '</p>' +
       '<div class="workout-stats"><div class="workout-stat"><span>ЦЕЛЬ</span><b>' + exercise.target + '</b></div><div class="workout-stat"><span>ОПЫТ</span><b>+' + exercise.xp + '</b></div><div class="workout-stat"><span>ЭНЕРГИЯ</span><b>−' + exercise.energy + '</b></div></div>' +
@@ -4240,8 +4241,31 @@
     startExerciseDemo(exercise.id, accent);
   }
 
+  function demoMode() {
+    return settingValue('exerciseView', '2d') === '3d' ? '3d' : '2d';
+  }
+
   function stopExerciseDemo() {
     if (exDemo.raf) { cancelAnimationFrame(exDemo.raf); exDemo.raf = 0; }
+    const d3 = exDemo.three;
+    exDemo.three = null;
+    if (!d3) return;
+    const canvas = document.getElementById('exDemo3D');
+    if (canvas && d3.onDown) {
+      canvas.removeEventListener('pointerdown', d3.onDown);
+      canvas.removeEventListener('pointermove', d3.onMove);
+      canvas.removeEventListener('pointerup', d3.onUp);
+      canvas.removeEventListener('pointercancel', d3.onUp);
+    }
+    Object.keys(d3.meshes).forEach((key) => {
+      const mesh = d3.meshes[key];
+      d3.scene.remove(mesh);
+    });
+    d3.scene.traverse((obj) => {
+      if (obj.geometry) obj.geometry.dispose();
+      if (obj.material && obj.material.dispose) obj.material.dispose();
+    });
+    try { d3.renderer.dispose(); } catch (e) {}
   }
 
   function startExerciseDemo(id, accent) {
@@ -4252,71 +4276,64 @@
     exDemo.last = 0;
     exDemo.playing = true;
     exDemo.speed = 1;
+    exDemo.mode = demoMode();
+    exDemo.yaw = 0;
+    const can2d = document.getElementById('exDemo2D');
+    const can3d = document.getElementById('exDemo3D');
+    if (can2d) can2d.classList.toggle('hidden', exDemo.mode !== '2d');
+    if (can3d) can3d.classList.toggle('hidden', exDemo.mode !== '3d');
+    if (exDemo.mode === '3d') ensureExerciseDemo3D();
     const frame = (now) => {
-      const canvas = document.getElementById('exDemo');
-      if (!canvas || !ui.workout || ui.workout.id !== id) { stopExerciseDemo(); return; }
+      const pose = exercisePose(id, exDemo.t);
+      const el2d = document.getElementById('exDemo2D');
+      const el3d = document.getElementById('exDemo3D');
+      if (!el2d || !ui.workout || ui.workout.id !== id) { stopExerciseDemo(); return; }
       if (!exDemo.last) exDemo.last = now;
       const dt = Math.min(0.05, (now - exDemo.last) / 1000);
       exDemo.last = now;
       if (exDemo.playing) exDemo.t = (exDemo.t + dt * exDemo.speed / 2.6) % 1;
-      drawExerciseDemo(canvas, id, exDemo.t);
+      const current = exercisePose(id, exDemo.t);
+      if (exDemo.mode === '3d' && exDemo.three) drawExerciseDemo3D(current);
+      else drawExerciseDemo2D(el2d, current);
+      const badge = document.getElementById('exDemoPhase');
+      if (badge) badge.textContent = current.phase;
+      $$('.ex-demo-steps li').forEach((li, index) => li.classList.toggle('active', index === current.step));
       exDemo.raf = requestAnimationFrame(frame);
     };
     exDemo.raf = requestAnimationFrame(frame);
   }
 
-  function drawExerciseDemo(canvas, id, t) {
-    const ctx = canvas.getContext('2d');
-    const w = canvas.width, h = canvas.height;
-    const accent = exDemo.accent;
-    ctx.clearRect(0, 0, w, h);
-    const bg = ctx.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, '#122033');
-    bg.addColorStop(1, '#0b1018');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = 'rgba(120,180,220,0.09)';
-    ctx.lineWidth = 1;
-    for (let x = 30; x < w; x += 30) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
-    for (let y = 30; y < h; y += 30) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
-    ctx.strokeStyle = 'rgba(180,210,235,0.35)';
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(24, 180); ctx.lineTo(w - 24, 180); ctx.stroke();
-
+  function exercisePose(id, t) {
     const wave = (Math.sin(t * Math.PI * 2 - Math.PI / 2) + 1) / 2;
     const rising = Math.cos(t * Math.PI * 2) < 0;
-    let joints, extra = '', phase = wave < 0.12 ? 'ИСХОДНОЕ' : (rising ? 'ВВЕРХ' : 'ВНИЗ');
+    const P = (x, y, z) => ({ x: (x - 180) / 100, y: (178 - y) / 100, z: z || 0 });
+    let raw = {}, phase = wave < 0.12 ? 'ИСХОДНОЕ' : (rising ? 'ВВЕРХ' : 'ВНИЗ'), facing = 'side', prop = '';
+    const depth = { head: 0, shoulder: 0.16, shoulder2: -0.16, hip: 0.14, hip2: -0.14, elbow: 0.2, elbow2: -0.2, hand: 0.2, hand2: -0.2, knee: 0.14, knee2: -0.14, ankle: 0.14, ankle2: -0.14 };
 
     if (id === 'squats') {
       const p = wave;
       const hip = { x: 176 - 20 * p, y: 108 + 48 * p };
       const shoulder = { x: hip.x + 6 + 8 * p, y: hip.y - 48 + 6 * p };
-      joints = {
-        head: { x: shoulder.x + 2, y: shoulder.y - 17 },
-        shoulder, hip,
+      raw = {
+        head: { x: shoulder.x + 2, y: shoulder.y - 17 }, shoulder, hip,
         elbow: { x: shoulder.x + 20, y: shoulder.y + 14 - 4 * p },
         hand: { x: shoulder.x + 42, y: shoulder.y + 4 - 10 * p },
-        knee: { x: hip.x + 24 + 6 * p, y: 146 + 6 * p },
-        ankle: { x: 198, y: 178 }
+        knee: { x: hip.x + 24 + 6 * p, y: 146 + 6 * p }, ankle: { x: 198, y: 178 }
       };
       phase = p > 0.8 ? 'ПРИСЕД' : (rising ? 'ВСТАЁМ' : 'САДИМСЯ');
     } else if (id === 'pushups') {
       const p = wave;
-      joints = {
-        head: { x: 232, y: 118 + 36 * p },
-        shoulder: { x: 212, y: 134 + 34 * p },
-        hip: { x: 166, y: 148 + 24 * p },
-        elbow: { x: 218, y: 156 + 10 * p },
-        hand: { x: 235, y: 178 },
-        knee: { x: 136, y: 162 + 12 * p },
-        ankle: { x: 100, y: 178 }
+      raw = {
+        head: { x: 232, y: 118 + 36 * p }, shoulder: { x: 212, y: 134 + 34 * p },
+        hip: { x: 166, y: 148 + 24 * p }, elbow: { x: 218, y: 156 + 10 * p },
+        hand: { x: 235, y: 178 }, knee: { x: 136, y: 162 + 12 * p }, ankle: { x: 100, y: 178 }
       };
       phase = p > 0.8 ? 'НИЗ' : (rising ? 'ВЫЖИМ' : 'ОПУСКАЕМСЯ');
     } else if (id === 'lunges') {
       const p = wave;
       const hip = { x: 176, y: 112 + 34 * p };
       const shoulder = { x: 180, y: 66 + 34 * p };
-      joints = {
+      raw = {
         head: { x: 182, y: shoulder.y - 17 }, shoulder, hip,
         elbow: { x: 186, y: shoulder.y + 28 }, hand: { x: 186, y: shoulder.y + 50 },
         knee: { x: 214 + 10 * p, y: 146 + 10 * p }, ankle: { x: 224 + 12 * p, y: 178 },
@@ -4327,8 +4344,8 @@
       const p = wave;
       const shoulder = { x: 180, y: 86 - 38 * p };
       const hip = { x: 180, y: shoulder.y + 46 };
-      extra = 'bar';
-      joints = {
+      prop = 'bar'; facing = 'front';
+      raw = {
         head: { x: 180, y: shoulder.y - 17 }, shoulder, hip,
         elbow: { x: 158 - 8 * (1 - p), y: 62 + 6 * p }, hand: { x: 158, y: 40 },
         elbow2: { x: 202 + 8 * (1 - p), y: 62 + 6 * p }, hand2: { x: 202, y: 40 },
@@ -4337,19 +4354,16 @@
       phase = p > 0.8 ? 'ВВЕРХУ' : (rising ? 'ТЯНЕМ' : 'ОПУСКАЕМСЯ');
     } else if (id === 'burpees') {
       const m = Math.sin(t * Math.PI);
-      joints = {
-        head: { x: 180 + 24 * m, y: 62 + 62 * m },
-        shoulder: { x: 180 + 22 * m, y: 80 + 62 * m },
-        hip: { x: 176 + 4 * m, y: 122 + 20 * m },
-        elbow: { x: 180 + 38 * m, y: 116 + 44 * m },
-        hand: { x: 180 + 48 * m, y: 178 },
-        knee: { x: 178, y: 150 + 8 * m },
-        ankle: { x: 178, y: 178 }
+      raw = {
+        head: { x: 180 + 24 * m, y: 62 + 62 * m }, shoulder: { x: 180 + 22 * m, y: 80 + 62 * m },
+        hip: { x: 176 + 4 * m, y: 122 + 20 * m }, elbow: { x: 180 + 38 * m, y: 116 + 44 * m },
+        hand: { x: 180 + 48 * m, y: 178 }, knee: { x: 178, y: 150 + 8 * m }, ankle: { x: 178, y: 178 }
       };
       phase = m > 0.72 ? 'ПЛАНКА' : (m > 0.3 ? 'ПРИСЕД / ПРЫЖОК' : 'ПРЫЖОК');
     } else if (id === 'jumpingjacks') {
       const p = wave;
-      joints = {
+      facing = 'front';
+      raw = {
         head: { x: 180, y: 60 - 6 * p }, shoulder: { x: 180, y: 78 - 6 * p }, hip: { x: 180, y: 120 },
         elbow: { x: 180 + 10 + 26 * p, y: 100 - 24 * p }, hand: { x: 180 + 12 + 48 * p, y: 118 - 68 * p },
         elbow2: { x: 180 - 10 - 26 * p, y: 100 - 24 * p }, hand2: { x: 180 - 12 - 48 * p, y: 118 - 68 * p },
@@ -4360,7 +4374,7 @@
     } else if (id === 'walk') {
       const sw = Math.sin(t * Math.PI * 2);
       const lift = (v) => 12 * Math.max(0, v);
-      joints = {
+      raw = {
         head: { x: 182, y: 50 }, shoulder: { x: 182, y: 68 }, hip: { x: 180, y: 112 },
         elbow: { x: 180 - 18 * sw, y: 92 }, hand: { x: 180 - 32 * sw, y: 116 },
         elbow2: { x: 180 + 18 * sw, y: 92 }, hand2: { x: 180 + 32 * sw, y: 116 },
@@ -4370,7 +4384,7 @@
       phase = 'ШАГ';
     } else if (id === 'plank') {
       const b = 2 * Math.sin(t * Math.PI * 2);
-      joints = {
+      raw = {
         head: { x: 232, y: 98 + b }, shoulder: { x: 214, y: 114 + b },
         hip: { x: 166, y: 144 + b * 0.5 }, elbow: { x: 210, y: 146 }, hand: { x: 210, y: 178 },
         knee: { x: 136, y: 160 }, ankle: { x: 104, y: 178 }
@@ -4378,20 +4392,20 @@
       phase = 'УДЕРЖАНИЕ';
     } else if (id === 'wallsit') {
       const p = wave;
-      extra = 'wall';
-      joints = {
+      prop = 'wall';
+      raw = {
         head: { x: 152, y: 50 + 18 * p }, shoulder: { x: 152, y: 66 + 18 * p },
-        hip: { x: 162, y: 112 + 18 * p }, elbow: { x: 172, y: 94 + 18 * p }, hand: { x: 178, y: 114 + 18 * p },
-        knee: { x: 202, y: 146 + 8 * p }, ankle: { x: 202, y: 178 }
+        hip: { x: 162, y: 112 + 18 * p }, elbow: { x: 172, y: 94 + 18 * p },
+        hand: { x: 178, y: 114 + 18 * p }, knee: { x: 202, y: 146 + 8 * p }, ankle: { x: 202, y: 178 }
       };
       phase = p > 0.7 ? 'УГОЛ 90°' : 'СПУСК';
     } else {
       const p = wave;
       const lean = 12 * Math.sin(t * Math.PI * 2);
       const shoulder = { x: 180 + lean, y: 78 - 6 * p };
-      joints = {
-        head: { x: shoulder.x, y: shoulder.y - 17 }, shoulder,
-        hip: { x: 180, y: 122 },
+      facing = 'front';
+      raw = {
+        head: { x: shoulder.x, y: shoulder.y - 17 }, shoulder, hip: { x: 180, y: 122 },
         elbow: { x: shoulder.x + 16 + 12 * p, y: shoulder.y + 16 - 30 * p },
         hand: { x: shoulder.x + 20 + 18 * p, y: shoulder.y + 36 - 72 * p },
         elbow2: { x: shoulder.x - 16 - 12 * p, y: shoulder.y + 16 - 30 * p },
@@ -4402,42 +4416,215 @@
       phase = p > 0.6 ? 'РАСТЯЖКА' : 'ВДОХ';
     }
 
-    if (extra === 'bar') {
-      ctx.strokeStyle = '#c8d6e5'; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(120, 40); ctx.lineTo(240, 40); ctx.stroke();
+    const points = {};
+    Object.keys(raw).forEach((key) => {
+      const z = facing === 'front'
+        ? (key.endsWith('2') ? -0.05 : 0.05)
+        : (depth[key] || 0);
+      points[key] = P(raw[key].x, raw[key].y, z);
+    });
+    if (facing === 'side') {
+      ['shoulder', 'hip', 'elbow', 'hand', 'knee', 'ankle'].forEach((key) => {
+        if (points[key] && !points[key + '2']) {
+          points[key + '2'] = { x: points[key].x - 0.02, y: points[key].y, z: -points[key].z };
+        }
+      });
     }
-    if (extra === 'wall') {
-      ctx.strokeStyle = '#5a718a'; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(140, 30); ctx.lineTo(140, 180); ctx.stroke();
+    return { phase, step: Math.min(2, Math.floor(t * 3)), facing, prop, points };
+  }
+
+  function exerciseDemoLinks(pose) {
+    const links = [
+      ['hip2', 'shoulder2', 0.1, true], ['shoulder2', 'elbow2', 0.05, true], ['elbow2', 'hand2', 0.042, true],
+      ['hip2', 'knee2', 0.07, true], ['knee2', 'ankle2', 0.055, true],
+      ['hip', 'shoulder', 0.11, false], ['shoulder', 'head', 0.05, false],
+      ['shoulder', 'elbow', 0.055, false], ['elbow', 'hand', 0.045, false],
+      ['hip', 'knee', 0.078, false], ['knee', 'ankle', 0.06, false]
+    ];
+    return links.filter(([a, b]) => pose.points[a] && pose.points[b]);
+  }
+
+  function drawExerciseDemo2D(canvas, pose) {
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width, h = canvas.height;
+    const accent = exDemo.accent;
+    const project = (p) => ({ x: 180 + p.x * 100 + p.z * 22, y: 178 - p.y * 100 - p.z * 8 });
+    ctx.clearRect(0, 0, w, h);
+    const bg = ctx.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#14243a');
+    bg.addColorStop(0.62, '#0d1626');
+    bg.addColorStop(1, '#080d16');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(120,180,220,0.08)';
+    ctx.lineWidth = 1;
+    for (let x = 30; x < w; x += 30) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    for (let y = 30; y < h; y += 30) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+    const ground = ctx.createLinearGradient(0, 180, 0, h);
+    ground.addColorStop(0, 'rgba(88,245,207,0.14)');
+    ground.addColorStop(1, 'rgba(88,245,207,0)');
+    ctx.fillStyle = ground;
+    ctx.fillRect(0, 180, w, h - 180);
+    ctx.strokeStyle = 'rgba(180,215,240,0.45)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(20, 180); ctx.lineTo(w - 20, 180); ctx.stroke();
+
+    if (pose.prop === 'bar') {
+      ctx.strokeStyle = '#c8d6e5'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(110, 40); ctx.lineTo(250, 40); ctx.stroke();
+    }
+    if (pose.prop === 'wall') {
+      ctx.fillStyle = 'rgba(90,120,150,0.16)';
+      ctx.fillRect(128, 24, 12, 156);
+      ctx.strokeStyle = '#6a88a8'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(140, 24); ctx.lineTo(140, 180); ctx.stroke();
     }
 
-    const bones = [
-      ['head', 'shoulder'], ['shoulder', 'hip'], ['hip', 'knee'], ['knee', 'ankle'],
-      ['shoulder', 'elbow'], ['elbow', 'hand']
-    ];
-    const drawLimb = (color, width, pairs, alpha) => {
-      ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.globalAlpha = alpha;
-      pairs.forEach(([from, to]) => {
-        if (!joints[from] || !joints[to]) return;
-        ctx.beginPath(); ctx.moveTo(joints[from].x, joints[from].y); ctx.lineTo(joints[to].x, joints[to].y); ctx.stroke();
-      });
-      ctx.globalAlpha = 1;
-    };
-    if (joints.knee2) drawLimb('#7c98b5', 5, [['hip', 'knee2'], ['knee2', 'ankle2']], 0.65);
-    if (joints.elbow2) drawLimb('#7c98b5', 5, [['shoulder', 'elbow2'], ['elbow2', 'hand2']], 0.65);
-    drawLimb(accent, 6, bones, 1);
-    Object.keys(joints).forEach((key) => {
-      const p = joints[key];
-      if (key === 'head') {
-        ctx.fillStyle = accent;
-        ctx.beginPath(); ctx.arc(p.x, p.y, 11, 0, Math.PI * 2); ctx.fill();
-      } else {
-        ctx.fillStyle = '#e6f4ff';
-        ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fill();
+    const hip = project(pose.points.hip || pose.points.hip2);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.beginPath(); ctx.ellipse(hip.x, 181, 34, 6, 0, 0, Math.PI * 2); ctx.fill();
+
+    const links = exerciseDemoLinks(pose);
+    links.forEach(([a, b, radius, far]) => {
+      const p1 = project(pose.points[a]), p2 = project(pose.points[b]);
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = far ? 'rgba(99,132,166,0.72)' : 'rgba(6,14,26,0.85)';
+      ctx.lineWidth = radius * 200 + 5;
+      ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+      ctx.strokeStyle = far ? '#5d7c9b' : accent;
+      ctx.lineWidth = radius * 190;
+      ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+      if (!far) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+        ctx.lineWidth = Math.max(2, radius * 50);
+        ctx.beginPath(); ctx.moveTo(p1.x - 1, p1.y - 1); ctx.lineTo(p2.x - 1, p2.y - 1); ctx.stroke();
       }
     });
-    const badge = document.getElementById('exDemoPhase');
-    if (badge) badge.textContent = phase;
+    Object.keys(pose.points).forEach((key) => {
+      const p = project(pose.points[key]);
+      const far = key.endsWith('2');
+      ctx.fillStyle = far ? '#89a8c6' : '#e8f8ff';
+      ctx.beginPath(); ctx.arc(p.x, p.y, key === 'head' ? 12 : 4, 0, Math.PI * 2); ctx.fill();
+      if (key === 'head') {
+        ctx.strokeStyle = accent; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 12, 0, Math.PI * 2); ctx.stroke();
+      }
+    });
+  }
+
+  async function ensureExerciseDemo3D() {
+    if (exDemo.three) return;
+    try {
+      const { THREE } = await loadThree();
+      if (!ui.workout || ui.workout.id !== exDemo.id) return;
+      const canvas = document.getElementById('exDemo3D');
+      if (!canvas) return;
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(360, 210, false);
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color('#0b1018');
+      const camera = new THREE.PerspectiveCamera(42, 360 / 210, 0.1, 30);
+      scene.add(new THREE.AmbientLight(0x9ab8d8, 1.2));
+      const key = new THREE.DirectionalLight(0xffffff, 1.9);
+      key.position.set(2.5, 4, 3);
+      scene.add(key);
+      const rim = new THREE.PointLight(new THREE.Color(exDemo.accent), 3, 7);
+      rim.position.set(-1.6, 1.6, -1.2);
+      scene.add(rim);
+      const grid = new THREE.GridHelper(6, 12, 0x2c5278, 0x16283e);
+      scene.add(grid);
+      const platform = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.8, 0.86, 0.04, 36),
+        new THREE.MeshStandardMaterial({ color: 0x132236, roughness: 0.75, metalness: 0.15 })
+      );
+      platform.position.y = -0.02;
+      scene.add(platform);
+      const matNear = new THREE.MeshStandardMaterial({ color: new THREE.Color(exDemo.accent), roughness: 0.32, metalness: 0.28 });
+      const matFar = new THREE.MeshStandardMaterial({ color: 0x5f80a0, roughness: 0.55, metalness: 0.2 });
+      const matHead = new THREE.MeshStandardMaterial({ color: 0xe6f7ff, roughness: 0.3, metalness: 0.15 });
+      const cyl = new THREE.CylinderGeometry(1, 1, 1, 12);
+      const sph = new THREE.SphereGeometry(1, 16, 12);
+      const meshes = {};
+      const linkNames = ['hip2-shoulder2', 'shoulder2-elbow2', 'elbow2-hand2', 'hip2-knee2', 'knee2-ankle2', 'hip-shoulder', 'shoulder-head', 'shoulder-elbow', 'elbow-hand', 'hip-knee', 'knee-ankle'];
+      linkNames.forEach((name) => {
+        const far = name.indexOf('2') >= 0;
+        const mesh = new THREE.Mesh(cyl, far ? matFar : matNear);
+        scene.add(mesh);
+        meshes[name] = mesh;
+      });
+      meshes.head = new THREE.Mesh(sph, matHead);
+      meshes.head.scale.setScalar(0.105);
+      scene.add(meshes.head);
+      ['shoulder', 'shoulder2', 'hip', 'hip2', 'elbow', 'elbow2', 'hand', 'hand2', 'knee', 'knee2', 'ankle', 'ankle2'].forEach((name) => {
+        const mesh = new THREE.Mesh(sph, name.endsWith('2') ? matFar : matHead);
+        mesh.scale.setScalar(0.045);
+        scene.add(mesh);
+        meshes['joint-' + name] = mesh;
+      });
+      let bar = null, wall = null;
+      const onDown = (e) => { exDemo.drag = true; exDemo.px = e.clientX; };
+      const onMove = (e) => { if (!exDemo.drag) return; exDemo.yaw += (e.clientX - exDemo.px) * 0.012; exDemo.px = e.clientX; };
+      const onUp = () => { exDemo.drag = false; };
+      canvas.addEventListener('pointerdown', onDown);
+      canvas.addEventListener('pointermove', onMove);
+      canvas.addEventListener('pointerup', onUp);
+      canvas.addEventListener('pointercancel', onUp);
+      exDemo.three = { THREE, renderer, scene, camera, meshes, matNear, matFar, matHead, cyl, sph, onDown, onMove, onUp, bar, wall, prop: '' };
+    } catch (error) {
+      exDemo.mode = '2d';
+      const el2d = document.getElementById('exDemo2D');
+      const el3d = document.getElementById('exDemo3D');
+      if (el2d) el2d.classList.remove('hidden');
+      if (el3d) el3d.classList.add('hidden');
+    }
+  }
+
+  function drawExerciseDemo3D(pose) {
+    const d3 = exDemo.three;
+    if (!d3) return;
+    const { THREE, scene, camera, renderer, meshes } = d3;
+    const vec = (p) => new THREE.Vector3(p.x, p.y, -p.z);
+    const up = new THREE.Vector3(0, 1, 0);
+    exerciseDemoLinks(pose).forEach(([a, b, radius]) => {
+      const mesh = meshes[a + '-' + b];
+      if (!mesh) return;
+      const p1 = vec(pose.points[a]), p2 = vec(pose.points[b]);
+      const dir = p2.clone().sub(p1);
+      mesh.position.copy(p1.clone().add(p2).multiplyScalar(0.5));
+      mesh.scale.set(radius, Math.max(0.01, dir.length()), radius);
+      mesh.quaternion.setFromUnitVectors(up, dir.normalize());
+    });
+    Object.keys(pose.points).forEach((name) => {
+      if (name === 'head') {
+        meshes.head.position.copy(vec(pose.points.head));
+      } else if (meshes['joint-' + name]) {
+        meshes['joint-' + name].position.copy(vec(pose.points[name]));
+      }
+    });
+    if (d3.prop !== pose.prop) {
+      if (d3.bar) { scene.remove(d3.bar); d3.bar.geometry.dispose(); d3.bar.material.dispose(); d3.bar = null; }
+      if (d3.wall) { scene.remove(d3.wall); d3.wall.geometry.dispose(); d3.wall.material.dispose(); d3.wall = null; }
+      if (pose.prop === 'bar') {
+        d3.bar = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.6, 12), new THREE.MeshStandardMaterial({ color: 0xc8d6e5, metalness: 0.6, roughness: 0.3 }));
+        d3.bar.rotation.z = Math.PI / 2;
+        d3.bar.position.set(0, 1.38, 0);
+        scene.add(d3.bar);
+      }
+      if (pose.prop === 'wall') {
+        d3.wall = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.8, 1.6), new THREE.MeshStandardMaterial({ color: 0x4b6580, roughness: 0.8 }));
+        d3.wall.position.set(-0.52, 0.9, 0);
+        scene.add(d3.wall);
+      }
+      d3.prop = pose.prop;
+    }
+    const baseYaw = pose.facing === 'front' ? 0.12 : 0.62;
+    const yaw = baseYaw + exDemo.yaw + (exDemo.playing ? Math.sin(exDemo.t * Math.PI * 2) * 0.1 : 0);
+    const dist = pose.prop === 'pullups' || pose.prop === 'bar' ? 3.5 : 3.1;
+    camera.position.set(Math.sin(yaw) * dist, 1.45, Math.cos(yaw) * dist);
+    camera.lookAt(0, pose.prop === 'bar' ? 1.05 : 0.92, 0);
+    renderer.render(scene, camera);
   }
 
   function toggleExerciseTimer() {
@@ -7072,6 +7259,12 @@
     if (action === 'ex-demo-speed') {
       exDemo.speed = exDemo.speed === 1 ? 0.5 : 1;
       element.textContent = exDemo.speed === 1 ? 'Медленно 0.5×' : 'Обычно 1×';
+    }
+    if (action === 'ex-demo-mode') {
+      state.settings.exerciseView = demoMode() === '3d' ? '2d' : '3d';
+      saveState();
+      applyUiSettings();
+      if (ui.workout) renderExerciseModal();
     }
     if (action === 'ex-camera') openCameraCheck();
     if (action === 'ex-manual') {
