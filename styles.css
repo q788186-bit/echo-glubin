@@ -111,7 +111,6 @@ a{color:inherit;text-decoration:none}
 .mini-stat i{display:block;height:3px;margin-top:6px;border-radius:99px;background:rgba(120,160,220,.12);overflow:hidden}
 .mini-stat i em{display:block;height:100%;width:0;border-radius:99px;transition:width .35s}
 .mini-stat.hp b{color:#ff9cab}.mini-stat.hp i em{background:linear-gradient(90deg,#ff6b81,#ff9cab)}
-.mini-stat.energy b{color:var(--amber)}.mini-stat.energy i em{background:linear-gradient(90deg,var(--amber),#ffe0a8)}
 .mini-stat.streak b{color:var(--cyan)}
 .mini-stat.flame b{color:var(--amber)}
 .main-nav{

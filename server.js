@@ -374,7 +374,7 @@ function weekKey() {
 const RAID_BOSSES = [
   { name: 'Разлом Пепла', sym: '◉', reward: 'Свиток силы и редкая награда отряда.' },
   { name: 'Хор Пустоты', sym: '◎', reward: 'Ядро опыта и монеты отряда.' },
-  { name: 'Клык Бури', sym: '⌁', reward: 'Энергетический буст и монеты.' },
+  { name: 'Клык Бури', sym: '⌁', reward: 'Заряд силы и монеты.' },
   { name: 'Тень Меридиана', sym: '◈', reward: 'Большой XP и титульная слава рейда.' }
 ];
 
@@ -754,7 +754,7 @@ async function handleSocial(req, res) {
     if (me.claimed) { sendJson(res, 400, { ok: false, error: 'Награда уже получена' }); return; }
     me.claimed = true;
     writeStoredJson(SOCIAL_FILE, social, 'raid: claim ' + username, false);
-    sendJson(res, 200, { ok: true, reward: { xp: 800 + (me.damage > 2000 ? 400 : 0), coins: 600, sp: 3, maxHp: 10 }, raid: raidPublic(raid, username) });
+    sendJson(res, 200, { ok: true, reward: { xp: 800 + (me.damage > 2000 ? 400 : 0), coins: 600, sp: 3, maxHp: 100 }, raid: raidPublic(raid, username) });
     return;
   }
   if (pathname === '/api/raid/leave' && req.method === 'POST') {

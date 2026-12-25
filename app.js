@@ -106,26 +106,28 @@
     { min: 100, name: 'АБСОЛЮТ' }
   ];
 
+  const MAX_HP = 10000;
+
   const FLAME_MILESTONES = [
     { count: 3, label: 'Искра', rewards: { sp: 1 } },
-    { count: 7, label: 'Ровное пламя', rewards: { maxEnergy: 1 } },
+    { count: 7, label: 'Ровное пламя', rewards: { sp: 2 } },
     { count: 14, label: 'Пламенный', rewards: { sp: 1, title: 'Пламенный' } },
-    { count: 30, label: 'Костёр', rewards: { maxHp: 10, sp: 2 } },
-    { count: 60, label: 'Вечный огонь', rewards: { maxEnergy: 2, title: 'Вечный огонь' } },
-    { count: 100, label: 'Сверхновая', rewards: { maxHp: 20, sp: 5, title: 'Сверхновая' } }
+    { count: 30, label: 'Костёр', rewards: { maxHp: 200, sp: 2 } },
+    { count: 60, label: 'Вечный огонь', rewards: { sp: 4, title: 'Вечный огонь' } },
+    { count: 100, label: 'Сверхновая', rewards: { maxHp: 500, sp: 5, title: 'Сверхновая' } }
   ];
 
   const EXERCISES = [
-    { id: 'pushups', name: 'Отжимания', sym: '↑', cat: 'strength', catName: 'СИЛА', stat: 'str', target: 20, unit: 'повторений', xp: 28, energy: 2, desc: 'Классическая база для груди, плеч и контроля корпуса.' },
-    { id: 'squats', name: 'Приседания', sym: '▼', cat: 'strength', catName: 'СИЛА', stat: 'str', target: 25, unit: 'повторений', xp: 30, energy: 2, desc: 'Ноги и корпус. Держи спину прямой, колени смотрят вперёд.' },
-    { id: 'lunges', name: 'Выпады', sym: '↘', cat: 'strength', catName: 'СИЛА', stat: 'str', target: 20, unit: 'повторений', xp: 26, energy: 2, desc: 'По 10 на каждую ногу. Медленно вниз, уверенно вверх.' },
-    { id: 'pullups', name: 'Подтягивания', sym: '⇧', cat: 'strength', catName: 'СИЛА', stat: 'str', target: 6, unit: 'повторений', xp: 34, energy: 3, desc: 'Если нет турника, замени австралийскими подтягиваниями или резинкой.' },
-    { id: 'burpees', name: 'Бёрпи', sym: '✦', cat: 'cardio', catName: 'КАРДИО', stat: 'end', target: 15, unit: 'повторений', xp: 32, energy: 3, desc: 'Взрывной комплекс. Следи за дыханием и не теряй технику.' },
-    { id: 'jumpingjacks', name: 'Джампинг-джек', sym: '⌁', cat: 'cardio', catName: 'КАРДИО', stat: 'end', target: 40, unit: 'повторений', xp: 22, energy: 2, desc: 'Разогрев и пульс. Мягко приземляйся на всю стопу.' },
-    { id: 'walk', name: 'Быстрая прогулка', sym: '→', cat: 'cardio', catName: 'КАРДИО', stat: 'end', target: 600, unit: 'секунд', timed: true, xp: 24, energy: 2, desc: '10 минут движения на улице или дорожке. Считается в восстановление.' },
-    { id: 'plank', name: 'Планка', sym: '▬', cat: 'core', catName: 'КОР', stat: 'end', target: 60, unit: 'секунд', timed: true, xp: 26, energy: 2, desc: 'Держи тело одной линией. Дыши ровно, не поднимай таз.' },
-    { id: 'wallsit', name: 'Стульчик у стены', sym: '◲', cat: 'core', catName: 'КОР', stat: 'end', target: 45, unit: 'секунд', timed: true, xp: 24, energy: 2, desc: 'Спина прижата, бёдра параллельны полу. Терпи и дыши.' },
-    { id: 'stretch', name: 'Растяжка', sym: '⌄', cat: 'mobility', catName: 'МОБИЛЬНОСТЬ', stat: 'dis', target: 120, unit: 'секунд', timed: true, xp: 18, energy: 1, desc: 'Спокойная растяжка шеи, плеч, спины и ног. Без боли и рывков.' }
+    { id: 'pushups', name: 'Отжимания', sym: '↑', cat: 'strength', catName: 'СИЛА', stat: 'str', target: 20, unit: 'повторений', xp: 28, desc: 'Классическая база для груди, плеч и контроля корпуса.' },
+    { id: 'squats', name: 'Приседания', sym: '▼', cat: 'strength', catName: 'СИЛА', stat: 'str', target: 25, unit: 'повторений', xp: 30, desc: 'Ноги и корпус. Держи спину прямой, колени смотрят вперёд.' },
+    { id: 'lunges', name: 'Выпады', sym: '↘', cat: 'strength', catName: 'СИЛА', stat: 'str', target: 20, unit: 'повторений', xp: 26, desc: 'По 10 на каждую ногу. Медленно вниз, уверенно вверх.' },
+    { id: 'pullups', name: 'Подтягивания', sym: '⇧', cat: 'strength', catName: 'СИЛА', stat: 'str', target: 6, unit: 'повторений', xp: 34, desc: 'Если нет турника, замени австралийскими подтягиваниями или резинкой.' },
+    { id: 'burpees', name: 'Бёрпи', sym: '✦', cat: 'cardio', catName: 'КАРДИО', stat: 'end', target: 15, unit: 'повторений', xp: 32, desc: 'Взрывной комплекс. Следи за дыханием и не теряй технику.' },
+    { id: 'jumpingjacks', name: 'Джампинг-джек', sym: '⌁', cat: 'cardio', catName: 'КАРДИО', stat: 'end', target: 40, unit: 'повторений', xp: 22, desc: 'Разогрев и пульс. Мягко приземляйся на всю стопу.' },
+    { id: 'walk', name: 'Быстрая прогулка', sym: '→', cat: 'cardio', catName: 'КАРДИО', stat: 'end', target: 600, unit: 'секунд', timed: true, xp: 24, desc: '10 минут движения на улице или дорожке. Считается в восстановление.' },
+    { id: 'plank', name: 'Планка', sym: '▬', cat: 'core', catName: 'КОР', stat: 'end', target: 60, unit: 'секунд', timed: true, xp: 26, desc: 'Держи тело одной линией. Дыши ровно, не поднимай таз.' },
+    { id: 'wallsit', name: 'Стульчик у стены', sym: '◲', cat: 'core', catName: 'КОР', stat: 'end', target: 45, unit: 'секунд', timed: true, xp: 24, desc: 'Спина прижата, бёдра параллельны полу. Терпи и дыши.' },
+    { id: 'stretch', name: 'Растяжка', sym: '⌄', cat: 'mobility', catName: 'МОБИЛЬНОСТЬ', stat: 'dis', target: 120, unit: 'секунд', timed: true, xp: 18, desc: 'Спокойная растяжка шеи, плеч, спины и ног. Без боли и рывков.' }
   ];
 
   const EXERCISE_GUIDE = {
@@ -1269,10 +1271,8 @@
     { id:'xp2_10', name:'x2 XP (10 использований)', desc:'Большой заряд двойного опыта.', price:320, type:'boost', key:'xp2', amount:10, icon:'⚡' },
     { id:'str2_5', name:'x2 к силе (5 тренировок)', desc:'Удваивает бонус силы за тренировку.', price:150, type:'boost', key:'str2', amount:5, icon:'💪' },
     { id:'code2_5', name:'x2 к коду (5 задач)', desc:'Удваивает бонус кода/XP от задач.', price:150, type:'boost', key:'code2', amount:5, icon:'⌘' },
-    { id:'energy', name:'Энергия +3', desc:'Мгновенно +3 энергии (не выше максимума).', price:80, type:'energy', amount:3, icon:'🔋' },
-    { id:'energy10', name:'Энергия +10', desc:'Большой заряд энергии для тренировок и рейдов.', price:220, type:'energy', amount:10, icon:'🔋' },
-    { id:'energyfull', name:'Полное восстановление', desc:'Сразу восстановить энергию до максимума.', price:320, type:'energy', amount:'full', icon:'⚡' },
-    { id:'heal', name:'Ремкомплект', desc:'Мгновенно +25 HP (не выше максимума).', price:90, type:'heal', amount:25, icon:'✚' },
+    { id:'heal', name:'Ремкомплект', desc:'Мгновенно +500 HP (не выше максимума).', price:90, type:'heal', amount:500, icon:'✚' },
+    { id:'healfull', name:'Полное лечение', desc:'Сразу восстановить HP до максимума.', price:250, type:'heal', amount:'full', icon:'✚' },
     { id:'title', name:'Титул "Свой путь"', desc:'Открывает особый титул.', price:200, type:'title', value:'Свой путь', icon:'🏷' }
   ];
   function activeFighter() {
@@ -1521,24 +1521,24 @@
   const BOSSES = buildBossList();
 
   const PASS_TIERS = [
-    { tier: 1, reward: '+2 энергии', type: 'energy', value: 2 },
+    { tier: 1, reward: '+50 монет', type: 'coins', value: 50 },
     { tier: 2, reward: '+1 очко навыка', type: 'sp', value: 1 },
-    { tier: 3, reward: '+5 макс. HP', type: 'maxhp', value: 5 },
-    { tier: 4, reward: '+2 энергии', type: 'energy', value: 2 },
+    { tier: 3, reward: '+50 макс. HP', type: 'maxhp', value: 50 },
+    { tier: 4, reward: '+50 монет', type: 'coins', value: 50 },
     { tier: 5, reward: 'Титул «Идущий»', type: 'title', value: 'Идущий' },
     { tier: 6, reward: '+1 очко навыка', type: 'sp', value: 1 },
-    { tier: 7, reward: '+5 макс. HP', type: 'maxhp', value: 5 },
-    { tier: 8, reward: '+2 энергии', type: 'energy', value: 2 },
+    { tier: 7, reward: '+50 макс. HP', type: 'maxhp', value: 50 },
+    { tier: 8, reward: '+50 монет', type: 'coins', value: 50 },
     { tier: 9, reward: '+1 очко навыка', type: 'sp', value: 1 },
     { tier: 10, reward: 'Титул «Вектор»', type: 'title', value: 'Вектор' },
-    { tier: 11, reward: '+2 энергии', type: 'energy', value: 2 },
+    { tier: 11, reward: '+50 монет', type: 'coins', value: 50 },
     { tier: 12, reward: '+1 очко навыка', type: 'sp', value: 1 },
-    { tier: 13, reward: '+5 макс. HP', type: 'maxhp', value: 5 },
-    { tier: 14, reward: '+2 энергии', type: 'energy', value: 2 },
+    { tier: 13, reward: '+50 макс. HP', type: 'maxhp', value: 50 },
+    { tier: 14, reward: '+75 монет', type: 'coins', value: 75 },
     { tier: 15, reward: 'Титул «Хранитель»', type: 'title', value: 'Хранитель' },
     { tier: 16, reward: '+2 очка навыков', type: 'sp', value: 2 },
-    { tier: 17, reward: '+10 макс. HP', type: 'maxhp', value: 10 },
-    { tier: 18, reward: '+3 энергии', type: 'energy', value: 3 },
+    { tier: 17, reward: '+100 макс. HP', type: 'maxhp', value: 100 },
+    { tier: 18, reward: '+100 монет', type: 'coins', value: 100 },
     { tier: 19, reward: '+2 очка навыков', type: 'sp', value: 2 },
     { tier: 20, reward: 'Титул «За пределом»', type: 'title', value: 'За пределом' }
   ];
@@ -1567,7 +1567,7 @@
   const RAID_BOSSES = [
     { name: 'Разлом Пепла', sym: '◉', lore:'Древний титан, который питается выгоранием людей. Чем больше город сдаётся, тем выше его пепельный трон.', reward:'Свиток силы и редкая награда отряда.' },
     { name: 'Хор Пустоты', sym: '◎', lore:'Коллективный разум из потерянных голосов. Он стирает память и заставляет забыть, зачем ты начал.', reward:'Ядро опыта и монеты отряда.' },
-    { name: 'Клык Бури', sym: '⌁', lore:'Зверь из грозового разлома, разгоняющий хаос по улицам. Его удары ломают ритм и дисциплину.', reward:'Энергетический буст и монеты.' },
+    { name: 'Клык Бури', sym: '⌁', lore:'Зверь из грозового разлома, разгоняющий хаос по улицам. Его удары ломают ритм и дисциплину.', reward:'Заряд силы и монеты.' },
     { name: 'Тень Меридиана', sym: '◈', lore:'Страж сломанного времени, который крадёт будущие дни. Победа над ним возвращает городу надежду.', reward:'Большой XP и титульная слава рейда.' }
   ];
 
@@ -1782,18 +1782,18 @@
   }
 
   const PROMO_CODES = {
-    'ROST-START-01': { type:'energy', amount:10, label:' +10 энергии' },
+    'ROST-START-01': { type:'coins', amount:500, label:' +500 монет' },
     'ROST-START-02': { type:'coins', amount:500, label:' +500 монет' },
     'ROST-START-03': { type:'coins', amount:750, label:' +750 монет' },
     'ROST-START-04': { type:'boost', key:'xp2', amount:3, label:' x2 XP (3 использования)' },
     'ROST-START-05': { type:'boost', key:'xp2', amount:5, label:' x2 XP (5 использований)' },
-    'ROST-START-06': { type:'energy', amount:20, label:' +20 энергии' },
+    'ROST-START-06': { type:'coins', amount:1000, label:' +1000 монет' },
     'ROST-START-07': { type:'coins', amount:1000, label:' +1000 монет' },
     'ROST-START-08': { type:'boost', key:'shield', amount:3, label:' щит (3 использования)' },
     'ROST-START-09': { type:'coins', amount:1500, label:' +1500 монет' },
     'ROST-START-10': { type:'boost', key:'xp2', amount:10, label:' x2 XP (10 использований)' },
-    'ROST-TEST-01': { type:'bundle', energy:30, coins:2000, boostKey:'xp2', boostAmount:10, label:' пакет тестировщика' },
-    'ROST-OWNER-01': { type:'bundle', energy:100, coins:10000, boostKey:'xp2', boostAmount:50, admin:true, label:' пакет владельца' },
+    'ROST-TEST-01': { type:'bundle', coins:2000, boostKey:'xp2', boostAmount:10, label:' пакет тестировщика' },
+    'ROST-OWNER-01': { type:'bundle', coins:10000, boostKey:'xp2', boostAmount:50, admin:true, label:' пакет владельца' },
     'ROST-ADMIN-01': { type:'admin', label:' режим администратора' },
     'ROST-ALL-100': { type:'max', label:' максимум: 100 уровень, всё открыто' },
     'VSE-100': { type:'max', label:' максимум: 100 уровень, всё открыто' }
@@ -1807,9 +1807,9 @@
       set_tools:'Инструменты', set_ex_view:'Вид упражнений', set_ex_2d:'2D', set_ex_3d:'3D', set_code_mode:'Проверка кода', set_code_self:'Свой код', set_code_auto:'Автопроверка', set_code_lang:'Язык программирования', set_solution:'Показывать ответ', set_scale:'Размер интерфейса', set_scale_normal:'Обычный', set_scale_large:'Крупный',
       danger_zone:'Опасная зона', reset_progress:'Сбросить прогресс', promo_title:'Промокод', promo_placeholder:'Введите промокод', promo_apply:'Активировать',
       promo_ok:'Промокод активирован', promo_bad:'Промокод не найден', promo_used:'Промокод уже использован', promo_empty:'Введите промокод',
-      shop_title:'Магазин', shop_kicker:'ТОРГОВЫЙ УЗЕЛ', shop_desc:'Покупай энергию, бусты и бойцов за монеты. Монеты даёт любой полезный прогресс: задачи, слова, тренировки, привычки.',
-      shop_energy:'Энергия', shop_boosts:'Бусты и предметы', shop_fighters:'Бойцы / скины', shop_buy:'Купить', shop_no_coins:'Мало монет', shop_full:'Полно', shop_selected:'Выбран', shop_choose:'Выбрать', shop_open:'ОТКРЫТ',
-      energy_full:'Энергия уже полная', not_enough_coins:'Не хватает монет', energy:'ЭНЕРГИЯ', coins:'МОНЕТЫ', level:'УРОВЕНЬ', xp:'ОПЫТ',
+      shop_title:'Магазин', shop_kicker:'ТОРГОВЫЙ УЗЕЛ', shop_desc:'Покупай бусты, лечение и бойцов за монеты. Монеты даёт любой полезный прогресс: задачи, слова, тренировки, привычки.',
+      shop_boosts:'Бусты и предметы', shop_fighters:'Бойцы / скины', shop_buy:'Купить', shop_no_coins:'Мало монет', shop_full:'Полно', shop_selected:'Выбран', shop_choose:'Выбрать', shop_open:'ОТКРЫТ',
+      not_enough_coins:'Не хватает монет', coins:'МОНЕТЫ', level:'УРОВЕНЬ', xp:'ОПЫТ',
       infinite:'БЕСКОНЕЧНО', admin_mode:'РЕЖИМ АДМИНА'
     },
     en: {
@@ -1819,9 +1819,9 @@
       set_tools:'Tools', set_ex_view:'Exercise view', set_ex_2d:'2D', set_ex_3d:'3D', set_code_mode:'Code check', set_code_self:'Write my own', set_code_auto:'Auto tests', set_code_lang:'Programming language', set_solution:'Show answer', set_scale:'Interface scale', set_scale_normal:'Normal', set_scale_large:'Large',
       danger_zone:'Danger zone', reset_progress:'Reset progress', promo_title:'Promo code', promo_placeholder:'Enter promo code', promo_apply:'Apply',
       promo_ok:'Promo code activated', promo_bad:'Promo code not found', promo_used:'Promo code already used', promo_empty:'Enter a promo code',
-      shop_title:'Shop', shop_kicker:'TRADE NODE', shop_desc:'Buy energy, boosts, and fighters with coins. Any useful progress gives coins: tasks, words, workouts, habits.',
-      shop_energy:'Energy', shop_boosts:'Boosts and items', shop_fighters:'Fighters / skins', shop_buy:'Buy', shop_no_coins:'Not enough coins', shop_full:'Full', shop_selected:'Selected', shop_choose:'Select', shop_open:'UNLOCKED',
-      energy_full:'Energy is already full', not_enough_coins:'Not enough coins', energy:'ENERGY', coins:'COINS', level:'LEVEL', xp:'XP',
+      shop_title:'Shop', shop_kicker:'TRADE NODE', shop_desc:'Buy boosts, healing, and fighters with coins. Any useful progress gives coins: tasks, words, workouts, habits.',
+      shop_boosts:'Boosts and items', shop_fighters:'Fighters / skins', shop_buy:'Buy', shop_no_coins:'Not enough coins', shop_full:'Full', shop_selected:'Selected', shop_choose:'Select', shop_open:'UNLOCKED',
+      not_enough_coins:'Not enough coins', coins:'COINS', level:'LEVEL', xp:'XP',
       infinite:'INFINITE', admin_mode:'ADMIN MODE'
     }
   };
@@ -1852,8 +1852,6 @@
       activeSeconds: 0,
       hp: 100,
       maxHp: 100,
-      energy: 10,
-      maxEnergy: 10,
       sp: 0,
       coins: 0,
       fighterId: 'ronin',
@@ -1908,6 +1906,10 @@
         passClaimed: Array.isArray(saved.passClaimed) ? saved.passClaimed : [],
         log: Array.isArray(saved.log) ? saved.log : []
       };
+      delete merged.energy;
+      delete merged.maxEnergy;
+      merged.maxHp = Math.min(MAX_HP, Math.max(1, Math.floor(Number(merged.maxHp) || 100)));
+      merged.hp = Math.min(merged.maxHp, Math.max(1, Math.ceil(Number(merged.hp) || merged.maxHp)));
       merged.coins = Math.max(0, Math.floor(Number(merged.coins) || 0));
       merged.activeSeconds = Math.max(0, Math.floor(Number(merged.activeSeconds) || 0));
       merged.daily.xpEarned = Math.max(0, Math.floor(Number(merged.daily.xpEarned) || 0));
@@ -2110,7 +2112,12 @@
       const profilePreview = profile.avatar
         ? '<img class="profile-avatar-preview" src="' + esc(profile.avatar) + '" alt="">'
         : '<span class="profile-avatar-preview empty-avatar">' + esc((auth.username || 'О').charAt(0).toUpperCase()) + '</span>';
-      const profileBlock = '<div class="panel panel-pad" style="margin-top:12px"><div class="panel-head"><h3>Профиль</h3><span>ФОТО И О СЕБЕ</span></div>' +
+      ensureFlame();
+      const flameNextProfile = flameNextMilestone();
+      const flameBlock = '<div class="panel panel-pad" style="margin-top:12px"><div class="panel-head"><h3>Огонёк</h3><span>' + (flameClaimedToday() ? 'ПОЛУЧЕН СЕГОДНЯ' : 'ЖДЁТ ЗАДАЧИ') + '</span></div>' +
+        '<div class="summary-strip"><div class="summary-card"><span>ОГОНЬКОВ</span><b>🔥 ' + state.flame.count + '</b></div><div class="summary-card"><span>СЕРИЯ ВХОДОВ</span><b>' + state.streak + ' дн.</b></div><div class="summary-card"><span>ДО БОНУСА</span><b>' + (flameNextProfile ? state.flame.count + ' / ' + flameNextProfile.count : 'ВСЕ') + '</b></div></div>' +
+        '<p class="muted-note">' + (flameNextProfile ? 'Следующий бонус: ' + esc(flameRewardText(flameNextProfile.rewards)) : 'Все бонусы огонька открыты.') + '</p></div>';
+      const profileBlock = flameBlock + '<div class="panel panel-pad" style="margin-top:12px"><div class="panel-head"><h3>Профиль</h3><span>ФОТО И О СЕБЕ</span></div>' +
         '<div class="profile-editor"><div class="profile-avatar-wrap">' + profilePreview +
         '<label class="btn" for="profileAvatar">Загрузить фото</label><input id="profileAvatar" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>' +
         (profile.avatar ? '<button class="btn danger" type="button" data-act="profile-avatar-clear">Удалить фото</button>' : '') +
@@ -2385,11 +2392,9 @@
     if (group.members.length < group.minPlayers) { showToast('Для удара нужно минимум 2 игрока', 'bad'); return; }
     if (group.bossHp <= 0) { showToast('Босс уже повержен. Забери награду.', 'bad'); return; }
     if (group.me.strikesUsed >= 3) { showToast('Твои удары на сегодня исчерпаны', 'bad'); return; }
-    if (!state.adminInfinite && state.energy < 5) { showToast('Для удара нужно 5 энергии', 'bad'); return; }
     ensureDaily();
     try {
       const payload = await apiRequest('/api/raid/strike', { method:'POST', body:JSON.stringify({ power: { str: state.attrs.str, end: state.attrs.end, level: state.level } }) });
-      if (!state.adminInfinite) state.energy -= 5;
       social.raid = payload.raid;
       saveSocialCache();
       addLog('Групповой рейд: твой удар ' + payload.damage + ' урона. HP босса ' + payload.raid.bossHp + '.');
@@ -2414,9 +2419,8 @@
       state.stats.raids += 1;
       state.sp += payload.reward.sp;
       state.coins = (state.coins || 0) + payload.reward.coins;
-      state.maxHp += payload.reward.maxHp;
-      state.hp = state.maxHp;
-      addLog('Награда группового рейда: +' + payload.reward.xp + ' XP, +' + payload.reward.coins + ' монет, +' + payload.reward.sp + ' SP, +' + payload.reward.maxHp + ' MAX HP.');
+      const hpGain = addMaxHp(payload.reward.maxHp);
+      addLog('Награда группового рейда: +' + payload.reward.xp + ' XP, +' + payload.reward.coins + ' монет, +' + payload.reward.sp + ' SP, +' + hpGain + ' MAX HP.');
       gainXp(payload.reward.xp, 'Награда группового рейда', { coinBonus: 40 });
       checkAchievements();
       saveState();
@@ -2445,9 +2449,15 @@
     const today = todayKey();
     if (state.daily.date !== today) {
       state.daily = defaultDaily();
-      state.energy = state.maxEnergy;
-      addLog('Новый день. Энергия восстановлена.');
+      addLog('Новый день. Задачи обновлены.');
     }
+  }
+
+  function addMaxHp(amount) {
+    const before = Math.min(MAX_HP, Math.max(1, Number(state.maxHp) || 100));
+    state.maxHp = Math.min(MAX_HP, before + Math.max(0, Number(amount) || 0));
+    state.hp = Math.min(state.maxHp, Math.max(1, Math.ceil(Number(state.hp) || before) + (state.maxHp - before)));
+    return state.maxHp - before;
   }
 
   function touchDay() {
@@ -2481,7 +2491,6 @@
   function flameRewardText(rewards) {
     const parts = [];
     if (rewards.sp) parts.push('+' + rewards.sp + ' очк. навыков');
-    if (rewards.maxEnergy) parts.push('+' + rewards.maxEnergy + ' к макс. энергии');
     if (rewards.maxHp) parts.push('+' + rewards.maxHp + ' к макс. HP');
     if (rewards.title) parts.push('титул «' + rewards.title + '»');
     return parts.join(', ');
@@ -2490,14 +2499,7 @@
   function applyFlameMilestone(milestone) {
     const rewards = milestone.rewards || {};
     if (rewards.sp) state.sp += rewards.sp;
-    if (rewards.maxHp) {
-      state.maxHp += rewards.maxHp;
-      state.hp = Math.min(state.maxHp, state.hp + rewards.maxHp);
-    }
-    if (rewards.maxEnergy) {
-      state.maxEnergy += rewards.maxEnergy;
-      state.energy = state.maxEnergy;
-    }
+    if (rewards.maxHp) addMaxHp(rewards.maxHp);
     if (rewards.title) {
       if (!state.titles.includes(rewards.title)) state.titles.push(rewards.title);
       state.title = rewards.title;
@@ -2508,17 +2510,11 @@
     return label;
   }
 
-  function claimFlame() {
+  function grantDailyFlame() {
     ensureDaily();
     ensureFlame();
-    if (state.flame.lastClaim === todayKey()) {
-      showToast('Огонёк за сегодня уже получен');
-      return;
-    }
-    if (!getDailyQuestProgress().some((quest) => quest.done)) {
-      showToast('Сначала выполни хотя бы одну задачу дня', 'bad');
-      return;
-    }
+    if (state.flame.lastClaim === todayKey()) return false;
+    if (!getDailyQuestProgress().some((quest) => quest.done)) return false;
     state.flame.count += 1;
     state.flame.lastClaim = todayKey();
     touchDay();
@@ -2531,10 +2527,18 @@
     });
     addLog('Огонёк дня получен. Всего огоньков: ' + state.flame.count + '.');
     checkAchievements();
-    saveState();
-    refresh();
     if (bonuses.length) showToast('Огонёк +1. Бонус: ' + bonuses.join(' · '), 'good');
     else showToast('Огонёк +1 · всего ' + state.flame.count, 'good');
+    return true;
+  }
+
+  function claimFlame() {
+    if (flameClaimedToday()) {
+      showToast('Огонёк за сегодня уже получен');
+      return;
+    }
+    if (grantDailyFlame()) refresh();
+    else showToast('Сначала выполни хотя бы одну задачу дня', 'bad');
   }
 
   function ensureRaid() {
@@ -2586,10 +2590,7 @@
       while (state.level < MAX_LEVEL && state.xp >= xpNeeded(state.level)) {
         state.xp -= xpNeeded(state.level);
         state.level += 1;
-        state.maxHp += 6;
-        state.hp = state.maxHp;
-        if (state.level % 2 === 0) state.maxEnergy += 1;
-        state.energy = state.maxEnergy;
+        addMaxHp(100);
         state.sp += 1;
         levelUps += 1;
       }
@@ -2636,8 +2637,8 @@
     return [
       { id: 'workout', label: 'Тренировка', done: state.daily.exercises.length > 0, value: state.daily.exercises.length, target: 1, xp: 20, text: 'Заверши одно упражнение' },
       { id: 'code', label: 'Код', done: state.daily.challenges.length > 0, value: state.daily.challenges.length, target: 1, xp: 25, text: 'Реши одну задачу' },
-      { id: 'words', label: 'Слова', done: state.daily.words >= 5, value: state.daily.words, target: 5, xp: 20, text: 'Выучи 5 слов' },
-      { id: 'habits', label: 'Привычки', done: state.daily.habitIds.length >= 2, value: state.daily.habitIds.length, target: 2, xp: 20, text: 'Отметь две привычки' }
+      { id: 'words', label: 'Слова', done: state.daily.words >= 1, value: state.daily.words, target: 1, xp: 20, text: 'Выучи одно слово' },
+      { id: 'habits', label: 'Привычки', done: state.daily.habitIds.length >= 1, value: state.daily.habitIds.length, target: 1, xp: 20, text: 'Отметь одну привычку' }
     ];
   }
 
@@ -2757,7 +2758,6 @@
     const need = xpNeeded(state.level);
     const xpPct = maxed ? 100 : clamp((state.xp / need) * 100, 0, 100);
     const hpPct = clamp((state.hp / state.maxHp) * 100, 0, 100);
-    const energyPct = clamp((state.energy / state.maxEnergy) * 100, 0, 100);
     const letter = (state.name || 'О').trim().charAt(0).toUpperCase() || 'О';
 
     $('#playerLevel').textContent = state.level;
@@ -2794,8 +2794,6 @@
     $('#xpFill').title = maxed ? 'Максимальный уровень' : 'До следующего уровня: ' + Math.max(0, need - Math.floor(state.xp)) + ' XP';
     $('#hpText').textContent = Math.ceil(state.hp) + ' / ' + state.maxHp;
     $('#hpBar').firstElementChild.style.width = hpPct + '%';
-    $('#energyText').textContent = state.adminInfinite ? ('∞ / ' + state.maxEnergy) : (state.energy + ' / ' + state.maxEnergy);
-    $('#energyBar').firstElementChild.style.width = (state.adminInfinite ? 100 : energyPct) + '%';
     $('#streakText').textContent = state.streak + ' дн.';
     const flameText = $('#flameText');
     if (flameText) flameText.textContent = String(state.flame.count);
@@ -2828,6 +2826,7 @@
 
   function refresh() {
     applyI18n();
+    grantDailyFlame();
     renderHeader();
     renderView(ui.view);
     saveState();
@@ -2898,7 +2897,7 @@
     const bossText = defeatedCount >= BOSSES.length
       ? 'Все стражи повержены. Теперь система проверяет твою устойчивость.'
       : bossUnlocked(boss)
-        ? 'Страж доступен. Подготовь HP и энергию, затем начни бой.'
+        ? 'Страж доступен. Подготовь HP, затем начни бой.'
         : 'Страж заблокирован. Нужен уровень ' + boss.level + '.';
     const raidReady = state.raid.bossHp <= 0;
 
@@ -2925,7 +2924,7 @@
       '<p>' + esc(bossText) + '</p><div class="teaser-meta"><span>УР. ' + boss.level + '</span><span>HP ' + boss.hp + '</span><span>+' + boss.xp + ' XP</span></div>' +
       '<div class="teaser-actions"><button class="btn danger" type="button" data-view="boss">К стражам</button></div></section>' +
       '<section class="panel raid-teaser"><div class="teaser-top"><div><p class="kicker">НЕДЕЛЬНЫЙ РЕЙД</p><h3>' + esc(state.raid.bossName) + '</h3></div><span class="teaser-sym">' + state.raid.bossSym + '</span></div>' +
-      '<p>' + (raidReady ? 'Босс повержен. Забери награду отряда.' : 'Совместная вылазка недели. Каждый удар тратит энергию и приближает общую победу.') + '</p>' +
+      '<p>' + (raidReady ? 'Босс повержен. Забери награду отряда.' : 'Совместная вылазка недели. Каждый удар приближает общую победу.') + '</p>' +
       '<div class="teaser-meta"><span>HP ' + formatNumber(state.raid.bossHp) + ' / ' + formatNumber(state.raid.maxHp) + '</span><span>УДАРЫ ' + (3 - state.raid.strikesUsed) + ' / 3</span></div>' +
       '<div class="teaser-actions"><button class="btn violet" type="button" data-view="raid">Открыть рейд</button></div></section></div>' +
       '<div class="grid-2"><section class="panel"><div class="panel-head"><h3>Журнал системы</h3><span>ПОСЛЕДНИЕ СОБЫТИЯ</span></div><ul class="log">' + logHtml + '</ul></section>' +
@@ -2946,18 +2945,17 @@
     const done = state.daily.exercises.length;
     const cards = list.map((exercise) => {
       const isDone = exerciseDoneToday(exercise.id);
-      const lowEnergy = state.energy < exercise.energy;
       const accent = ATTRS[exercise.stat].color;
       return '<article class="exercise" style="--accent:' + accent + '">' +
         '<div class="ex-top"><span class="ex-sym">' + exercise.sym + '</span><div class="ex-tags"><span class="chip">' + exercise.catName + '</span>' + (cameraSupported(exercise.id) ? '<span class="chip cyan">КАМЕРА</span>' : '') + '</div></div>' +
         '<h4>' + esc(exercise.name) + '</h4><p>' + esc(exercise.desc) + '</p>' +
-        '<div class="ex-meta"><span>' + exercise.target + ' ' + exercise.unit + '</span><span>+' + exercise.xp + ' XP</span><span>' + exercise.energy + ' ЭН.</span></div>' +
-        '<button class="btn ' + (isDone ? '' : 'primary') + '" type="button" data-act="start-exercise" data-id="' + exercise.id + '" ' + (lowEnergy ? 'disabled' : '') + '>' + (lowEnergy ? 'Мало энергии' : isDone ? 'Ещё раз' : 'Начать') + '</button>' +
+        '<div class="ex-meta"><span>' + exercise.target + ' ' + exercise.unit + '</span><span>+' + exercise.xp + ' XP</span></div>' +
+        '<button class="btn ' + (isDone ? '' : 'primary') + '" type="button" data-act="start-exercise" data-id="' + exercise.id + '">' + (isDone ? 'Ещё раз' : 'Начать') + '</button>' +
         '</article>';
     }).join('');
     $('#view-train').innerHTML = '<div class="page-head"><div><p class="kicker">ФИЗИЧЕСКИЙ ПРОТОКОЛ</p><h2>Тренировка</h2><p>Упражнения можно повторять для тренировки; в дневной план каждое входит один раз. Восемь упражнений можно проверить камерой: скелет и углы суставов считают повторы и удержания. Следи за техникой и останавливайся при боли.</p></div>' +
-      '<div class="head-meta"><span class="chip amber">ЭНЕРГИЯ ' + state.energy + ' / ' + state.maxEnergy + '</span><span class="chip cyan">СЕГОДНЯ ' + done + '</span></div></div>' +
-      '<div class="summary-strip"><div class="summary-card"><span>ЭНЕРГИЯ</span><b>' + state.energy + '</b></div><div class="summary-card"><span>ПОВТОРЕНИЙ ВСЕГО</span><b>' + formatNumber(state.stats.reps) + '</b></div><div class="summary-card"><span>ТРЕНИРОВОК</span><b>' + state.stats.workouts + '</b></div><div class="summary-card"><span>СЕРИЯ</span><b>' + state.streak + ' дн.</b></div></div>' +
+      '<div class="head-meta"><span class="chip cyan">СЕГОДНЯ ' + done + '</span></div></div>' +
+      '<div class="summary-strip"><div class="summary-card"><span>ПОВТОРЕНИЙ ВСЕГО</span><b>' + formatNumber(state.stats.reps) + '</b></div><div class="summary-card"><span>ТРЕНИРОВОК</span><b>' + state.stats.workouts + '</b></div><div class="summary-card"><span>СЕРИЯ</span><b>' + state.streak + ' дн.</b></div></div>' +
       '<div class="tabs">' + cats.map((cat) => '<button class="tab ' + (ui.trainCat === cat.id ? 'active' : '') + '" type="button" data-act="train-cat" data-cat="' + cat.id + '">' + cat.label + '</button>').join('') + '</div>' +
       '<div class="exercise-grid">' + cards + '</div>' +
       '<div class="note">Камера анализирует скелет локально. Для приседаний, выпадов, отжиманий и подтягиваний встань строго боком — так углы суставов считаются надёжно. Прогулка и растяжка остаются на таймере. Полная норма даёт характеристику, частичная — пропорциональный опыт.</div>';
@@ -3085,7 +3083,7 @@
       '<div class="summary-strip"><div class="summary-card"><span>СТРАЖЕЙ ПОВЕРЖЕНО</span><b>' + defeated + '</b></div><div class="summary-card"><span>СЛЕДУЮЩИЙ</span><b>' + esc(next.name.split(' ').slice(-1)[0]) + '</b></div><div class="summary-card"><span>УРОВЕНЬ</span><b>' + state.level + ' / ' + MAX_LEVEL + '</b></div><div class="summary-card"><span>СИЛА / КОД</span><b>' + state.attrs.str + ' / ' + state.attrs.code + '</b></div></div>' +
       '<div class="boss-grid">' + cards + '</div>' +
       (pages > 1 ? '<div class="hero-actions" style="margin-top:16px"><button class="btn" type="button" data-act="boss-page" data-page="' + (page - 1) + '" ' + (page <= 0 ? 'disabled' : '') + '>Назад</button><span class="chip">СТРАНИЦА ' + (page + 1) + ' / ' + pages + '</span><button class="btn" type="button" data-act="boss-page" data-page="' + (page + 1) + '" ' + (page >= pages - 1 ? 'disabled' : '') + '>Вперёд</button></div>' : '') +
-      '<div class="note">Бой стоит 3 энергии. Первая победа даёт полную награду, реванш — уменьшенную. Каждый боец показывает свой скин и оружие прямо в дуэли.</div>';
+      '<div class="note">Первая победа даёт полную награду, реванш — уменьшенную. Каждый боец показывает свой скин и оружие прямо в дуэли.</div>';
   }
 
   function renderRaid() {
@@ -3101,15 +3099,15 @@
       const pct = clamp((group.bossHp / group.maxHp) * 100, 0, 100);
       const defeated = group.bossHp <= 0;
       const strikesLeft = Math.max(0, 3 - group.me.strikesUsed);
-      const canStrike = !defeated && group.members.length >= group.minPlayers && strikesLeft > 0 && (state.adminInfinite || state.energy >= 5);
+      const canStrike = !defeated && group.members.length >= group.minPlayers && strikesLeft > 0;
       const members = group.members.map((member) => '<div class="ally"><b>' + esc(member.username) + '</b><span>' + formatNumber(member.damage) + ' урона · ' + member.strikesUsed + '/3 ударов</span></div>').join('');
       const action = defeated
         ? (group.me.claimed ? '<button class="btn" type="button" disabled>Награда получена</button>' : (group.me.damage > 0 ? '<button class="btn primary" type="button" data-act="raid-claim">Забрать награду</button>' : '<button class="btn" type="button" disabled>Ты не участвовал</button>'))
-        : (group.members.length < group.minPlayers ? '<button class="btn" type="button" disabled>Нужно минимум 2 игрока</button>' : '<button class="btn primary" type="button" data-act="raid-strike" ' + (canStrike ? '' : 'disabled') + '>' + (strikesLeft <= 0 ? 'Удары исчерпаны' : (!state.adminInfinite && state.energy < 5) ? 'Нужно 5 энергии' : (state.adminInfinite ? 'Ударить · ∞' : 'Ударить · 5 энергии')) + '</button>');
+        : (group.members.length < group.minPlayers ? '<button class="btn" type="button" disabled>Нужно минимум 2 игрока</button>' : '<button class="btn primary" type="button" data-act="raid-strike" ' + (canStrike ? '' : 'disabled') + '>' + (strikesLeft <= 0 ? 'Удары исчерпаны' : 'Ударить') + '</button>');
       $('#view-raid').innerHTML = '<div class="page-head"><div><p class="kicker">ГРУППОВОЙ РЕЙД</p><h2>' + esc(group.bossName) + '</h2><p>' + esc(group.lore || 'Общий босс твоей группы.') + '</p></div><div class="head-meta"><span class="chip violet">КОД ' + esc(group.code) + '</span><span class="chip amber">' + group.members.length + ' / 8 ИГРОКОВ</span></div></div>' +
         '<section class="raid-hero"><div><span class="teaser-sym" style="margin-bottom:12px">' + esc(group.bossSym) + '</span><h2>' + (defeated ? 'Босс повержен' : esc(group.bossName)) + '</h2><p>Общие HP и общий результат. Каждый игрок бьёт до 3 раз в день, награда достаётся всем участникам.</p><div class="raid-bars"><div><div class="raid-bar-label"><span>HP БОССА</span><span>' + formatNumber(group.bossHp) + ' / ' + formatNumber(group.maxHp) + '</span></div><div class="raid-bar"><i style="width:' + pct + '%"></i></div></div></div>' +
         '<div class="raid-allies">' + members + '</div><div class="hero-actions" style="margin-top:16px">' + action + '<button class="btn" type="button" data-act="raid-copy" data-code="' + esc(group.code) + '">Скопировать код</button><button class="btn danger" type="button" data-act="raid-leave">Выйти из группы</button></div></div>' +
-        '<div><div class="summary-card"><span>ТВОЙ УРОН</span><b>' + formatNumber(group.me.damage) + '</b></div><div class="summary-card" style="margin-top:10px"><span>ТВОИ УДАРЫ</span><b>' + group.me.strikesUsed + ' / 3</b></div><div class="summary-card" style="margin-top:10px"><span>НЕДЕЛЯ</span><b>' + esc(group.week) + '</b></div><div class="summary-card" style="margin-top:10px"><span>ЭНЕРГИЯ</span><b>' + state.energy + ' / ' + state.maxEnergy + '</b></div></div></section>';
+        '<div><div class="summary-card"><span>ТВОЙ УРОН</span><b>' + formatNumber(group.me.damage) + '</b></div><div class="summary-card" style="margin-top:10px"><span>ТВОИ УДАРЫ</span><b>' + group.me.strikesUsed + ' / 3</b></div><div class="summary-card" style="margin-top:10px"><span>НЕДЕЛЯ</span><b>' + esc(group.week) + '</b></div><div class="summary-card" style="margin-top:10px"><span>ТВОЁ HP</span><b>' + Math.ceil(state.hp) + ' / ' + state.maxHp + '</b></div></div></section>';
       return;
     }
     ensureRaid();
@@ -3121,10 +3119,10 @@
     const allies = RAID_ALLIES.map((ally) => '<div class="ally"><b>' + esc(ally.name) + '</b><span>' + esc(ally.role) + ' · ' + ally.min + '-' + ally.max + ' урона</span></div>').join('');
     const action = defeated
       ? (state.raid.claimed ? '<button class="btn" type="button" disabled>Награда получена</button>' : '<button class="btn primary" type="button" data-act="raid-claim">Забрать награду</button>')
-      : '<button class="btn primary" type="button" data-act="raid-strike" ' + (canStrike ? '' : 'disabled') + '>' + (strikesLeft <= 0 ? 'Удары на сегодня исчерпаны' : (!state.adminInfinite && state.energy < 5) ? 'Нужно 5 энергии' : (state.adminInfinite ? 'Ударить · ∞ энергии' : 'Ударить · 5 энергии')) + '</button>';
+      : '<button class="btn primary" type="button" data-act="raid-strike" ' + (canStrike ? '' : 'disabled') + '>' + (strikesLeft <= 0 ? 'Удары на сегодня исчерпаны' : 'Ударить') + '</button>';
     $('#view-raid').innerHTML = '<div class="page-head"><div><p class="kicker">НЕДЕЛЬНЫЙ РЕЙД</p><h2>Рейд отряда</h2><p>Элитный босс на неделю. У него много HP, но и награды большие. Три удара в день, союзники бьют вместе с тобой.</p></div>' +
-      '<div class="head-meta"><span class="chip violet">НЕДЕЛЯ ' + esc(state.raid.week) + '</span><span class="chip amber">ЭНЕРГИЯ ' + state.energy + ' / ' + state.maxEnergy + '</span></div></div>' +
-      '<section class="raid-hero"><div><span class="teaser-sym" style="margin-bottom:12px">' + state.raid.bossSym + '</span><h2>' + esc(state.raid.bossName) + '</h2><p>' + (defeated ? 'Босс недели повержен. Забери большую награду отряда.' : esc(bossMeta.lore || 'Босс питается хаосом. Наноси удары, пока энергия и дневной лимит позволяют.')) + '</p><div class="raid-bars"><div><div class="raid-bar-label"><span>HP БОССА</span><span>' + formatNumber(state.raid.bossHp) + ' / ' + formatNumber(state.raid.maxHp) + '</span></div><div class="raid-bar"><i style="width:' + pct + '%"></i></div></div></div>' +
+      '<div class="head-meta"><span class="chip violet">НЕДЕЛЯ ' + esc(state.raid.week) + '</span><span class="chip amber">HP ' + Math.ceil(state.hp) + ' / ' + state.maxHp + '</span></div></div>' +
+      '<section class="raid-hero"><div><span class="teaser-sym" style="margin-bottom:12px">' + state.raid.bossSym + '</span><h2>' + esc(state.raid.bossName) + '</h2><p>' + (defeated ? 'Босс недели повержен. Забери большую награду отряда.' : esc(bossMeta.lore || 'Босс питается хаосом. Наноси удары, пока дневной лимит позволяет.')) + '</p><div class="raid-bars"><div><div class="raid-bar-label"><span>HP БОССА</span><span>' + formatNumber(state.raid.bossHp) + ' / ' + formatNumber(state.raid.maxHp) + '</span></div><div class="raid-bar"><i style="width:' + pct + '%"></i></div></div></div>' +
       '<div class="raid-allies">' + allies + '</div><div class="hero-actions" style="margin-top:16px">' + action + '</div></div>' +
       '<div><div class="summary-card"><span>УРОН ЗА НЕДЕЛЮ</span><b>' + formatNumber(state.raid.damage) + '</b></div><div class="summary-card" style="margin-top:10px"><span>УДАРЫ СЕГОДНЯ</span><b>' + state.raid.strikesUsed + ' / 3</b></div><div class="summary-card" style="margin-top:10px"><span>НАГРАДА</span><b>' + formatNumber(raidRewardXp()) + ' XP + 600💰</b></div></div></section>' +
       '<div class="summary-strip"><div class="summary-card"><span>УРОН ОТРЯДА</span><b>' + formatNumber(state.raid.damage) + '</b></div><div class="summary-card"><span>УДАРОВ ОСТАЛОСЬ</span><b>' + strikesLeft + '</b></div><div class="summary-card"><span>СОЮЗНИКОВ</span><b>3</b></div><div class="summary-card"><span>БОНУС</span><b>+3 SP / +10 MAX HP</b></div></div>' +
@@ -3168,7 +3166,7 @@
       const got = state.achievements.includes(achievement.id);
       return '<span class="ach ' + (got ? 'got' : '') + '"><i>' + achievement.sym + '</i>' + esc(achievement.name) + '</span>';
     }).join('');
-    $('#view-pass').innerHTML = '<div class="page-head"><div><p class="kicker">СИСТЕМНЫЙ ПРОПУСК</p><h2>Пропуск роста</h2><p>Опыт за все действия наполняет пропуск. Прокачка идёт до 100 уровня, а каждый тир открывает энергию, HP, очки навыков и титулы.</p></div>' +
+    $('#view-pass').innerHTML = '<div class="page-head"><div><p class="kicker">СИСТЕМНЫЙ ПРОПУСК</p><h2>Пропуск роста</h2><p>Опыт за все действия наполняет пропуск. Прокачка идёт до 100 уровня, а каждый тир открывает монеты, HP, очки навыков и титулы.</p></div>' +
       '<div class="head-meta"><span class="chip amber">' + formatNumber(state.passXp) + ' XP</span><span class="chip cyan">УРОВЕНЬ ' + state.level + ' / ' + MAX_LEVEL + '</span></div></div>' +
       '<section class="panel panel-pad pass-progress"><div class="meter-label"><span>ПРОГРЕСС ПРОПУСКА</span><span>' + progress + ' / ' + PASS_STEP + ' · ТИР ' + Math.min(currentTier, 20) + '</span></div><div class="meter"><i style="width:' + clamp((progress / PASS_STEP) * 100, 0, 100) + '%"></i></div><div class="meter-label" style="margin-top:12px"><span>ВСЕГО XP</span><span>' + formatNumber(state.passXp) + '</span></div></section>' +
       '<div class="pass-grid">' + tiers + '</div>' +
@@ -4174,17 +4172,13 @@
   }
 
   function raidsCanStrike() {
-    return state.raid.bossHp > 0 && state.raid.strikesUsed < 3 && (state.adminInfinite || state.energy >= 5);
+    return state.raid.bossHp > 0 && state.raid.strikesUsed < 3;
   }
 
   function openExercise(id) {
     ensureDaily();
     const exercise = EXERCISES.find((item) => item.id === id);
     if (!exercise) return;
-    if (state.energy < exercise.energy) {
-      showToast('Недостаточно энергии. Восстановление — на следующий день.', 'bad');
-      return;
-    }
     ui.workout = {
       id,
       count: 0,
@@ -4236,7 +4230,7 @@
       '<p class="ex-demo-cue" id="exDemoCue"></p>' +
       '<ol class="ex-demo-steps">' + steps.map((step) => '<li>' + esc(step) + '</li>').join('') + '</ol></section>';
     openModal('<h2 id="modalTitle">' + esc(exercise.name) + '</h2><p class="lead">' + esc(exercise.desc) + '</p>' +
-      '<div class="workout-stats"><div class="workout-stat"><span>ЦЕЛЬ</span><b>' + exercise.target + '</b></div><div class="workout-stat"><span>ОПЫТ</span><b>+' + exercise.xp + '</b></div><div class="workout-stat"><span>ЭНЕРГИЯ</span><b>−' + exercise.energy + '</b></div></div>' +
+      '<div class="workout-stats"><div class="workout-stat"><span>ЦЕЛЬ</span><b>' + exercise.target + '</b></div><div class="workout-stat"><span>ОПЫТ</span><b>+' + exercise.xp + '</b></div><div class="workout-stat"><span>МАКС. HP</span><b>' + state.maxHp + '</b></div></div>' +
       demo + controls +
       (actions ? '<div class="form-actions">' + actions + '</div>' : ''));
     startExerciseDemo(exercise.id, accent);
@@ -4735,21 +4729,16 @@
       showToast('Сначала выполни движение и отметь результат', 'bad');
       return;
     }
-    if (state.energy < exercise.energy) {
-      showToast('Недостаточно энергии', 'bad');
-      return;
-    }
     if (workout.timerId) clearInterval(workout.timerId);
     workout.running = false;
     workout.timerId = 0;
     const ratio = clamp(amount / exercise.target, 0, 1);
     const xp = Math.max(4, Math.round(exercise.xp * ratio));
-    state.energy -= exercise.energy;
     state.stats.workouts += 1;
     state.daily.workouts += 1;
     if (!exercise.timed) state.stats.reps += amount;
     if (!state.daily.exercises.includes(exercise.id)) state.daily.exercises.push(exercise.id);
-    state.hp = Math.min(state.maxHp, state.hp + (ratio >= 1 ? 7 : 2));
+    state.hp = Math.min(state.maxHp, state.hp + (ratio >= 1 ? 100 : 25));
     if (ratio >= 1) {
       let gain = 1;
       const fighter = activeFighter();
@@ -5158,7 +5147,6 @@
     const base = BOSSES.find((item) => item.id === id);
     if (!base) return;
     if (!bossUnlocked(base)) { showToast((getLang()==='en'?'Need level ':'Нужен уровень ') + base.level, 'bad'); return; }
-    if (!state.adminInfinite && state.energy < 3) { showToast(getLang()==='en' ? 'Need 3 energy for battle' : 'Для боя нужно 3 энергии', 'bad'); return; }
     if (ui.battleTimer) { clearInterval(ui.battleTimer); ui.battleTimer = 0; }
     disposeBattle3D();
     if (ui.battleRAF) { cancelAnimationFrame(ui.battleRAF); ui.battleRAF = 0; }
@@ -5166,7 +5154,6 @@
     const pCombat = fighterCombat(activeFighter());
     const eCombat = bossCombat(boss);
     const firstClear = !bossDefeated(id);
-    if (!state.adminInfinite) state.energy -= 3;
     ui.battle = {
       bossId: id,
       boss,
@@ -5294,7 +5281,7 @@
         state.sp = (state.sp || 0) + 2;
         state.attrs.str = (state.attrs.str || 0) + 1;
         state.attrs.code = (state.attrs.code || 0) + 1;
-        state.hp = Math.min(state.maxHp, state.hp + 10);
+        state.hp = Math.min(state.maxHp, state.hp + 200);
         battle.rewardText = 'Противник повержен. Награда: +' + battle.boss.xp + ' XP, +2 очка навыков, +1 сила и +1 код.';
         addLog('Победа: «' + battle.boss.name + '».');
         gainXp(battle.boss.xp, 'Бой: ' + battle.boss.name);
@@ -6020,12 +6007,7 @@
       showToast('Лимит ударов на сегодня исчерпан', 'bad');
       return;
     }
-    if (!state.adminInfinite && state.energy < 5) {
-      showToast('Для удара нужно 5 энергии', 'bad');
-      return;
-    }
     ensureDaily();
-    if (!state.adminInfinite) state.energy -= 5;
     state.raid.strikesUsed += 1;
     let damage = 90 + state.attrs.str * 8 + Math.floor(state.attrs.end * 4) + state.level * 12 + rnd(60);
     RAID_ALLIES.forEach((ally) => {
@@ -6061,8 +6043,7 @@
     state.stats.raids += 1;
     state.sp += 3;
     state.coins = (state.coins || 0) + 600;
-    state.maxHp += 10;
-    state.hp = state.maxHp;
+    addMaxHp(50);
     addLog('Награда рейда получена: +' + raidRewardXp(state.level) + ' XP, +600 монет, +3 очка навыков, +10 MAX HP.');
     gainXp(raidRewardXp(state.level), 'Награда рейда', { coinBonus: 40 });
     checkAchievements();
@@ -6150,12 +6131,9 @@
   function claimPassTier(tierNumber) {
     const tier = PASS_TIERS.find((item) => item.tier === tierNumber);
     if (!tier || !passUnlocked(tier) || state.passClaimed.includes(tier.tier)) return;
-    if (tier.type === 'energy') state.energy = Math.min(state.maxEnergy, state.energy + tier.value);
+    if (tier.type === 'coins') state.coins = (state.coins || 0) + tier.value;
     if (tier.type === 'sp') state.sp += tier.value;
-    if (tier.type === 'maxhp') {
-      state.maxHp += tier.value;
-      state.hp += tier.value;
-    }
+    if (tier.type === 'maxhp') addMaxHp(tier.value);
     if (tier.type === 'title') {
       if (!state.titles.includes(tier.value)) state.titles.push(tier.value);
       state.title = tier.value;
@@ -6178,8 +6156,7 @@
     if (!ATTRS[attr] || state.sp <= 0) return;
     state.sp -= 1;
     state.attrs[attr] += 1;
-    if (attr === 'end') state.maxHp += 2;
-    if (attr === 'mind') state.maxEnergy += 1;
+    if (attr === 'end') addMaxHp(10);
     addLog('Характеристика «' + ATTRS[attr].name + '» повышена до ' + state.attrs[attr] + '.');
     saveState();
     refresh();
@@ -6312,10 +6289,8 @@
     PASS_TIERS.forEach((tier) => {
       if (!state.passClaimed.includes(tier.tier)) state.passClaimed.push(tier.tier);
     });
-    state.maxHp = Math.max(state.maxHp || 100, 200);
-    state.hp = state.maxHp;
-    state.maxEnergy = Math.max(state.maxEnergy || 10, 100);
-    state.energy = state.maxEnergy;
+    state.maxHp = MAX_HP;
+    state.hp = MAX_HP;
     state.sp = Math.max(state.sp || 0, 200);
     state.coins = Math.max(state.coins || 0, 999999);
     state.adminInfinite = true;
@@ -6351,18 +6326,15 @@
     if (!promo) { showToast(t('promo_bad'), 'bad'); return; }
     state.usedPromos = Array.isArray(state.usedPromos) ? state.usedPromos : [];
     if (state.usedPromos.includes(raw)) { showToast(t('promo_used'), 'bad'); return; }
-    if (promo.type === 'energy') state.energy = Math.min(state.maxEnergy, state.energy + promo.amount);
     if (promo.type === 'coins') state.coins = (state.coins || 0) + promo.amount;
     if (promo.type === 'boost') state.boosts[promo.key] = (state.boosts[promo.key] || 0) + promo.amount;
     if (promo.type === 'bundle') {
-      if (promo.energy) state.energy = Math.min(state.maxEnergy, state.energy + promo.energy);
       if (promo.coins) state.coins = (state.coins || 0) + promo.coins;
       if (promo.boostKey) state.boosts[promo.boostKey] = (state.boosts[promo.boostKey] || 0) + (promo.boostAmount || 0);
-      if (promo.admin) { state.adminInfinite = true; state.energy = state.maxEnergy; state.coins = Math.max(state.coins || 0, 99999); state.boosts.xp2 = Math.max(state.boosts.xp2 || 0, 99); state.boosts.shield = Math.max(state.boosts.shield || 0, 99); state.boosts.freeze = Math.max(state.boosts.freeze || 0, 99); }
+      if (promo.admin) { state.adminInfinite = true; state.coins = Math.max(state.coins || 0, 99999); state.boosts.xp2 = Math.max(state.boosts.xp2 || 0, 99); state.boosts.shield = Math.max(state.boosts.shield || 0, 99); state.boosts.freeze = Math.max(state.boosts.freeze || 0, 99); }
     }
     if (promo.type === 'admin') {
       state.adminInfinite = true;
-      state.energy = state.maxEnergy;
       state.boosts.xp2 = Math.max(state.boosts.xp2 || 0, 99);
       state.boosts.shield = Math.max(state.boosts.shield || 0, 99);
       state.boosts.freeze = Math.max(state.boosts.freeze || 0, 99);
@@ -6381,21 +6353,16 @@
     const item = SHOP_ITEMS.find((x) => x.id === id);
     if (!item) return;
     if (!state.adminInfinite && (state.coins || 0) < item.price) { showToast(t('not_enough_coins'), 'bad'); return; }
-    if (item.type === 'energy' && state.energy >= state.maxEnergy && !state.adminInfinite) { showToast(t('energy_full'), 'bad'); return; }
     if (!state.adminInfinite) state.coins -= item.price;
     if (item.type === 'boost') {
       state.boosts[item.key] = (state.boosts[item.key] || 0) + item.amount;
       addLog('Покупка: ' + item.name + '.');
       showToast('Куплено: ' + item.name, 'good');
-    } else if (item.type === 'energy') {
-      const gained = item.amount === 'full' ? state.maxEnergy - state.energy : item.amount;
-      state.energy = Math.min(state.maxEnergy, state.energy + gained);
-      addLog('Использовано: ' + item.name + ' +' + gained + ' энергии.');
-      showToast('+' + gained + ' энергии', 'good');
     } else if (item.type === 'heal') {
-      state.hp = Math.min(state.maxHp, state.hp + item.amount);
-      addLog('Использовано: ' + item.name + ' +' + item.amount + ' HP.');
-      showToast('+' + item.amount + ' HP', 'good');
+      const gained = item.amount === 'full' ? state.maxHp - Math.ceil(state.hp) : Math.min(item.amount, state.maxHp - Math.ceil(state.hp));
+      state.hp = Math.min(state.maxHp, Math.ceil(state.hp) + gained);
+      addLog('Использовано: ' + item.name + ' +' + gained + ' HP.');
+      showToast('+' + gained + ' HP', 'good');
     } else if (item.type === 'title') {
       if (!state.titles.includes(item.value)) state.titles.push(item.value);
       state.title = item.value;
@@ -7215,6 +7182,7 @@
         '<button class="btn small" type="button" data-act="cam-fighter" data-cam="bottom">Снизу</button>' +
       '</div><p class="muted-note">Мышь: вращение. Колесо: приблизить/отдалить.</p></div>' +
       '<div class="fighter-hero-body"><p class="kicker">ПРОФИЛЬ</p><h3 style="margin:6px 0 8px;font-size:34px;color:' + f.color + '">' + esc(f.name) + '</h3>' +
+      '<div class="head-meta" style="margin-bottom:12px"><span class="chip amber">🔥 ОГОНЁК ' + state.flame.count + '</span><span class="chip cyan">СЕРИЯ ' + state.streak + ' дн.</span><span class="chip">HP ' + Math.ceil(state.hp) + ' / ' + state.maxHp + '</span></div>' +
       '<p class="lead">Скин: <b>' + esc(f.skinName || f.modelName) + '</b> · ' + esc(rarity) + '</p>' +
       '<p class="lead">Комплект: ' + esc(f.modelName || 'Боец') + ' · Оружие: ' + esc(f.weapon || '—') + ' · Бонус: ' + esc(f.bonus.label) + '</p>' +
       '<div class="story-block ' + (f.align==='bad'?'bad':'good') + '"><b>' + (f.align==='bad'?(getLang()==='en'?'Dark path':'Путь тени'):(getLang()==='en'?'Hero path':'Путь героя')) + '</b><p>' + esc(f.story || f.storyGood || f.storyBad || '') + '</p></div>' +
@@ -7224,12 +7192,6 @@
   }
   function renderShop() {
     const boosts = SHOP_ITEMS.filter((i) => i.type === 'boost' || i.type === 'heal' || i.type === 'title');
-    const energyCards = SHOP_ITEMS.filter((i) => i.type === 'energy').map((item) => {
-      const full = state.energy >= state.maxEnergy && !state.adminInfinite;
-      const can = (state.adminInfinite || (state.coins || 0) >= item.price) && !full;
-      return '<article class="shop-card"><div class="shop-icon">' + item.icon + '</div><div class="shop-body"><h4>' + esc(item.name) + '</h4><p>' + esc(item.desc) + '</p><div class="shop-meta"><span class="chip amber">💰 ' + item.price + '</span></div></div>' +
-        '<button class="btn ' + (can ? 'primary' : '') + '" type="button" data-act="buy-item" data-id="' + item.id + '" ' + (!can ? 'disabled' : '') + '>' + (full ? esc(t('shop_full')) : can ? esc(t('shop_buy')) : esc(t('shop_no_coins'))) + '</button></article>';
-    }).join('');
     const cards = boosts.map((item) => {
       const can = state.adminInfinite || (state.coins || 0) >= item.price;
       const ownedTitle = item.type === 'title' && state.titles.includes(item.value);
@@ -7247,11 +7209,9 @@
         '<div class="shop-meta"><span class="chip amber">' + (f.price === 0 ? 'БЕСПЛАТНО' : '💰 ' + f.price) + '</span><span class="chip">' + esc(f.weapon||'') + '</span></div></div>' +
         '<button class="btn ' + (selected ? '' : 'primary') + '" type="button" data-act="' + (owned ? 'select-fighter' : 'buy-fighter') + '" data-id="' + f.id + '" ' + (!owned && !can ? 'disabled' : '') + '>' + (selected ? esc(t('shop_selected')) : owned ? esc(t('shop_choose')) : (can ? esc(t('shop_buy')) : esc(t('shop_no_coins')))) + '</button></article>';
     }).join('');
-    const eText = state.adminInfinite ? ('∞ / ' + state.maxEnergy) : (state.energy + ' / ' + state.maxEnergy);
     $('#view-shop').innerHTML = '<div class="page-head"><div><p class="kicker">' + esc(t('shop_kicker')) + '</p><h2>' + esc(t('shop_title')) + '</h2><p>' + esc(t('shop_desc')) + '</p></div>' +
-      '<div class="head-meta"><span class="chip amber">' + esc(t('coins')) + ' ' + (state.coins || 0) + '</span><span class="chip cyan">' + esc(t('energy')) + ' ' + eText + '</span></div></div>' +
-      '<div class="summary-strip"><div class="summary-card"><span>' + esc(t('coins')) + '</span><b>' + (state.coins || 0) + '</b></div><div class="summary-card"><span>' + esc(t('energy')) + '</span><b>' + eText + '</b></div><div class="summary-card"><span>X2 XP</span><b>' + (state.boosts.xp2 || 0) + '</b></div><div class="summary-card"><span>X2 ' + (getLang()==='en'?'STR':'СИЛА') + '</span><b>' + (state.boosts.str2 || 0) + '</b></div><div class="summary-card"><span>X2 ' + (getLang()==='en'?'CODE':'КОД') + '</span><b>' + (state.boosts.code2 || 0) + '</b></div></div>' +
-      '<section class="panel"><div class="panel-head"><h3>' + esc(t('shop_energy')) + '</h3><span>' + (getLang()==='en'?'INSTANT':'МОМЕНТАЛЬНО') + '</span></div><div class="shop-grid">' + energyCards + '</div></section>' +
+      '<div class="head-meta"><span class="chip amber">' + esc(t('coins')) + ' ' + (state.coins || 0) + '</span><span class="chip cyan">HP ' + Math.ceil(state.hp) + ' / ' + state.maxHp + '</span></div></div>' +
+      '<div class="summary-strip"><div class="summary-card"><span>' + esc(t('coins')) + '</span><b>' + (state.coins || 0) + '</b></div><div class="summary-card"><span>HP</span><b>' + Math.ceil(state.hp) + ' / ' + state.maxHp + '</b></div><div class="summary-card"><span>X2 XP</span><b>' + (state.boosts.xp2 || 0) + '</b></div><div class="summary-card"><span>X2 ' + (getLang()==='en'?'STR':'СИЛА') + '</span><b>' + (state.boosts.str2 || 0) + '</b></div><div class="summary-card"><span>X2 ' + (getLang()==='en'?'CODE':'КОД') + '</span><b>' + (state.boosts.code2 || 0) + '</b></div></div>' +
       '<section class="panel" style="margin-top:18px"><div class="panel-head"><h3>' + esc(t('shop_boosts')) + '</h3><span>' + (getLang()==='en'?'INSTANT':'МОМЕНТАЛЬНО') + '</span></div><div class="shop-grid">' + cards + '</div></section>' +
       '<section class="panel" style="margin-top:18px"><div class="panel-head"><h3>' + esc(t('shop_fighters')) + '</h3><span>' + state.ownedFighters.length + ' / ' + FIGHTERS.length + '</span></div><div class="fighter-grid">' + fighterCards + '</div></section>';
   }
