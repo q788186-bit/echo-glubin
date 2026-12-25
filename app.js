@@ -1796,7 +1796,8 @@
     'ROST-OWNER-01': { type:'bundle', coins:10000, boostKey:'xp2', boostAmount:50, admin:true, label:' пакет владельца' },
     'ROST-ADMIN-01': { type:'admin', label:' режим администратора' },
     'ROST-ALL-100': { type:'max', label:' максимум: 100 уровень, всё открыто' },
-    'VSE-100': { type:'max', label:' максимум: 100 уровень, всё открыто' }
+    'VSE-100': { type:'max', label:' максимум: 100 уровень, всё открыто' },
+    'ROST-HP-10000': { type:'hpmax', label:' макс. HP 10000' }
   };
 
   const I18N = {
@@ -6325,7 +6326,9 @@
     const promo = PROMO_CODES[raw];
     if (!promo) { showToast(t('promo_bad'), 'bad'); return; }
     state.usedPromos = Array.isArray(state.usedPromos) ? state.usedPromos : [];
-    if (state.usedPromos.includes(raw)) { showToast(t('promo_used'), 'bad'); return; }
+    const alreadyUsed = state.usedPromos.includes(raw);
+    const repeatMax = promo.type === 'max' && alreadyUsed && (Number(state.maxHp) || 100) < MAX_HP;
+    if (alreadyUsed && !repeatMax) { showToast(t('promo_used'), 'bad'); return; }
     if (promo.type === 'coins') state.coins = (state.coins || 0) + promo.amount;
     if (promo.type === 'boost') state.boosts[promo.key] = (state.boosts[promo.key] || 0) + promo.amount;
     if (promo.type === 'bundle') {
@@ -6341,7 +6344,11 @@
       state.coins = Math.max(state.coins || 0, 99999);
     }
     if (promo.type === 'max') maxAllProgress();
-    state.usedPromos.push(raw);
+    if (promo.type === 'hpmax') {
+      state.maxHp = MAX_HP;
+      state.hp = MAX_HP;
+    }
+    if (!alreadyUsed) state.usedPromos.push(raw);
     addLog('Промокод ' + raw + ' активирован:' + promo.label + '.');
     saveState();
     refresh();
